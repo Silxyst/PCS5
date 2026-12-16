@@ -18,6 +18,7 @@ public sealed class PCS5Server : IDisposable
     private readonly PS2System _native;
     private readonly Lrps2Engine _lrps2;
     private IEmulatorEngine _active;
+    private readonly object _engineGate = new();
     private readonly HttpListener _listener = new();
     private CancellationTokenSource? _cts;
     private Task? _acceptTask;
@@ -120,7 +121,8 @@ public sealed class PCS5Server : IDisposable
         {
             if (path == "/api/emu/frame" && req.HttpMethod == "GET")
             {
-                var (w, h, rgba) = _active.SnapshotFramebuffer();
+                int w, h; byte[] rgba;
+                lock (_engineGate) { (w, h, rgba) = _active.SnapshotFramebuffer(); }
                 byte[] payload = new byte[8 + rgba.Length];
                 BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(0, 4), w);
                 BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(4, 4), h);
@@ -135,7 +137,9 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/emu/status" && req.HttpMethod == "GET")
             {
-                await SendJsonAsync(res, 200, _active.GetTelemetrySnapshot());
+                TelemetrySnapshot snap;
+                lock (_engineGate) { snap = _active.GetTelemetrySnapshot(); }
+                await SendJsonAsync(res, 200, snap);
                 return;
             }
 
@@ -148,24 +152,30 @@ public sealed class PCS5Server : IDisposable
                 byte ly = root.TryGetProperty("ly", out var lyP) ? (byte)lyP.GetInt32() : (byte)128;
                 byte rx = root.TryGetProperty("rx", out var rxP) ? (byte)rxP.GetInt32() : (byte)128;
                 byte ry = root.TryGetProperty("ry", out var ryP) ? (byte)ryP.GetInt32() : (byte)128;
-                _active.SetPadState(mask, lx, ly, rx, ry);
+                lock (_engineGate) { _active.SetPadState(mask, lx, ly, rx, ry); }
                 await SendJsonAsync(res, 200, new { ok = true });
                 return;
             }
 
-            if (path == "/api/emu/pause" && req.HttpMethod == "POST") { _active.Pause(); await SendJsonAsync(res, 200, new { ok = true, paused = true }); return; }
-            if (path == "/api/emu/resume" && req.HttpMethod == "POST") { _active.Resume(); await SendJsonAsync(res, 200, new { ok = true, paused = false }); return; }
-            if (path == "/api/emu/reset" && req.HttpMethod == "POST") { _active.Reset(); await SendJsonAsync(res, 200, new { ok = true }); return; }
-            if (path is "/api/emu/stop" or "/api/game/stop" && req.HttpMethod == "POST") { _active.Stop(); await SendJsonAsync(res, 200, new { ok = true }); return; }
+            if (path == "/api/emu/pause" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Pause(); } await SendJsonAsync(res, 200, new { ok = true, paused = true }); return; }
+            if (path == "/api/emu/resume" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Resume(); } await SendJsonAsync(res, 200, new { ok = true, paused = false }); return; }
+            if (path == "/api/emu/reset" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Reset(); } await SendJsonAsync(res, 200, new { ok = true }); return; }
+            if (path is "/api/emu/stop" or "/api/game/stop" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Stop(); } await SendJsonAsync(res, 200, new { ok = true }); return; }
 
             if (path == "/api/emu/screenshot" && req.HttpMethod == "POST")
             {
                 var cfg = _storage.LoadConfig();
                 Directory.CreateDirectory(cfg.SnapshotsDir);
-                string serial = string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial;
+                string serial;
+                byte[] png;
+                lock (_engineGate)
+                {
+                    serial = string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial;
+                    png = _active.ExportPng();
+                }
                 string fileName = $"{serial}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                 string outPath = Path.Combine(cfg.SnapshotsDir, fileName);
-                await File.WriteAllBytesAsync(outPath, _active.ExportPng());
+                await File.WriteAllBytesAsync(outPath, png);
                 await SendJsonAsync(res, 200, new { ok = true, fileName, path = outPath });
                 return;
             }
@@ -179,10 +189,14 @@ public sealed class PCS5Server : IDisposable
             if (path == "/api/config" && req.HttpMethod == "POST")
             {
                 string bodyStr = await ReadBodyStringAsync(req);
-                var cfg = _storage.LoadConfig();
-                ApplyConfigPatch(cfg, bodyStr);
-                _storage.SaveConfig(cfg);
-                ConfigureEngines(cfg);
+                PCS5ConfigData cfg;
+                lock (_engineGate)
+                {
+                    cfg = _storage.LoadConfig();
+                    ApplyConfigPatch(cfg, bodyStr);
+                    _storage.SaveConfig(cfg);
+                    ConfigureEngines(cfg);
+                }
                 await SendJsonAsync(res, 200, cfg);
                 return;
             }
@@ -197,8 +211,13 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/project-status" && req.HttpMethod == "GET")
             {
-                var cfg = _storage.LoadConfig();
-                await SendJsonAsync(res, 200, BuildSystemStatus(cfg));
+                object status;
+                lock (_engineGate)
+                {
+                    var cfg = _storage.LoadConfig();
+                    status = BuildSystemStatus(cfg);
+                }
+                await SendJsonAsync(res, 200, status);
                 return;
             }
 
@@ -218,14 +237,16 @@ public sealed class PCS5Server : IDisposable
                 string title = root.TryGetProperty("title", out var tP) ? (tP.GetString() ?? "") : "";
                 int? loadSlot = root.TryGetProperty("loadSlot", out var lP) && lP.ValueKind == JsonValueKind.Number ? lP.GetInt32() : null;
 
-                var result = LaunchTitle(mode, gamePath, title, loadSlot);
+                (bool ok, string error) result;
+                lock (_engineGate) { result = LaunchTitle(mode, gamePath, title, loadSlot); }
                 await SendJsonAsync(res, result.ok ? 200 : 400, new { result.ok, result.error });
                 return;
             }
 
             if (path == "/api/game/active" && req.HttpMethod == "GET")
             {
-                var snap = _active.GetTelemetrySnapshot();
+                TelemetrySnapshot snap;
+                lock (_engineGate) { snap = _active.GetTelemetrySnapshot(); }
                 await SendJsonAsync(res, 200, new
                 {
                     running = snap.Running,
@@ -262,8 +283,9 @@ public sealed class PCS5Server : IDisposable
             {
                 using var doc = await ReadJsonDocAsync(req);
                 int slot = doc.RootElement.TryGetProperty("slot", out var sP) ? Math.Clamp(sP.GetInt32(), 0, 9) : 0;
-                var (ok, outPath, error) = _active.SaveState(slot);
-                await SendJsonAsync(res, ok ? 200 : 400, new { ok, slot, path = outPath, error });
+                (bool ok, string outPath, string error) result;
+                lock (_engineGate) { result = _active.SaveState(slot); }
+                await SendJsonAsync(res, result.ok ? 200 : 400, new { ok = result.ok, slot, path = result.outPath, error = result.error });
                 return;
             }
 
@@ -271,8 +293,9 @@ public sealed class PCS5Server : IDisposable
             {
                 using var doc = await ReadJsonDocAsync(req);
                 int slot = doc.RootElement.TryGetProperty("slot", out var sP) ? Math.Clamp(sP.GetInt32(), 0, 9) : 0;
-                var (ok, error) = _active.LoadState(slot);
-                await SendJsonAsync(res, ok ? 200 : 400, new { ok, slot, error });
+                (bool ok, string error) result;
+                lock (_engineGate) { result = _active.LoadState(slot); }
+                await SendJsonAsync(res, result.ok ? 200 : 400, new { ok = result.ok, slot, error = result.error });
                 return;
             }
 
@@ -293,17 +316,21 @@ public sealed class PCS5Server : IDisposable
             {
                 using var doc = await ReadJsonDocAsync(req);
                 string profile = doc.RootElement.GetProperty("profile").GetString() ?? "balanced";
-                var cfg = _storage.LoadConfig();
-                cfg.PerformanceProfile = profile;
-                switch (profile)
+                PCS5ConfigData cfg;
+                lock (_engineGate)
                 {
-                    case "fidelity": cfg.Upscale = 4; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
-                    case "balanced": cfg.Upscale = 2; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
-                    case "performance": cfg.Upscale = 1; cfg.Widescreen = true; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
-                    case "classic": cfg.Upscale = 1; cfg.Widescreen = false; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
+                    cfg = _storage.LoadConfig();
+                    cfg.PerformanceProfile = profile;
+                    switch (profile)
+                    {
+                        case "fidelity": cfg.Upscale = 4; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
+                        case "balanced": cfg.Upscale = 2; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
+                        case "performance": cfg.Upscale = 1; cfg.Widescreen = true; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
+                        case "classic": cfg.Upscale = 1; cfg.Widescreen = false; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
+                    }
+                    _storage.SaveConfig(cfg);
+                    ConfigureEngines(cfg);
                 }
-                _storage.SaveConfig(cfg);
-                ConfigureEngines(cfg);
                 await SendJsonAsync(res, 200, new { ok = true, profile, config = cfg });
                 return;
             }
@@ -506,11 +533,40 @@ public sealed class PCS5Server : IDisposable
         var cfg = _storage.LoadConfig();
         ConfigureEngines(cfg);
 
+        bool isDemo = string.Equals(mode, "demo", StringComparison.OrdinalIgnoreCase) ||
+                      string.Equals(gamePath, "builtin://pcs5-tech-demo", StringComparison.OrdinalIgnoreCase);
+        if (isDemo)
+        {
+            if (_lrps2.IsRunning)
+            {
+                try { _lrps2.Stop(); }
+                catch (Exception ex) { return (false, ex.Message); }
+            }
+            var demoRes = _native.BootBuiltinDemo();
+            if (demoRes.ok)
+            {
+                _active = _native;
+                if (loadSlot.HasValue) _active.LoadState(loadSlot.Value);
+                RecordRecentLaunch(cfg);
+            }
+            return demoRes;
+        }
+
         var (engine, selectError) = SelectEngine(mode, gamePath);
         if (engine == null)
             return (false, selectError);
 
-        // Stop the other engine if it is running before switching.
+        bool usingLrps2 = ReferenceEquals(engine, _lrps2);
+        string resolvedLrps2Bios = "";
+        if (usingLrps2)
+        {
+            var bios = Lrps2BiosSetup.EnsureBios(_lrps2.SystemDir, cfg.BiosDir, cfg.BiosFile);
+            if (!bios.ok)
+                return (false, bios.error);
+            resolvedLrps2Bios = bios.resolvedBiosPath;
+        }
+
+        // Preflight passed: stop the other engine before switching.
         if (!ReferenceEquals(engine, _native) && _native.IsRunning)
             _native.Stop();
         if (!ReferenceEquals(engine, _lrps2) && _lrps2.IsRunning)
@@ -518,47 +574,40 @@ public sealed class PCS5Server : IDisposable
             try { _lrps2.Stop(); }
             catch (Exception ex) { return (false, ex.Message); }
         }
-        _active = engine;
-
-        bool usingLrps2 = ReferenceEquals(engine, _lrps2);
-        if (usingLrps2)
-        {
-            var bios = Lrps2BiosSetup.EnsureBios(_lrps2.SystemDir, cfg.BiosDir, cfg.BiosFile);
-            if (!bios.ok)
-                return (false, bios.error);
-        }
 
         (bool ok, string error) res;
         if (mode == "bios")
         {
-            string biosPath = !string.IsNullOrEmpty(cfg.BiosFile)
-                ? Path.Combine(cfg.BiosDir, cfg.BiosFile)
-                : (Directory.Exists(cfg.BiosDir) ? Directory.GetFiles(cfg.BiosDir, "*.bin").FirstOrDefault() ?? "" : "");
-            if (string.IsNullOrEmpty(biosPath) || !File.Exists(biosPath))
-                return (false, "Nenhuma BIOS PS2 encontrada em data\\bios\\. Importe um arquivo .bin primeiro.");
-            res = _active.BootBios(biosPath);
-        }
-        else if (mode == "demo" || gamePath == "builtin://pcs5-tech-demo")
-        {
-            res = _native.BootBuiltinDemo();
-            _active = _native;
+            if (usingLrps2)
+            {
+                res = _lrps2.BootBios(resolvedLrps2Bios);
+            }
+            else
+            {
+                string biosPath = !string.IsNullOrEmpty(cfg.BiosFile)
+                    ? Path.Combine(cfg.BiosDir, cfg.BiosFile)
+                    : (Directory.Exists(cfg.BiosDir) ? Directory.GetFiles(cfg.BiosDir, "*.bin").FirstOrDefault() ?? "" : "");
+                if (string.IsNullOrEmpty(biosPath) || !File.Exists(biosPath))
+                    return (false, "Nenhuma BIOS PS2 encontrada em data\\bios\\. Importe um arquivo .bin primeiro.");
+                res = _native.BootBios(biosPath);
+            }
         }
         else if (gamePath.EndsWith(".elf", StringComparison.OrdinalIgnoreCase))
         {
-            res = _active.BootElf(gamePath, title);
+            res = engine.BootElf(gamePath, title);
         }
         else if (gamePath.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
         {
             if (usingLrps2)
             {
                 // Lrps2Engine.BootIso arg2 is forcedSerial (optional); do not pass a BIOS path as serial.
-                res = _active.BootIso(gamePath, null, title);
+                res = _lrps2.BootIso(gamePath, null, title);
             }
             else
             {
                 // Native PS2System.BootIso arg2 is biosPath.
                 string? biosPath = !string.IsNullOrEmpty(cfg.BiosFile) ? Path.Combine(cfg.BiosDir, cfg.BiosFile) : null;
-                res = _active.BootIso(gamePath, biosPath, title);
+                res = _native.BootIso(gamePath, biosPath, title);
             }
         }
         else
@@ -568,20 +617,25 @@ public sealed class PCS5Server : IDisposable
 
         if (res.ok)
         {
+            _active = engine;
             if (loadSlot.HasValue) _active.LoadState(loadSlot.Value);
-
-            cfg.RecentGames.RemoveAll(r => r.Path == _active.ActivePath);
-            cfg.RecentGames.Insert(0, new RecentGameEntry
-            {
-                Path = _active.ActivePath,
-                Title = _active.ActiveTitle,
-                Serial = _active.ActiveSerial,
-                LastPlayedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            });
-            if (cfg.RecentGames.Count > 10) cfg.RecentGames = cfg.RecentGames.Take(10).ToList();
-            _storage.SaveConfig(cfg);
+            RecordRecentLaunch(cfg);
         }
         return res;
+    }
+
+    private void RecordRecentLaunch(PCS5ConfigData cfg)
+    {
+        cfg.RecentGames.RemoveAll(r => r.Path == _active.ActivePath);
+        cfg.RecentGames.Insert(0, new RecentGameEntry
+        {
+            Path = _active.ActivePath,
+            Title = _active.ActiveTitle,
+            Serial = _active.ActiveSerial,
+            LastPlayedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        });
+        if (cfg.RecentGames.Count > 10) cfg.RecentGames = cfg.RecentGames.Take(10).ToList();
+        _storage.SaveConfig(cfg);
     }
     private object BuildSystemStatus(PCS5ConfigData cfg)
     {
@@ -798,6 +852,8 @@ public sealed class PCS5Server : IDisposable
         try { _listener.Stop(); _listener.Close(); } catch { }
     }
 }
+
+
 
 
 

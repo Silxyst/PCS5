@@ -1,4 +1,7 @@
-﻿namespace PCS5.Core.Libretro;
+﻿// LRPS2 (pcsx2_libretro) is GPLv3 (PCSX2-derived). This helper only manages
+// BIOS file placement for the in-process libretro host; it does not copy or link
+// PCSX2 source code.
+namespace PCS5.Core.Libretro;
 
 public static class Lrps2BiosSetup
 {
@@ -81,3 +84,4 @@ public static class Lrps2BiosSetup
         CopyIfMissingOrDifferentSize(sourceSidecar, destSidecar);
     }
 }
+
