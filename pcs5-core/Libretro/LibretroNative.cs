@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 
 namespace PCS5.Core.Libretro;
 
@@ -82,6 +82,7 @@ public struct retro_game_info
 }
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+[return: MarshalAs(UnmanagedType.I1)]
 public delegate bool retro_environment_t(uint cmd, IntPtr data);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
