@@ -1,4 +1,4 @@
-// language: C#, file: windows-app-shell/Program.cs, target: PCS5 Standalone PlayStation 2 Emulator
+﻿// language: C#, file: windows-app-shell/Program.cs, target: PCS5 Standalone PlayStation 2 Emulator
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -36,14 +36,19 @@ internal static class Program
         string? repoRoot = FindRepoRoot();
         if (repoRoot == null)
         {
-            MessageBox.Show("Não foi possível localizar web-ps5-ui\\public.", "PCS5", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("NÃ£o foi possÃ­vel localizar web-ps5-ui\\public.", "PCS5", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
 
         if (args.Contains("--server-only"))
         {
-            using var emu = new PS2System();
-            using var srv = new PCS5Server(port, repoRoot, emu);
+            using var native = new PS2System();
+            var dllPath = Path.Combine(AppContext.BaseDirectory, "native", "win-x64", "pcsx2_libretro.dll");
+            var dataDir = Path.Combine(repoRoot, "data");
+            using var lrps2 = new Lrps2Engine(dllPath,
+                systemDir: Path.Combine(dataDir, "libretro", "system"),
+                saveDir: Path.Combine(dataDir, "libretro", "saves"));
+            using var srv = new PCS5Server(port, repoRoot, native, lrps2);
             srv.Start();
             Console.WriteLine($"[PCS5] Server-only em {srv.BaseUrl}");
             Thread.Sleep(Timeout.Infinite);
@@ -195,7 +200,8 @@ internal sealed class PS5ConsoleWindow : Form
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     private readonly WebView2 _webView = new();
-    private readonly PS2System _emu = new();
+    private readonly PS2System _native = new();
+    private readonly Lrps2Engine _lrps2;
     private readonly PCS5Server _server;
     private bool _isFullscreen = true;
 
@@ -208,7 +214,12 @@ internal sealed class PS5ConsoleWindow : Form
         KeyPreview = true;
         ShowInTaskbar = true;
 
-        _server = new PCS5Server(port, repoRoot, _emu);
+        var dllPath = Path.Combine(AppContext.BaseDirectory, "native", "win-x64", "pcsx2_libretro.dll");
+        var dataDir = Path.Combine(repoRoot, "data");
+        _lrps2 = new Lrps2Engine(dllPath,
+            systemDir: Path.Combine(dataDir, "libretro", "system"),
+            saveDir: Path.Combine(dataDir, "libretro", "saves"));
+        _server = new PCS5Server(port, repoRoot, _native, _lrps2);
         TryApplyIcon(repoRoot);
 
         _webView.Dock = DockStyle.Fill;
@@ -322,6 +333,8 @@ internal sealed class PS5ConsoleWindow : Form
         UnregisterHotKey(Handle, HOTKEY_F9);
         UnregisterHotKey(Handle, HOTKEY_SHIFT_TAB);
         _server.Dispose();
-        _emu.Dispose();
+        _native.Dispose();
+        _lrps2.Dispose();
     }
 }
+

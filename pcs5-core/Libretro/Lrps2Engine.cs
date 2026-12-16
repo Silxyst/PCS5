@@ -90,6 +90,9 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     }
 
     public bool IsAvailable => File.Exists(_dllPath);
+    public string SystemDir => _systemDir;
+    public string SaveDir => _saveDir;
+    public string DllPath => _dllPath;
 
     public bool IsRunning => _running;
     public bool IsPaused => _paused;
@@ -863,4 +866,5 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         FreePinnedDirectoryStrings();
     }
 }
+
 
