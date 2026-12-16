@@ -1,4 +1,7 @@
-﻿using System.Diagnostics;
+﻿// LRPS2/pcsx2_libretro is GPLv3 (PCSX2-derived libretro core). This file is an
+// in-process libretro ABI host for PCS5 and does not copy PCSX2 source code;
+// it only loads/calls the native core through the public libretro C ABI.
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -68,9 +71,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     private IntPtr _systemDirPtr;
     private IntPtr _saveDirPtr;
 
-    // Pending boot result handoff.
-    private ManualResetEventSlim? _bootSignal;
-    private (bool ok, string error) _bootResult;
+    // Boot result handoff (per-boot attempt; do not reuse across boots).
 
     // Emu-thread action marshalling.
     private readonly object _actionLock = new();
@@ -135,7 +136,17 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         if (!IsAvailable)
             return (false, $"pcsx2_libretro.dll não encontrada em '{_dllPath}'. Execute scripts/fetch-lrps2.ps1.");
 
-        Stop();
+        try
+        {
+            Stop();
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+
+        if (_thread != null && _thread.IsAlive)
+            return (false, "Sessão LRPS2 anterior ainda está ativa; não é seguro iniciar outra.");
 
         try
         {
@@ -156,42 +167,65 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         _resetRequested = false;
         _paused = false;
 
-        _bootSignal = new ManualResetEventSlim(false);
-        _bootResult = (false, "Boot não iniciou.");
+        var bootSignal = new ManualResetEventSlim(false);
+        var bootResult = new BootResult();
 
-        _thread = new Thread(() => EmuThreadMain(path))
+        var thread = new Thread(() => EmuThreadMain(path, bootSignal, bootResult))
         {
             IsBackground = true,
             Name = "PCS5-LRPS2",
         };
+        _thread = thread;
         _running = true;
-        _thread.Start();
+        thread.Start();
 
         // Wait for init+load to complete (or fail). BIOS loading can take a moment.
-        _bootSignal.Wait(TimeSpan.FromSeconds(30));
-        return _bootResult;
+        bool signaled = bootSignal.Wait(TimeSpan.FromSeconds(30));
+        if (!signaled)
+        {
+            _stopRequested = true;
+            _running = false;
+            return (false, "Timeout ao inicializar LRPS2 (boot não respondeu em 30s).");
+        }
+
+        bootSignal.Dispose();
+        return bootResult.Get();
     }
 
-    private void EmuThreadMain(string gamePath)
+    private sealed class BootResult
+    {
+        private readonly object _lock = new();
+        private (bool ok, string error) _value = (false, "Boot não iniciou.");
+        public void Set((bool ok, string error) value) { lock (_lock) _value = value; }
+        public (bool ok, string error) Get() { lock (_lock) return _value; }
+    }
+
+    private void EmuThreadMain(string gamePath, ManualResetEventSlim bootSignal, BootResult bootResult)
     {
         try
         {
             EnsureCoreInitializedOnEmuThread();
             LoadGameOnEmuThread(gamePath);
-            _bootResult = (true, "");
+            bootResult.Set((true, ""));
         }
         catch (Exception ex)
         {
-            _bootResult = (false, $"LRPS2 não conseguiu carregar o jogo (verifique BIOS em system/pcsx2/bios): {ex.Message}");
+            bootResult.Set((false, $"LRPS2 não conseguiu carregar o jogo (verifique BIOS em system/pcsx2/bios): {ex.Message}"));
             _running = false;
             SafeUnloadAndDeinitOnEmuThread();
-            _bootSignal?.Set();
+            TrySignalBoot(bootSignal);
             return;
         }
 
-        _bootSignal?.Set();
+        TrySignalBoot(bootSignal);
         RunLoop();
         SafeUnloadAndDeinitOnEmuThread();
+    }
+
+    private static void TrySignalBoot(ManualResetEventSlim bootSignal)
+    {
+        try { bootSignal.Set(); }
+        catch (ObjectDisposedException) { /* waiter timed out; boot result already reported */ }
     }
 
     private void EnsureCoreInitializedOnEmuThread()
@@ -223,7 +257,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     {
         if (_core == null) throw new InvalidOperationException("Core not initialized.");
 
-        IntPtr pathPtr = Marshal.StringToHGlobalAnsi(gamePath);
+        IntPtr pathPtr = AllocUtf8(gamePath);
         try
         {
             var gameInfo = new retro_game_info
@@ -361,6 +395,9 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         int w = (int)width;
         int h = (int)height;
         int pitchBytes = (int)pitch;
+        int minPitch = w * 4;
+        if (pitchBytes < minPitch)
+            pitchBytes = minPitch; // libretro cores may pass pitch==0; XRGB8888 is 4 bytes/pixel
         int rowPixels = w;
         int needed = w * h * 4;
 
@@ -452,27 +489,39 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     public void Stop()
     {
-        if (_thread == null) return;
+        Thread? thread = _thread;
+        if (thread == null) return;
 
         _stopRequested = true;
         _running = false;
 
-        try
+        if (Thread.CurrentThread == thread)
+            return; // emu thread is exiting; cleanup happens in EmuThreadMain
+
+        if (thread.IsAlive)
         {
-            if (_thread.IsAlive && Thread.CurrentThread != _thread)
-                _thread.Join(5000);
+            bool joined;
+            try
+            {
+                joined = thread.Join(5000);
+            }
+            catch
+            {
+                joined = false;
+            }
+
+            if (!joined)
+            {
+                // Do NOT clear thread/state: emu thread may still be inside retro_* calls.
+                // Starting another core/thread would violate the single-thread invariant.
+                throw new InvalidOperationException("Timeout ao parar o thread LRPS2; sessão anterior ainda está ativa e não é seguro iniciar outra.");
+            }
         }
-        catch
-        {
-            // Best-effort stop; never crash caller.
-        }
-        finally
-        {
-            _thread = null;
-            _gameLoaded = false;
-            _paused = false;
-            _stopRequested = false;
-        }
+
+        _thread = null;
+        _gameLoaded = false;
+        _paused = false;
+        _stopRequested = false;
     }
 
     public TelemetrySnapshot GetTelemetrySnapshot()
@@ -758,6 +807,14 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         return null;
     }
 
+    private static IntPtr AllocUtf8(string value)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(value + "\0");
+        IntPtr ptr = Marshal.AllocHGlobal(bytes.Length);
+        Marshal.Copy(bytes, 0, ptr, bytes.Length);
+        return ptr;
+    }
+
     private void SafeUnloadAndDeinitOnEmuThread()
     {
         try
@@ -792,10 +849,18 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     public void Dispose()
     {
-        Stop();
+        try
+        {
+            Stop();
+        }
+        catch
+        {
+            // Best-effort dispose: do not free pinned strings/core state if the emu thread
+            // is still alive, as that would race with native callbacks.
+            return;
+        }
+
         FreePinnedDirectoryStrings();
-        _bootSignal?.Dispose();
-        _bootSignal = null;
     }
 }
 
