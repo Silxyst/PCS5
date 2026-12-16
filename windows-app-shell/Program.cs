@@ -36,7 +36,7 @@ internal static class Program
         string? repoRoot = FindRepoRoot();
         if (repoRoot == null)
         {
-            MessageBox.Show("NÃ£o foi possÃ­vel localizar web-ps5-ui\\public.", "PCS5", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Não foi possível localizar web-ps5-ui\\public.", "PCS5", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
 
