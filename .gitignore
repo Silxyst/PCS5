@@ -1,0 +1,21 @@
+﻿# Build outputs
+**/bin/
+**/obj/
+build_output.txt
+PCS5-App/
+windows-app-shell/webview-data/
+
+# Native libretro core (downloaded by scripts/fetch-lrps2.ps1)
+pcs5-core/native/win-x64/pcsx2_libretro.dll
+pcs5-core/native/win-x64/*.dll
+
+# Local data (config, saves, bios copies)
+data/
+Games/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+*.user
+*.suo
+.vs/

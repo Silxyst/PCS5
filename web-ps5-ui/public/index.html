@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCS5 — Emulador de PlayStation 2</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Authentic PS5 Welcome Boot -->
+  <div id="boot-splash" title="Clique ou pressione qualquer botão">
+    <div class="boot-ring" aria-hidden="true"></div>
+    <div class="boot-ps-mark">PLAYSTATION®2 EMULATOR</div>
+    <div class="boot-logo">PCS5</div>
+    <div class="boot-hint" id="boot-prompt-text">
+      Pressione qualquer botão do controle ou <span class="ps-glyph">Enter</span> para iniciar
+    </div>
+  </div>
+
+  <!-- Full-Bleed Dynamic Game Art + PS5 Silk Wave Canvas -->
+  <div id="backdrop-layer"></div>
+  <div id="backdrop-image"></div>
+  <div id="backdrop-vignette"></div>
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- Main PS5 OS Shell -->
+  <div id="os-shell">
+    <header class="top-bar">
+      <div class="top-tabs">
+        <button class="tab-btn active" id="tab-games">Jogos</button>
+        <button class="tab-btn" id="tab-media">Conteúdo de Mídia</button>
+      </div>
+
+      <div class="top-status">
+        <button class="top-icon-btn" id="btn-gallery" title="Galeria de Mídia (F5)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+        </button>
+        <button class="top-icon-btn" id="btn-project" title="Inspetor do Sistema PCS5 & BIOS (F4)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8"/><path d="M9 12l2 2 4-4"/></svg>
+        </button>
+        <button class="top-icon-btn" id="btn-personalize" title="Personalizar Tema & Visual (F3)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        </button>
+        <button class="top-icon-btn" id="btn-search" title="Pesquisar (/)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="top-icon-btn" id="btn-settings" title="Configurações (F2)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="avatar-btn" id="avatar-btn" title="Perfil">A</button>
+        <div class="clock" id="clock">00:00</div>
+      </div>
+    </header>
+
+    <!-- Games Home + Scrollable Game Hub -->
+    <main class="home-viewport" id="view-games">
+      <div class="home-track" id="home-track">
+        <section class="carousel-wrap">
+          <div class="game-strip" id="game-strip"></div>
+          <div class="active-title-strip">
+            <span id="strip-active-name">Boas-vindas</span>
+            <span class="ps2-tag hidden" id="strip-ps2-tag">PS2</span>
+          </div>
+        </section>
+
+        <!-- Authentic PS5 Welcome Hub ("Boas-vindas" — visible when Tile 0 is active) -->
+        <section class="welcome-hub-grid" id="welcome-hub">
+          <div class="welcome-col">
+            <div class="ps5-widget clickable" id="welcome-trophy-card">
+              <div class="widget-head">
+                <div class="widget-head-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-2V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1H5a1 1 0 0 0-1 1v3c0 2.5 1.8 4.6 4.2 5a5 5 0 0 0 2.8 2.9V19H8v2h8v-2h-3v-3.1a5 5 0 0 0 2.8-2.9c2.4-.4 4.2-2.5 4.2-5V5a1 1 0 0 0-1-1zM6 8V6h1v4.8A3 3 0 0 1 6 8zm12 0a3 3 0 0 1-1 2.8V6h1v2z"/></svg>
+                  <span>Troféus</span>
+                </div>
+                <span style="color:var(--ps5-muted); font-size:13px;" id="wh-trophy-total">Total: 0</span>
+              </div>
+              <div class="trophy-mini-row">
+                <span class="trophy-mini-item"><i class="trophy-gem" style="background:linear-gradient(135deg,#e2e8f0,#94a3b8);"></i> <span id="wh-plat">0</span></span>
+                <span class="trophy-mini-item"><i class="trophy-gem" style="background:linear-gradient(135deg,#fde047,#ca8a04);"></i> <span id="wh-gold">0</span></span>
+                <span class="trophy-mini-item"><i class="trophy-gem" style="background:linear-gradient(135deg,#f1f5f9,#64748b);"></i> <span id="wh-silv">0</span></span>
+                <span class="trophy-mini-item"><i class="trophy-gem" style="background:linear-gradient(135deg,#f59e0b,#92400e);"></i> <span id="wh-bron">0</span></span>
+              </div>
+            </div>
+
+            <div class="ps5-widget clickable" id="welcome-bios-card">
+              <div class="widget-head">
+                <div class="widget-head-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3M20 9h3m-3 6h3"/></svg>
+                  <span>BIOS PS2</span>
+                </div>
+                <span class="bios-badge" id="wh-bios-badge">Verificando...</span>
+              </div>
+              <div style="font-size:13.5px; font-weight:500; margin-bottom:4px;" id="wh-bios-file">Procurando em data\bios...</div>
+              <div style="font-size:12px; color:var(--ps5-muted);" id="wh-bios-meta">data\bios</div>
+              <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+                <button class="btn-pill" style="height:28px; padding:0 12px; font-size:11.5px;" id="wh-import-bios-btn">+ Importar BIOS (.bin)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="welcome-col">
+            <div class="ps5-widget clickable" id="welcome-controller-card">
+              <div class="battery-ring-widget">
+                <div class="green-ring" id="wh-controller-ring">
+                  <span class="port-num" id="wh-pad-port">1</span>
+                  <svg width="24" height="18" viewBox="0 0 24 18" fill="currentColor"><path d="M5 2C2.8 2 1 3.8 1 6l-1 7c0 1.7 1.3 3 3 3 1.2 0 2.3-.7 2.8-1.8L7.2 11h9.6l1.4 3.2C18.7 15.3 19.8 16 21 16c1.7 0 3-1.3 3-3l-1-7c0-2.2-1.8-4-4-4H5zm2 5h2v2H7V7zm9 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+                  <div class="battery-bars"><span></span><span></span><span></span></div>
+                </div>
+                <div>
+                  <div style="font-size:14.5px; font-weight:500;" id="wh-pad-name">Controle sem fio DualSense</div>
+                  <div style="font-size:12px; color:var(--ps5-muted); margin-top:4px;" id="wh-pad-sub">Clique para configurar ou testar botões</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ps5-widget clickable" id="welcome-storage-card">
+              <div class="widget-head" style="margin-bottom:8px;">
+                <div class="widget-head-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+                  <span>Galeria &amp; Armazenamento</span>
+                </div>
+                <span style="font-size:12px; color:var(--ps5-cyan);" id="wh-disk-free">— GB livres</span>
+              </div>
+              <div class="storage-stats-grid">
+                <div><strong id="wh-stat-games">0</strong><span>Jogos</span></div>
+                <div><strong id="wh-stat-saves">0</strong><span>States</span></div>
+                <div><strong id="wh-stat-mcds">0</strong><span>MemCards</span></div>
+                <div><strong id="wh-stat-caps">0</strong><span>Capturas</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="welcome-col">
+            <div class="ps5-widget clickable" id="welcome-project-card">
+              <div class="widget-head" style="margin-bottom:6px;">
+                <div class="widget-head-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <span>Sistema PCS5 (Núcleo PS2)</span>
+                </div>
+                <strong style="color:#4ade80; font-size:16px;" id="wh-compat-pct">—%</strong>
+              </div>
+              <div class="compat-meter"><div class="compat-fill" id="wh-compat-fill" style="width:0%;"></div></div>
+              <div class="compat-list" id="wh-compat-list"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+                <span style="font-size:11.5px; color:var(--ps5-muted);" id="wh-compat-note">Diagnóstico em tempo real</span>
+                <button class="btn-pill" style="height:32px; padding:0 14px; font-size:12px;" id="btn-open-inspector">Ver Detalhes do PCS5</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Hero + Scrollable Activity Cards (visible when a Game tile is selected) -->
+        <div id="game-hero-wrap" class="hidden" style="display:flex; flex-direction:column; margin-top:auto;">
+        <section class="hero-grid">
+          <div>
+            <div class="hero-subtitle">
+              <span id="hero-serial">SCUS-97472</span>
+              <span>•</span>
+              <span id="hero-region">NTSC-U</span>
+              <span>•</span>
+              <span id="hero-format">ISO</span>
+              <span id="hero-upscale-chip" style="color:#7dd3fc;">3x Upscale (Software)</span>
+            </div>
+            <h1 class="hero-title" id="hero-title">Shadow of the Colossus</h1>
+            <p class="hero-desc" id="hero-desc"></p>
+            <div class="hero-actions">
+              <button class="btn-play" id="btn-play">Jogar</button>
+              <button class="btn-circle" id="btn-options" title="Centro de Controle PS5">•••</button>
+              <button class="btn-circle" id="btn-game-options" title="Opções Personalizadas do Jogo">⚙</button>
+              <button class="btn-circle" id="btn-favorite" title="Favoritar">★</button>
+            </div>
+            <button class="hub-scroll-cue" id="btn-toggle-hub">
+              <span>↓</span> <span id="hub-cue-text">Rolar para Cartões de Atividade do Jogo</span>
+            </button>
+          </div>
+
+          <aside class="ps5-trophy-widget" id="trophy-widget">
+            <div class="trophy-row">
+              <div>
+                <div class="trophy-sub">Progresso</div>
+                <div class="trophy-big">
+                  <span class="trophy-pct" id="stat-pct">58%</span>
+                  <span style="font-size:13px; color:var(--ps5-muted);" id="stat-playtime">7h 45m jogados</span>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="trophy-sub">Troféus</div>
+                <div class="trophy-big" style="justify-content:flex-end;">
+                  <span class="trophy-pct" id="stat-trophies">18/31</span>
+                </div>
+              </div>
+            </div>
+            <div class="trophy-counts">
+              <span class="t-dot"><i style="background:#e2e8f0;"></i> <span id="t-plat">0</span></span>
+              <span class="t-dot"><i style="background:#facc15;"></i> <span id="t-gold">2</span></span>
+              <span class="t-dot"><i style="background:#cbd5e1;"></i> <span id="t-silv">5</span></span>
+              <span class="t-dot"><i style="background:#d97706;"></i> <span id="t-bron">11</span></span>
+              <span style="margin-left:auto; font-size:11.5px; color:var(--ps5-dim);" id="hero-mode-note">PCS5 Engine</span>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Below-the-fold PS5 Game Hub Activity Cards -->
+        <section class="game-hub-section" id="game-hub">
+          <div class="hub-heading">Cartões de Atividade • <span id="hub-game-name">Shadow of the Colossus</span></div>
+          <div class="activity-strip" id="activity-strip"></div>
+        </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Media & System View (Replaces Legacy Sistema, Ferramentas & Ajuda Menus) -->
+    <main class="home-viewport hidden" id="view-media">
+      <div style="padding-top: 8px; overflow-y:auto; max-height: calc(100vh - 140px); padding-right: 6px;">
+        <h2 style="font-size: 34px; font-weight: 300; margin-bottom: 6px;">Sistema, Ferramentas &amp; Utilitários PCS5</h2>
+        <p style="color: var(--ps5-muted); font-size: 14.5px;">Todas as funções do emulador PlayStation 2 integradas em tela cheia no Console PS5.</p>
+
+        <div class="media-section-title">Sistema</div>
+        <div class="media-grid">
+          <button class="media-card" id="media-launch-file">
+            <div class="m-icon">▶</div>
+            <h3>Iniciar Arquivo (.ISO / .CHD / .ELF)</h3>
+            <p>Escolha uma imagem ou executável PS2 avulso e inicie imediatamente em tela cheia.</p>
+          </button>
+          <button class="media-card" id="media-boot-bios">
+            <div class="m-icon">◈</div>
+            <h3>Iniciar BIOS PlayStation 2</h3>
+            <p>Abre o menu clássico do PS2 sem disco para gerenciar Memory Cards e relógio.</p>
+          </button>
+          <button class="media-card" id="media-open-wizard">
+            <div class="m-icon">✦</div>
+            <h3>Assistente de Configuração PS5</h3>
+            <p>Guia passo a passo de Idioma, BIOS, Pastas de Jogos, Controle e RetroAchievements.</p>
+          </button>
+          <button class="media-card" id="media-open-library">
+            <div class="m-icon">▦</div>
+            <h3>Biblioteca &amp; Filtros de Jogos</h3>
+            <p>Grade ou Lista completa com busca, filtro de região, tipo de disco e capas.</p>
+          </button>
+        </div>
+
+        <div class="media-section-title">Ferramentas &amp; Diretórios</div>
+        <div class="media-grid">
+          <button class="media-card" id="media-add-folder">
+            <div class="m-icon">▤</div>
+            <h3>Adicionar Pasta de Jogos</h3>
+            <p>Escaneia imagens .ISO, .CHD, .CSO, .BIN, .MDF e .ELF do seu PC.</p>
+          </button>
+          <button class="media-card" id="media-download-covers">
+            <div class="m-icon">🖼</div>
+            <h3>Baixador de Capas</h3>
+            <p>Baixa automaticamente artes oficiais de capa pelos seriais detectados.</p>
+          </button>
+          <button class="media-card" id="media-select-exe">
+            <div class="m-icon">⚙</div>
+            <h3>Configurações Completas do Emulador</h3>
+            <p>Acesse Gráficos, Emulação, Áudio, Memory Cards, Rede/HDD, OSD e Conquistas.</p>
+          </button>
+          <button class="media-card" id="media-open-datadir">
+            <div class="m-icon">📂</div>
+            <h3>Abrir Pasta de Dados PCS5</h3>
+            <p>Abre no Explorer as pastas de BIOS, Cheats (.pnach), Save States, Memory Cards e Capturas.</p>
+          </button>
+        </div>
+
+        <div class="media-section-title">Manutenção &amp; Informações</div>
+        <div class="media-grid">
+          <button class="media-card" id="media-open-inspector">
+            <div class="m-icon">✓</div>
+            <h3>Inspetor do Sistema PCS5 &amp; BIOS</h3>
+            <p>Diagnóstico ao vivo de compatibilidade, arquivos da BIOS e núcleo PS2 portátil.</p>
+          </button>
+          <button class="media-card" id="media-create-shortcut">
+            <div class="m-icon">★</div>
+            <h3>Criar Atalho na Área de Trabalho</h3>
+            <p>Gera um atalho direto para abrir o PCS5 pelo Desktop do Windows.</p>
+          </button>
+          <button class="media-card" id="media-open-cheats-dir">
+            <div class="m-icon">⚡</div>
+            <h3>Pasta de Cheats &amp; Patches</h3>
+            <p>Abre diretamente o diretório de arquivos .pnach e patches da comunidade.</p>
+          </button>
+          <button class="media-card" id="media-about-pcsx2">
+            <div class="m-icon">ℹ</div>
+            <h3>Sobre o PCS5 v1.0 (Núcleo Próprio R5900 + GS)</h3>
+            <p>Emulador PlayStation 2 criado do zero em C# (.NET 10) com Console OS PS5 completo.</p>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar" id="footer-bar">
+      <div class="hint-group" id="footer-hints">
+        <span class="hint"><span class="ps-glyph">← →</span> Jogos</span>
+        <span class="hint"><span class="ps-glyph">↓</span> Hub do Jogo</span>
+        <span class="hint"><span class="ps-glyph">Enter</span> Jogar</span>
+        <span class="hint"><span class="ps-glyph">Tab</span> Centro de Controle</span>
+        <span class="hint"><span class="ps-glyph">Q / E</span> Jogos / Mídia</span>
+      </div>
+      <div id="gamepad-status">Controle: Teclado / Mouse</div>
+    </footer>
+  </div>
+
+  <!-- Live Integrated PS2 Emulator Viewport (PCS5.Core) -->
+  <section id="emu-viewport" class="hidden" aria-label="PCS5 Emulator Viewport">
+    <canvas id="ps2-screen" width="640" height="448"></canvas>
+    <div id="emu-osd" class="emu-osd">
+      <span class="bios-badge" id="osd-title">PCS5</span>
+      <span id="osd-fps">0 FPS</span>
+      <span id="osd-mips">0.00 MIPS</span>
+      <span id="osd-res">640x448</span>
+      <span id="osd-pc">PC 00100000</span>
+      <span id="osd-draws">Draws: 0</span>
+    </div>
+    <div class="emu-hints-bar">
+      <span><span class="ps-glyph">Tab / F9</span> Centro de Controle PS5</span>
+      <span><span class="ps-glyph">F8</span> Capturar Tela</span>
+      <span><span class="ps-glyph">Espaço</span> Pausar / Retomar</span>
+      <span><span class="ps-glyph">Setas / Z X</span> Controle DualShock 2</span>
+    </div>
+  </section>
+
+  <!-- Authentic PS5 2-Row Control Center -->
+  <div class="overlay-backdrop" id="overlay-backdrop"></div>
+  <section id="control-center" aria-label="PS5 Control Center">
+    <div class="cc-ingame-banner hidden" id="cc-ingame-card">
+      <div class="cc-ingame-top">
+        <div>
+          <div class="cc-card-eyebrow" style="margin-bottom:4px;">Em Execução Agora • Núcleo PCS5 Próprio</div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:19px;" id="cc-ingame-title">Jogo PS2</strong>
+            <span class="ps2-tag" id="cc-ingame-serial">PS2</span>
+            <span class="bios-badge" id="cc-pine-badge">PCS5.Core Ativo</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn-play" style="height:40px; min-width:140px; padding:0 18px; font-size:14px;" id="cc-btn-resume">▶ Retomar</button>
+          <button class="btn-pill" style="height:40px;" id="cc-btn-pause">⏸ Pausar</button>
+          <button class="btn-pill" style="height:40px;" id="cc-btn-reset">↻ Reiniciar</button>
+          <button class="btn-pill" style="height:40px;" id="cc-btn-shot">📷 Captura (F8)</button>
+          <button class="btn-pill" style="height:40px;" id="cc-btn-hwmon">📊 Monitor EE/GS</button>
+          <button class="btn-pill" style="height:40px; border-color:rgba(248,113,113,0.45); color:#fca5a5;" id="cc-btn-stop-game">✕ Fechar Jogo</button>
+        </div>
+      </div>
+
+      <div class="cc-slots-grid">
+        <div class="cc-slot-group" id="cc-save-slots">
+          <span>Salvar Estado:</span>
+          <button class="glyph-pill-btn" data-save-slot="0">Slot 1</button>
+          <button class="glyph-pill-btn" data-save-slot="1">Slot 2</button>
+          <button class="glyph-pill-btn" data-save-slot="2">Slot 3</button>
+          <button class="glyph-pill-btn" data-save-slot="3">Slot 4</button>
+          <button class="glyph-pill-btn" data-save-slot="4">Slot 5</button>
+        </div>
+        <div class="cc-slot-group" id="cc-load-slots">
+          <span>Carregar Estado:</span>
+          <button class="glyph-pill-btn" data-load-slot="0">Slot 1</button>
+          <button class="glyph-pill-btn" data-load-slot="1">Slot 2</button>
+          <button class="glyph-pill-btn" data-load-slot="2">Slot 3</button>
+          <button class="glyph-pill-btn" data-load-slot="3">Slot 4</button>
+          <button class="glyph-pill-btn" data-load-slot="4">Slot 5</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cc-cards">
+      <div class="cc-card">
+        <div class="cc-card-eyebrow">Modo de Desempenho &amp; Escala PCS5</div>
+        <div class="profile-pill-grid" id="cc-profile-group" style="margin-top:8px;">
+          <button class="glyph-pill-btn" data-profile="fidelity">Fidelidade 4K</button>
+          <button class="glyph-pill-btn active" data-profile="balanced">Equilibrado</button>
+          <button class="glyph-pill-btn" data-profile="performance">Desempenho</button>
+          <button class="glyph-pill-btn" data-profile="classic">Clássico 4:3</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;" id="cc-upscale-group">
+          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="1">1x</button>
+          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="2">2x</button>
+          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="3">3x</button>
+          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="4">4x</button>
+        </div>
+      </div>
+
+      <div class="cc-card">
+        <div class="cc-card-eyebrow">Acessórios &amp; Controle</div>
+        <div style="font-size:13.5px; margin-top:4px;" id="cc-gamepad-detail">DualSense / Xbox / Switch / USB pronto</div>
+        <div class="glyph-pill-group" id="cc-layout-group">
+          <button class="glyph-pill-btn active" data-layout="auto">Auto</button>
+          <button class="glyph-pill-btn" data-layout="playstation">PS5</button>
+          <button class="glyph-pill-btn" data-layout="xbox">Xbox</button>
+          <button class="glyph-pill-btn" data-layout="nintendo">Switch</button>
+          <button class="glyph-pill-btn" data-layout="generic">USB</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--ps5-muted); margin-top:8px;" id="cc-pcsx2-status">Verificando núcleo PS2...</div>
+      </div>
+
+      <div class="cc-card">
+        <div class="cc-card-eyebrow">Áudio do Sistema PS5</div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-pill" style="height:34px; font-size:12.5px;" id="cc-toggle-ambient">Música Ambiente: ON</button>
+          <button class="btn-pill" style="height:34px; font-size:12.5px;" id="cc-toggle-sfx">Efeitos UI: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cc-dock">
+      <button class="cc-dock-btn active" id="dock-home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span class="tip">Início</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-switcher">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="12" height="14" rx="2"/><path d="M19 7v10"/><path d="M22 9v6"/></svg>
+        <span class="tip">Alternador</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-library">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="tip">Biblioteca</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-gallery">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+        <span class="tip">Galeria</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-bios">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="tip">BIOS PS2</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-music">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span class="tip">Música PS5</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-personalize">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        <span class="tip">Personalizar</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+        <span class="tip">Ajustes</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-close-cc">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        <span class="tip">Fechar Barra</span>
+      </button>
+      <button class="cc-dock-btn" id="dock-power" title="Sair do Console PS5">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+        <span class="tip">Desligar</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Full Native PS5 Settings Sheet (Covers ALL 13 PCSX2 Sections) -->
+  <section class="modal-sheet" id="modal-settings">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Configurações do PCS5 &amp; Console PS5</h2>
+        <span class="bios-badge" id="settings-sync-badge">Núcleo PS2 Sincronizado</span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn-pill" id="btn-open-wizard-from-settings">✦ Assistente Inicial</button>
+        <button class="btn-pill" id="close-settings">Voltar (○ / Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body" style="overflow:hidden; display:flex; flex-direction:column;">
+      <div class="settings-layout">
+        <nav class="settings-nav" id="settings-nav">
+          <div class="settings-nav-sep">Console PS5</div>
+          <button class="active" data-sec="personalize">🎨 Personalização PS5</button>
+          <button data-sec="interface">🖥 Interface</button>
+          <button data-sec="gamelist">📁 Lista de Jogos</button>
+          <button data-sec="bios">🧩 BIOS PS2</button>
+          <div class="settings-nav-sep">Emulador &amp; Núcleo</div>
+          <button data-sec="emulation">⚡ Emulação</button>
+          <button data-sec="graphics">🖼 Gráficos</button>
+          <button data-sec="osd">📊 Exibição na Tela (OSD)</button>
+          <button data-sec="audio">🔊 Áudio</button>
+          <div class="settings-nav-sep">Armazenamento &amp; Rede</div>
+          <button data-sec="memcards">💾 Cartões de Memória</button>
+          <button data-sec="network">🌐 Rede &amp; HDD</button>
+          <button data-sec="folders">📂 Pastas</button>
+          <button data-sec="achievements">🏆 Conquistas</button>
+          <div class="settings-nav-sep">Entrada</div>
+          <button data-sec="controllers">🎮 Controles &amp; Atalhos</button>
+        </nav>
+
+        <div class="settings-main-col" id="settings-panels">
+          <!-- 1. Personalização PS5 -->
+          <div class="settings-panel" data-panel="personalize">
+            <div style="margin-bottom: 18px;">
+              <div class="cc-card-eyebrow" style="margin-bottom: 10px;">Temas Prontos</div>
+              <div class="preset-grid" id="preset-grid">
+                <button class="preset-card active" data-preset="ps5-classic">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #003791, #58c4ff);"></div>
+                  <span>PS5 Clássico</span>
+                </button>
+                <button class="preset-card" data-preset="ps-30th">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #737b87, #d6dce5);"></div>
+                  <span>30º Aniversário PS</span>
+                </button>
+                <button class="preset-card" data-preset="obsidian-gold">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #18181b, #f5c451);"></div>
+                  <span>Obsidian &amp; Ouro</span>
+                </button>
+                <button class="preset-card" data-preset="crimson-ds">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #5c0f24, #fb3b6e);"></div>
+                  <span>Crimson DualSense</span>
+                </button>
+                <button class="preset-card" data-preset="emerald-pulse">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #083324, #34d399);"></div>
+                  <span>Emerald Pulse</span>
+                </button>
+                <button class="preset-card" data-preset="violet-neon">
+                  <div class="preset-swatch" style="background: linear-gradient(135deg, #2e1065, #c084fc);"></div>
+                  <span>Violet Neon</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Cor de Destaque e Anel de Foco</label>
+                <small>Personalize a cor primária da interface e da borda do jogo selecionado.</small>
+              </div>
+              <div style="display:flex; gap:12px; align-items:center;">
+                <span style="font-size:12px; color:var(--ps5-muted);">Destaque</span>
+                <input class="color-input" id="cfg-accent" type="color" value="#58c4ff" />
+                <span style="font-size:12px; color:var(--ps5-muted);">Foco</span>
+                <input class="color-input" id="cfg-focus-ring" type="color" value="#ffffff" />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Modo do Plano de Fundo</label>
+                <small>Use a arte dinâmica de cada jogo, uma imagem sua do PC ou apenas as ondas PS5.</small>
+              </div>
+              <select class="ps5-select" id="cfg-bg-mode">
+                <option value="dynamic">Arte Dinâmica do Jogo</option>
+                <option value="custom">Papel de Parede Personalizado</option>
+                <option value="ambient">Apenas Ondas &amp; Partículas PS5</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Papel de Parede Personalizado</label>
+                <small id="cfg-wallpaper-label">Nenhuma imagem selecionada</small>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="pick-wallpaper">Escolher Imagem</button>
+                <button class="btn-pill" id="clear-wallpaper">Limpar</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Foto do Perfil (Avatar)</label>
+                <small id="cfg-avatar-label">Avatar padrão com inicial</small>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="pick-avatar">Escolher Foto</button>
+                <button class="btn-pill" id="clear-avatar">Usar Inicial</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Tamanho dos Ícones da Home</label>
+                <small>Ajusta a escala dos blocos do carrossel horizontal (80% a 125%).</small>
+              </div>
+              <div class="range-wrap">
+                <input type="range" id="cfg-tile-scale" min="80" max="125" step="5" value="100" />
+                <span id="val-tile-scale">100%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Desfoque de Vidro (Glassmorphism)</label>
+                <small>Intensidade do efeito fosco nos cartões, Centro de Controle e menus.</small>
+              </div>
+              <div class="range-wrap">
+                <input type="range" id="cfg-glass-blur" min="0" max="40" step="2" value="26" />
+                <span id="val-glass-blur">26px</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Vinheta Cinematográfica do Fundo</label>
+                <small>Escurecimento ao redor do texto para leitura ou brilho máximo da arte.</small>
+              </div>
+              <div class="range-wrap">
+                <input type="range" id="cfg-vignette" min="40" max="100" step="2" value="92" />
+                <span id="val-vignette">92%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Volume do Áudio PS5</label>
+                <small>Controle independente da música ambiente e dos efeitos sonoros.</small>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div class="range-wrap">
+                  <small style="min-width:66px;">Ambiente</small>
+                  <input type="range" id="cfg-ambient-vol" min="0" max="100" step="5" value="100" />
+                  <span id="val-ambient-vol">100%</span>
+                </div>
+                <div class="range-wrap">
+                  <small style="min-width:66px;">Efeitos UI</small>
+                  <input type="range" id="cfg-sfx-vol" min="0" max="100" step="5" value="100" />
+                  <span id="val-sfx-vol">100%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Camadas Visuais e HUD</label>
+                <small>Ative ou oculte elementos na tela inicial.</small>
+              </div>
+              <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end; font-size:13px;">
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-waves" checked /> Ondas</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-dust" checked /> Poeira</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-trophy-widget" checked /> Troféus</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-footer-hints" checked /> Rodapé</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-boot-splash" checked /> Tela Boot</label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label>Compartilhar ou Restaurar Aparência</label>
+                <small>Exporte seu tema em JSON, importe outro ou volte ao PS5 original.</small>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="export-theme">Exportar Tema</button>
+                <button class="btn-pill" id="import-theme">Importar Tema</button>
+                <button class="btn-pill" id="reset-theme">Restaurar Padrão</button>
+                <input type="file" id="import-theme-file" accept=".json" class="hidden" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Interface (1:1 com Interface do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="interface">
+            <div class="settings-group-title">Comportamento</div>
+            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.ConfirmShutdown" /> Confirmar Desligamento</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnFocusLoss" /> Pausar na Perda de Foco</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.InhibitScreensaver" /> Inibir a Proteção de Tela</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.StartPaused" /> Pausar ao Iniciar</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.EnableDiscordPresence" /> Ativar Presença no Discord</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnControllerDisconnection" /> Pausar na Desconexão do Controle</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.UseSavestateSelector" /> Usar Seletor de Save States</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.BackupSavestate" /> Backup Automático de Save States</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.SaveStateOnShutdown" /> Auto Save State ao Sair</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PreferEnglishGameList" /> Optar por Títulos dos Jogos em Inglês</label>
+              <label class="ps5-check-item"><input type="checkbox" id="cfg-uiaudio" /> Efeitos Sonoros da Interface PS5</label>
+              <label class="ps5-check-item"><input type="checkbox" id="cfg-showcase" /> Jogos de Demonstração quando vazio</label>
+            </div>
+
+            <div class="settings-group-title">Exibição do Jogo</div>
+            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <label class="ps5-check-item"><input type="checkbox" id="cfg-fullscreen" /> Iniciar em Tela Cheia</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DoubleClickTogglesFullscreen" /> Clique Duplo Alterna pra Tela Cheia</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.RenderToSeparateWindow" /> Renderizar em Janela Separada</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMainWindowWhenRunning" /> Esconder a Janela Principal quando Executar</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DisableWindowResize" /> Desativar o Redimensionamento da Janela</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMouseCursor" /> Esconder o Cursor na Tela Cheia</label>
+            </div>
+
+            <div class="settings-group-title">Perfil, Idioma &amp; Atualizador Automático</div>
+            <div class="setting-row">
+              <div>
+                <label>Nome do Usuário no PS5</label>
+                <small>Exibido no topo do Console e nos cartões de boas-vindas.</small>
+              </div>
+              <input class="ps5-input" id="cfg-username" type="text" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Idioma do Console</label>
+                <small>Define o idioma da interface PCS5.</small>
+              </div>
+              <select class="ps5-select" id="cfg-language">
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="en-US">English (US)</option>
+                <option value="es-ES">Español</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Núcleo de Emulação Nativo</label>
+                <small>PCS5.Core v1.0 (Clean-Room C# .NET 10 — MIPS R5900 + DMAC + GIF + GS Software Rasterizer).</small>
+              </div>
+              <span class="bios-badge">100% Próprio</span>
+            </div>
+          </div>
+
+          <!-- 3. Lista de Jogos (1:1 com Lista de Jogos do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="gamelist">
+            <div class="settings-group-title">Escaneamento do Jogo</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+              <small style="color:var(--ps5-muted);">Diretórios de Busca (escaneados para preencher a Home e a Biblioteca PS5)</small>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="add-iso-dir">+ Adicionar Pasta</button>
+                <button class="btn-pill" id="clear-iso-dirs">Limpar Tudo</button>
+              </div>
+            </div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Diretório de Busca</th><th style="width:140px;">Escaneamento</th><th style="width:110px;">Ação</th></tr></thead>
+                <tbody id="gamelist-dirs-body"></tbody>
+              </table>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 10px; gap:10px; flex-wrap:wrap;">
+              <small style="color:var(--ps5-muted);">Caminhos Excluídos (pastas ou ISOs ignoradas no escaneamento)</small>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="add-excluded-dir">+ Excluir Pasta</button>
+                <button class="btn-pill" id="add-excluded-file">+ Excluir Arquivo</button>
+              </div>
+            </div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Caminho Excluído</th><th style="width:110px;">Ação</th></tr></thead>
+                <tbody id="gamelist-excluded-body"></tbody>
+              </table>
+            </div>
+
+            <div class="setting-row" style="margin-top:14px;">
+              <div>
+                <label>Núcleo de Emulação Integrado (PCS5.Core)</label>
+                <small id="cfg-pcsx2-label">PCS5.Core v1.0 embutido nativamente</small>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="rescan-all-games">↻ Re-Escanear Jogos</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. BIOS (1:1 com BIOS do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="bios">
+            <div class="settings-group-title">Diretório da BIOS</div>
+            <div class="setting-row">
+              <div style="flex:1; min-width:0;">
+                <label>Pasta onde o PCS5 procura imagens de BIOS</label>
+                <small id="cfg-bios-label">data\bios</small>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="btn-import-bios-settings">+ Importar BIOS (.bin)</button>
+                <button class="btn-pill" id="pick-bios-dir">Explorar...</button>
+                <button class="btn-pill" id="open-bios-dir">Abrir Pasta</button>
+                <button class="btn-pill" id="refresh-bios-list">Atualizar Lista</button>
+              </div>
+            </div>
+
+            <div class="settings-group-title">Seleção da BIOS (Clique para selecionar a BIOS ativa)</div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Nome do Arquivo</th><th>Região / Versão</th><th>Tamanho</th><th>Status</th></tr></thead>
+                <tbody id="settings-bios-table"></tbody>
+              </table>
+            </div>
+
+            <div class="settings-group-title">Opções de Inicialização</div>
+            <div class="setting-row">
+              <div>
+                <label>Inicialização Rápida (Fast Boot)</label>
+                <small>Pula a abertura da BIOS ao iniciar jogos diretamente.</small>
+              </div>
+              <input type="checkbox" id="cfg-fastboot" style="width:20px; height:20px;" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Avanço Rápido na Inicialização</label>
+                <small>Acelera a abertura até entrar na tela do jogo.</small>
+              </div>
+              <input type="checkbox" data-ini="EmuCore.EnableFastBootFastForward" style="width:20px; height:20px;" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+              <button class="btn-pill" id="btn-test-bios-from-settings">▶ Testar Inicialização da BIOS PS2</button>
+            </div>
+          </div>
+
+          <!-- 5. Emulação (1:1 com Emulação do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="emulation">
+            <div class="settings-group-title">Controle de Velocidade</div>
+            <div class="setting-row">
+              <div>
+                <label>Velocidade Normal</label>
+                <small>Taxa alvo padrão (100% = 60 FPS NTSC / 50 FPS PAL).</small>
+              </div>
+              <select class="ps5-select" data-ini="Framerate.NominalScalar">
+                <option value="0.5">50% (30 NTSC / 25 PAL)</option>
+                <option value="0.75">75%</option>
+                <option value="1">100% [60 FPS (NTSC) / 50 FPS (PAL)]</option>
+                <option value="1.25">125%</option>
+                <option value="1.5">150%</option>
+                <option value="2">200%</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Velocidade do Avanço Rápido (Turbo)</label>
+                <small>Usado ao alternar/segurar Turbo.</small>
+              </div>
+              <select class="ps5-select" data-ini="Framerate.TurboScalar">
+                <option value="1.5">150% [90 FPS (NTSC)]</option>
+                <option value="2">200% [120 FPS (NTSC) / 100 FPS (PAL)]</option>
+                <option value="3">300% [180 FPS]</option>
+                <option value="4">400% [240 FPS]</option>
+                <option value="0">Ilimitado (Máximo)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Velocidade da Câmera Lenta</label>
+                <small>Usado em câmera lenta.</small>
+              </div>
+              <select class="ps5-select" data-ini="Framerate.SlomoScalar">
+                <option value="0.25">25% [15 FPS (NTSC)]</option>
+                <option value="0.5">50% [30 FPS (NTSC) / 25 FPS (PAL)]</option>
+                <option value="0.75">75% [45 FPS (NTSC)]</option>
+              </select>
+            </div>
+
+            <div class="settings-group-title">Configurações do Sistema (EE / VU / Cheats)</div>
+            <div class="setting-row">
+              <div>
+                <label>Taxa dos Ciclos da EE (Overclock / Underclock)</label>
+                <small>Aumenta para suavizar jogos travados em 30fps ou reduz para CPUs fracas.</small>
+              </div>
+              <select class="ps5-select" data-ini="EmuCore/Speedhacks.EECycleRate">
+                <option value="-3">50% (Underclock Extremo)</option>
+                <option value="-2">60% (Underclock)</option>
+                <option value="-1">75% (Underclock Leve)</option>
+                <option value="0">100% (Velocidade Normal)</option>
+                <option value="1">130% (Overclock Leve)</option>
+                <option value="2">180% (Overclock Alto)</option>
+                <option value="3">300% (Overclock Máximo)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Ignorando Ciclos da EE (Cycle Skip)</label>
+                <small>Pula ciclos ociosos da CPU do PS2.</small>
+              </div>
+              <select class="ps5-select" data-ini="EmuCore/Speedhacks.EECycleSkip">
+                <option value="0">Desativado</option>
+                <option value="1">Moderado (Leve)</option>
+                <option value="2">Máximo</option>
+              </select>
+            </div>
+            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/Speedhacks.vuThread" /> Ativar VU1 Multi-Threaded (MTVU)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.EnableThreadPinning" /> Ativar Fixação do Thread</label>
+              <label class="ps5-check-item"><input type="checkbox" id="cfg-cheats" /> Ativar Trapaças (.pnach)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.HostFs" /> Ativar Sistema de Arquivos do Hospedeiro</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.CdvdPrecache" /> Ativar Pré-Cache do CDVD (RAM)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.EnableGameFixes" /> Correções Automáticas por Jogo</label>
+            </div>
+
+            <div class="settings-group-title">Ritmo dos Frames / Controle da Latência</div>
+            <div class="setting-row">
+              <div>
+                <label>Latência Máxima dos Frames</label>
+                <small>Filas de VSync (2 frames é o equilíbrio padrão).</small>
+              </div>
+              <select class="ps5-select" data-ini="EmuCore/GS.VsyncQueueSize">
+                <option value="0">0 frames (Mínimo)</option>
+                <option value="1">1 frame</option>
+                <option value="2">2 frames (Padrão)</option>
+                <option value="3">3 frames</option>
+              </select>
+            </div>
+            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <label class="ps5-check-item"><input type="checkbox" data-ini-inv="EmuCore/GS.DisableMailboxPresentation" /> Ritmo Otimizado dos Frames</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.SyncToHostRefreshRate" /> Sincronizar com a Taxa de Atualização do Monitor</label>
+              <label class="ps5-check-item"><input type="checkbox" id="cfg-vsync" /> Sincronização Vertical (VSync)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.UseVSyncForTiming" /> Usar Cronometragem do VSync do Hospedeiro</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.SkipDuplicateFrames" /> Ignorar Quadros Duplicados de Apresentação</label>
+            </div>
+          </div>
+
+          <!-- 6. Gráficos (1:1 com todas as 5 sub-abas do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="graphics">
+            <div class="setting-row">
+              <div>
+                <label>Renderizador do GS (Em desenvolvimento)</label>
+                <small>OpenGL e Vulkan implementados. Software como fallback.</small>
+              </div>
+              <select class="ps5-select" id="cfg-renderer">
+                <option value="Software">Software (CPU Preciso)</option>
+                <option value="OpenGL">OpenGL 4.5+ (GPU)</option>
+                <option value="Vulkan">Vulkan 1.3 (GPU - Em desenvolvimento)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Adaptador de Vídeo (GPU)</label>
+                <small>Deixe em branco para usar o dispositivo padrão do sistema.</small>
+              </div>
+              <input class="ps5-input" data-ini="EmuCore/GS.Adapter" type="text" placeholder="(Padrão Automático)" />
+            </div>
+
+            <div class="subtab-bar" id="gfx-subtabs">
+              <button class="subtab-btn active" data-subtab="gfx-display">Tela</button>
+              <button class="subtab-btn" data-subtab="gfx-rendering">Renderização</button>
+              <button class="subtab-btn" data-subtab="gfx-textures">Substituição das Texturas</button>
+              <button class="subtab-btn" data-subtab="gfx-post">Pós-Processamento</button>
+              <button class="subtab-btn" data-subtab="gfx-capture">Captura de Mídia</button>
+            </div>
+
+            <!-- Sub-aba Tela -->
+            <div class="gfx-subpanel" data-subpanel="gfx-display">
+              <div class="setting-row">
+                <div>
+                  <label>Proporção da Tela (Aspect Ratio)</label>
+                  <small>Define o formato da tela e sincroniza com Widescreen.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.AspectRatio" id="cfg-aspect-ratio">
+                  <option value="Auto 4:3/3:2">Auto Padrão (4:3 / 3:2)</option>
+                  <option value="4:3">4:3 (Padrão Clássico)</option>
+                  <option value="16:9">16:9 (Widescreen)</option>
+                  <option value="Stretch">Preencher a Tela (Esticar)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Proporção da Tela em Cenas (FMV)</label>
+                  <small>Altera a proporção automaticamente durante cutscenes em vídeo.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.FMVAspectRatioSwitch">
+                  <option value="Off">Desativado (Padrão)</option>
+                  <option value="4:3">4:3</option>
+                  <option value="16:9">16:9</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Desentrelaçamento (Deinterlacing)</label>
+                  <small>Remove linhas entrelaçadas em jogos 480i/576i.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.deinterlace_mode">
+                  <option value="0">Automático (Recomendado)</option>
+                  <option value="1">Nenhum</option>
+                  <option value="2">Weave tff</option>
+                  <option value="3">Weave bff</option>
+                  <option value="4">Bob tff</option>
+                  <option value="5">Bob bff</option>
+                  <option value="6">Blend tff</option>
+                  <option value="7">Adaptive tff</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Redimensionamento Bilinear (Apresentação)</label>
+                  <small>Suaviza a imagem final ao ajustar para a tela.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.linear_present_mode">
+                  <option value="0">Vizinho Mais Próximo (Pixels Nítidos)</option>
+                  <option value="1">Bilinear (Suave)</option>
+                  <option value="2">Bilinear (Nítido)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Esticamento Vertical</label>
+                  <small>Ajusta a altura da imagem em % (Padrão 100%).</small>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" data-ini-range="EmuCore/GS.StretchY" min="50" max="150" step="1" />
+                  <span data-range-val="EmuCore/GS.StretchY">100%</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Recorte de Bordas (Crop Esquerda / Topo / Direita / Inferior)</label>
+                  <small>Valores em pixels para remover bordas pretas.</small>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <input class="ps5-input" style="min-width:60px; width:64px;" type="number" min="0" max="100" data-ini="EmuCore/GS.CropLeft" title="Esquerda" />
+                  <input class="ps5-input" style="min-width:60px; width:64px;" type="number" min="0" max="100" data-ini="EmuCore/GS.CropTop" title="Topo" />
+                  <input class="ps5-input" style="min-width:60px; width:64px;" type="number" min="0" max="100" data-ini="EmuCore/GS.CropRight" title="Direita" />
+                  <input class="ps5-input" style="min-width:60px; width:64px;" type="number" min="0" max="100" data-ini="EmuCore/GS.CropBottom" title="Inferior" />
+                </div>
+              </div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" id="cfg-widescreen" /> Ativar Patches Widescreen (16:9)</label>
+                <label class="ps5-check-item"><input type="checkbox" id="cfg-nointerlace" /> Ativar Patches de Não-Entrelaçamento</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.pcrtc_antiblur" /> Desativar Filtro Anti-Blur</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.IntegerScaling" /> Escala Inteira (Integer Scaling)</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.pcrtc_offsets" /> Deslocamentos de Tela (Screen Offsets)</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.pcrtc_overscan" /> Mostrar Overscan</label>
+              </div>
+            </div>
+
+            <!-- Sub-aba Renderização -->
+            <div class="gfx-subpanel hidden" data-subpanel="gfx-rendering">
+              <div class="setting-row">
+                <div>
+                  <label>Resolução Interna (Upscaling)</label>
+                  <small>Define a nitidez 3D dos jogos PS2.</small>
+                </div>
+                <select class="ps5-select" id="cfg-upscale">
+                  <option value="1">1x Nativo (480p)</option>
+                  <option value="2">2x (720p HD)</option>
+                  <option value="3">3x (1080p Full HD)</option>
+                  <option value="4">4x (1440p QHD)</option>
+                  <option value="6">6x (2160p 4K)</option>
+                  <option value="8">8x (2880p Ultra 5K)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Filtro de Texturas</label>
+                  <small>Bilinear (PS2) preserva efeitos originais; Forçado suaviza tudo.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.filter">
+                  <option value="0">Vizinho Mais Próximo</option>
+                  <option value="1">Bilinear (Forçado)</option>
+                  <option value="2">Bilinear (PS2 — Recomendado)</option>
+                  <option value="3">Bilinear (Forçado excluindo Sprites)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Filtragem Anisotrópica</label>
+                  <small>Melhora texturas em ângulo como pistas e pisos (16x recomendado).</small>
+                </div>
+                <select class="ps5-select" id="cfg-anisotropy">
+                  <option value="0">Desligado</option>
+                  <option value="2">2x</option>
+                  <option value="4">4x</option>
+                  <option value="8">8x</option>
+                  <option value="16">16x (Máximo)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Precisão da Mistura (Blending Accuracy)</label>
+                  <small>Maior precisão reduz bugs gráficos em sombras e transparências.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.accurate_blending_unit">
+                  <option value="0">Mínima</option>
+                  <option value="1">Básica (Padrão)</option>
+                  <option value="2">Média</option>
+                  <option value="3">Alta</option>
+                  <option value="4">Completa</option>
+                  <option value="5">Máxima</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Dithering e Mipmapping</label>
+                  <small>Controla pontilhado 16-bit e nível de detalhe em texturas distantes.</small>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <select class="ps5-select" style="min-width:150px;" data-ini="EmuCore/GS.dithering_ps2">
+                    <option value="0">Dithering: Desligado</option>
+                    <option value="1">Dithering: Sem Escala</option>
+                    <option value="2">Dithering: Escala Ativa</option>
+                  </select>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.hw_mipmap" /> Mipmapping HW</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-aba Substituição das Texturas -->
+            <div class="gfx-subpanel hidden" data-subpanel="gfx-textures">
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.LoadTextureReplacements" /> Carregar Substituições de Texturas (HD Packs)</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.LoadTextureReplacementsAsync" /> Carregamento Assíncrono de Texturas</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.PrecacheTextureReplacements" /> Pré-Cache de Texturas na RAM</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.DumpReplaceableTextures" /> Despejar (Dump) Texturas Substituíveis</label>
+              </div>
+            </div>
+
+            <!-- Sub-aba Pós-Processamento -->
+            <div class="gfx-subpanel hidden" data-subpanel="gfx-post">
+              <div class="setting-row">
+                <div>
+                  <label>Anti-Aliasing FXAA</label>
+                  <small>Suaviza serrilhados pós-renderização.</small>
+                </div>
+                <input type="checkbox" data-ini="EmuCore/GS.fxaa" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>AMD FidelityFX CAS (Nitidez)</label>
+                  <small>Aumenta definição de detalhes sem pesar na GPU.</small>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <select class="ps5-select" style="min-width:160px;" data-ini="EmuCore/GS.CASMode">
+                    <option value="0">Desligado</option>
+                    <option value="1">Apenas Nitidez (Sharpen Only)</option>
+                    <option value="2">Escala + Nitidez</option>
+                  </select>
+                  <div class="range-wrap" style="min-width:160px;">
+                    <input type="range" data-ini-range="EmuCore/GS.CASSharpness" min="0" max="100" step="5" />
+                    <span data-range-val="EmuCore/GS.CASSharpness">50%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Shader de TV / CRT</label>
+                  <small>Aplica linhas de varredura retrô opcionais.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.TVShader">
+                  <option value="0">Nenhum</option>
+                  <option value="1">Scanline Filter</option>
+                  <option value="2">Diagonal</option>
+                  <option value="3">Triangular</option>
+                  <option value="4">Wave</option>
+                  <option value="5">Lottes CRT</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Shade Boost (Brilho / Contraste / Saturação / Gama)</label>
+                  <small>Ajuste fino de imagem em tempo real.</small>
+                </div>
+                <input type="checkbox" data-ini="EmuCore/GS.ShadeBoost" style="width:20px; height:20px;" />
+              </div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="range-wrap"><small style="min-width:74px;">Brilho</small><input type="range" data-ini-range="EmuCore/GS.ShadeBoost_Brightness" min="0" max="100" /><span data-range-val="EmuCore/GS.ShadeBoost_Brightness">50</span></div>
+                <div class="range-wrap"><small style="min-width:74px;">Contraste</small><input type="range" data-ini-range="EmuCore/GS.ShadeBoost_Contrast" min="0" max="100" /><span data-range-val="EmuCore/GS.ShadeBoost_Contrast">50</span></div>
+                <div class="range-wrap"><small style="min-width:74px;">Saturação</small><input type="range" data-ini-range="EmuCore/GS.ShadeBoost_Saturation" min="0" max="100" /><span data-range-val="EmuCore/GS.ShadeBoost_Saturation">50</span></div>
+                <div class="range-wrap"><small style="min-width:74px;">Gama</small><input type="range" data-ini-range="EmuCore/GS.ShadeBoost_Gamma" min="0" max="100" /><span data-range-val="EmuCore/GS.ShadeBoost_Gamma">50</span></div>
+              </div>
+            </div>
+
+            <!-- Sub-aba Captura de Mídia -->
+            <div class="gfx-subpanel hidden" data-subpanel="gfx-capture">
+              <div class="setting-row">
+                <div>
+                  <label>Formato &amp; Resolução de Screenshot</label>
+                  <small>Define qualidade das capturas (F8).</small>
+                </div>
+                <div style="display:flex; gap:10px;">
+                  <select class="ps5-select" style="min-width:130px;" data-ini="EmuCore/GS.ScreenshotFormat">
+                    <option value="0">PNG</option>
+                    <option value="1">JPEG</option>
+                    <option value="2">WebP</option>
+                  </select>
+                  <select class="ps5-select" style="min-width:170px;" data-ini="EmuCore/GS.ScreenshotSize">
+                    <option value="0">Resolução da Janela</option>
+                    <option value="1">Resolução Interna</option>
+                    <option value="2">Resolução Nativa PS2</option>
+                  </select>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Container &amp; Bitrate de Vídeo</label>
+                  <small>Gravação direta de gameplay.</small>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <select class="ps5-select" style="min-width:110px;" data-ini="EmuCore/GS.CaptureContainer">
+                    <option value="mp4">MP4</option>
+                    <option value="mkv">MKV</option>
+                    <option value="avi">AVI</option>
+                  </select>
+                  <input class="ps5-input" style="min-width:110px; width:120px;" type="number" data-ini="EmuCore/GS.VideoCaptureBitrate" title="Bitrate Vídeo (kbps)" />
+                  <span style="font-size:12px; color:var(--ps5-muted);">kbps</span>
+                </div>
+              </div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OrganizeScreenshotsByGame" /> Organizar Screenshots por Jogo</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OrganizeVideoCaptureByGame" /> Organizar Vídeos por Jogo</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Exibição na Tela (OSD) (1:1 com OSD do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="osd">
+            <div class="setting-row">
+              <div><label>Escala do OSD</label><small>Tamanho do texto sobreposto na tela.</small></div>
+              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdScale" min="50" max="300" step="10" /><span data-range-val="EmuCore/GS.OsdScale">100%</span></div>
+            </div>
+            <div class="setting-row">
+              <div><label>Margem do OSD</label><small>Espaçamento em pixels da borda da tela.</small></div>
+              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdMargin" min="0" max="50" step="2" /><span data-range-val="EmuCore/GS.OsdMargin">10px</span></div>
+            </div>
+            <div class="setting-row">
+              <div><label>Posição das Mensagens e Desempenho</label><small>Onde avisos e FPS aparecem durante o jogo.</small></div>
+              <div style="display:flex; gap:10px;">
+                <select class="ps5-select" style="min-width:185px;" data-ini="EmuCore/GS.OsdMessagesPos">
+                  <option value="0">Mensagens: Oculto</option>
+                  <option value="1">Mensagens: Topo Esq.</option>
+                  <option value="2">Mensagens: Topo Centro</option>
+                  <option value="3">Mensagens: Topo Dir.</option>
+                </select>
+                <select class="ps5-select" style="min-width:185px;" data-ini="EmuCore/GS.OsdPerformancePos">
+                  <option value="0">Desempenho: Oculto</option>
+                  <option value="1">Desempenho: Topo Esq.</option>
+                  <option value="3">Desempenho: Topo Dir.</option>
+                  <option value="4">Desempenho: Rodapé Esq.</option>
+                  <option value="6">Desempenho: Rodapé Dir.</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0;">
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdBoldText" /> Texto do OSD em Negrito</label>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="osd-select-all">Selecionar Todos</button>
+                <button class="btn-pill" id="osd-clear-all">Desmarcar Todos</button>
+              </div>
+            </div>
+            <div class="osd-check-grid" id="osd-indicators-grid">
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowFrameTimes" /> Horários dos Quadros</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowHardwareInfo" /> Informações de Hardware</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowSettings" /> Mostrar Configurações</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowSpeed" /> Porcentagem de Velocidade</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowVersion" /> Mostrar Versão do PCS5</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdshowPatches" /> Mostrar Correções (Patches)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowFPS" id="cfg-showfps" /> Mostrar FPS</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowVPS" /> Mostrar VPS</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowInputs" /> Mostrar Entradas</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowResolution" id="cfg-showres" /> Mostrar Resolução</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowGSStats" /> Estatísticas do GS</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowVideoCapture" /> Status Captura de Vídeo</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowCPU" /> Uso da CPU</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowGPU" /> Uso da GPU</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowInputRec" /> Status Gravação Entrada</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowIndicators" /> Indicadores de Status</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowGPUDebug" /> Depuração da GPU</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowGPUStats" /> Pipeline da GPU</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.OsdShowTextureReplacements" /> Status Subst. Texturas</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.WarnAboutUnsafeSettings" /> Alertar Configs. Inseguras</label>
+            </div>
+          </div>
+
+          <!-- 8. Áudio (1:1 com Áudio SPU2 do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="audio">
+            <div class="settings-group-title">Configuração de Saída (SPU2)</div>
+            <div class="setting-row">
+              <div><label>Backend de Áudio</label><small>Cubeb é o backend de baixa latência padrão no Windows.</small></div>
+              <select class="ps5-select" data-ini="SPU2/Output.Backend">
+                <option value="Cubeb">Cubeb (Recomendado)</option>
+                <option value="SDL">SDL3 Audio</option>
+                <option value="Null">Sem Áudio (Null)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Expansão de Canais</label><small>Expande estéreo para surround 5.1 / 7.1.</small></div>
+              <select class="ps5-select" data-ini="SPU2/Output.ExpansionMode">
+                <option value="Disabled">Desativado (Estéreo)</option>
+                <option value="Stereo">Estéreo</option>
+                <option value="Quadraphonic">4.0 Quadrafônico</option>
+                <option value="Surround51">5.1 Surround</option>
+                <option value="Surround71">7.1 Surround</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Sincronização de Áudio</label><small>Evita estalos quando há queda de FPS.</small></div>
+              <select class="ps5-select" data-ini="SPU2/Output.SyncMode">
+                <option value="TimeStretch">Alongamento Temporal (Recomendado)</option>
+                <option value="AsyncMix">Assíncrono</option>
+                <option value="None">Nenhum</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Tamanho do Buffer &amp; Latência da Saída</label><small id="audio-latency-readout">Latência Máxima: 70 ms (50 ms + 20 ms)</small></div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div class="range-wrap">
+                  <small style="min-width:60px;">Buffer</small>
+                  <input type="range" id="audio-buffer-ms" data-ini-range="SPU2/Output.BufferMS" min="15" max="200" step="5" />
+                  <span data-range-val="SPU2/Output.BufferMS">50 ms</span>
+                </div>
+                <div class="range-wrap">
+                  <small style="min-width:60px;">Saída</small>
+                  <input type="range" id="audio-latency-ms" data-ini-range="SPU2/Output.OutputLatencyMS" min="5" max="150" step="5" />
+                  <span data-range-val="SPU2/Output.OutputLatencyMS">20 ms</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-group-title">Controles de Volume</div>
+            <div class="setting-row">
+              <div><label>Volume Padrão dos Jogos (SPU2)</label><small>Controla o volume mestre dos jogos PS2.</small></div>
+              <div class="range-wrap"><input type="range" id="cfg-emu-vol" min="0" max="100" step="5" value="100" /><span id="val-emu-vol">100%</span></div>
+            </div>
+            <div class="setting-row">
+              <div><label>Volume em Avanço Rápido (Turbo)</label><small>Volume reduzido opcional durante Turbo.</small></div>
+              <div class="range-wrap"><input type="range" data-ini-range="SPU2/Output.FastForwardVolume" min="0" max="100" step="5" /><span data-range-val="SPU2/Output.FastForwardVolume">100%</span></div>
+            </div>
+            <div class="setting-row">
+              <div><label>Silenciar Todo o Som do Emulador</label><small>Desliga apenas o áudio dos jogos PS2.</small></div>
+              <input type="checkbox" data-ini="SPU2/Output.OutputMuted" style="width:20px; height:20px;" />
+            </div>
+          </div>
+
+          <!-- 9. Cartões de Memória (1:1 com Cartões de Memória do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="memcards">
+            <div class="settings-group-title">Slots dos Cartões de Memória</div>
+            <div class="setting-row">
+              <div style="flex:1;">
+                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="mc-slot1-enable" /> Slot 1 Ativo</label>
+                <select class="ps5-select" style="margin-top:6px; width:100%;" id="mc-slot1-select"></select>
+              </div>
+              <button class="btn-pill" id="mc-swap-slots" title="Inverter Slot 1 ↔ Slot 2">⇄ Trocar Slots</button>
+              <div style="flex:1;">
+                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="mc-slot2-enable" /> Slot 2 Ativo</label>
+                <select class="ps5-select" style="margin-top:6px; width:100%;" id="mc-slot2-select"></select>
+              </div>
+            </div>
+
+            <div class="settings-group-title">Gerenciador de Arquivos (.ps2)</div>
+            <div class="setting-row">
+              <div>
+                <label>Pasta de Memory Cards</label>
+                <small id="mc-dir-label">memcards</small>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="mc-create-btn">+ Criar 8MB PS2</button>
+                <button class="btn-pill" id="mc-open-dir">Abrir Pasta</button>
+                <button class="btn-pill" id="mc-refresh-btn">↻ Atualizar</button>
+              </div>
+            </div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Nome do Cartão</th><th>Tipo / Tamanho</th><th>Slots</th><th style="width:220px;">Ações</th></tr></thead>
+                <tbody id="mc-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 10. Rede & HDD (1:1 com DEV9 do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="network">
+            <div class="settings-group-title">Adaptador Ethernet (PlayStation 2 Network)</div>
+            <div class="setting-row">
+              <div><label>Ativar Ethernet</label><small>Habilita rede para jogos PS2 online / LAN.</small></div>
+              <input type="checkbox" data-ini="DEV9/Eth.EthEnable" style="width:20px; height:20px;" />
+            </div>
+            <div class="setting-row">
+              <div><label>Tipo de Adaptador Ethernet</label><small>Sockets funciona sem driver extra.</small></div>
+              <select class="ps5-select" data-ini="DEV9/Eth.EthApi">
+                <option value="Unset">Não Configurado</option>
+                <option value="Sockets">Sockets (Recomendado)</option>
+                <option value="PCAP Bridged">PCAP Bridged</option>
+                <option value="PCAP Switched">PCAP Switched</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Interceptar DHCP &amp; Logs</label><small>Intercepta DHCP do jogo e grava logs de rede.</small></div>
+              <div style="display:flex; gap:14px;">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="DEV9/Eth.InterceptDHCP" /> Interceptar DHCP</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="DEV9/Eth.EthLogDHCP" /> Log DHCP</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="DEV9/Eth.EthLogDNS" /> Log DNS</label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><label>Endereço IP PS2 &amp; DNS Primário</label><small>Padrão 0.0.0.0 usa atribuição automática.</small></div>
+              <div style="display:flex; gap:8px;">
+                <input class="ps5-input" style="min-width:130px; width:140px;" type="text" data-ini="DEV9/Eth.PS2IP" placeholder="PS2 IP" />
+                <input class="ps5-input" style="min-width:130px; width:140px;" type="text" data-ini="DEV9/Eth.DNS1" placeholder="DNS 1" />
+              </div>
+            </div>
+
+            <div class="settings-group-title">Unidade de Disco Rígido (HDD Interno PS2)</div>
+            <div class="setting-row">
+              <div><label>Ativar Disco Rígido (DEV9 HDD)</label><small>Emula o HDD oficial de 40 GB do PS2.</small></div>
+              <input type="checkbox" data-ini="DEV9/Hdd.HddEnable" style="width:20px; height:20px;" />
+            </div>
+            <div class="setting-row">
+              <div><label>Arquivo da Imagem do HDD</label><small>Caminho relativo ou completo do disco virtual.</small></div>
+              <input class="ps5-input" type="text" data-ini="DEV9/Hdd.HddFile" />
+            </div>
+          </div>
+
+          <!-- 11. Pastas (1:1 com Pastas do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="folders">
+            <div class="settings-group-title">Localização dos Diretórios do Emulador</div>
+            <div id="folders-rows-list"></div>
+          </div>
+
+          <!-- 12. Conquistas / RetroAchievements (1:1 com Conquistas do PCSX2) -->
+          <div class="settings-panel hidden" data-panel="achievements">
+            <div class="settings-group-title">RetroAchievements.org</div>
+            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.Enabled" /> Ativar Conquistas (RetroAchievements)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.ChallengeMode" /> Ativar Modo Hardcore (Sem Savestates/Cheats)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.SpectatorMode" /> Ativar Modo Espectador</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.EncoreMode" /> Ativar Modo Encore</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.UnofficialTestMode" /> Testar Conquistas Não Oficiais</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.SoundEffects" /> Ativar Efeitos de Som das Conquistas</label>
+            </div>
+
+            <div class="settings-group-title">Notificações &amp; Sobreposição</div>
+            <div class="setting-row">
+              <div><label>Mostrar Notificações &amp; Duração</label><small>Tempo em segundos que o troféu fica na tela.</small></div>
+              <div style="display:flex; gap:12px; align-items:center;">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.Notifications" /> Ativar</label>
+                <div class="range-wrap" style="min-width:180px;">
+                  <input type="range" data-ini-range="Achievements.NotificationsDuration" min="2" max="15" step="1" />
+                  <span data-range-val="Achievements.NotificationsDuration">5 seg</span>
+                </div>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><label>Posição das Notificações &amp; Sobreposição In-Game</label><small>Compatível com o estilo PlayStation 5.</small></div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.Overlays" /> Sobreposições no Jogo</label>
+                <select class="ps5-select" style="min-width:175px;" data-ini="Achievements.NotificationPosition">
+                  <option value="1">No Topo à Esquerda</option>
+                  <option value="3">No Topo à Direita</option>
+                  <option value="4">No Rodapé à Esquerda</option>
+                  <option value="6">No Rodapé à Direita</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 13. Controles & Teclas de Atalho -->
+          <div class="settings-panel hidden" data-panel="controllers">
+            <div class="subtab-bar" id="pad-subtabs">
+              <button class="subtab-btn active" data-subtab="pad-overview">Portas &amp; Símbolos PS5</button>
+              <button class="subtab-btn" data-subtab="pad-mapping">Mapeamento DualShock 2</button>
+              <button class="subtab-btn" data-subtab="pad-hotkeys">Teclas de Atalho</button>
+            </div>
+
+            <div class="pad-subpanel" data-subpanel="pad-overview">
+              <div class="setting-row">
+                <div>
+                  <label>Layout de Ícones dos Botões</label>
+                  <small>Detecta automaticamente o controle conectado ou fixa os símbolos de PS5, Xbox, Switch ou USB.</small>
+                </div>
+                <select class="ps5-select" id="cfg-controller-layout">
+                  <option value="auto">Automático (Detecta o Controle)</option>
+                  <option value="playstation">PlayStation (✕ ○ □ △)</option>
+                  <option value="xbox">Xbox (A B X Y)</option>
+                  <option value="nintendo">Nintendo Switch (A B X Y)</option>
+                  <option value="generic">Genérico / DirectInput (B1 B2 B3 B4)</option>
+                  <option value="keyboard">Teclado / Mouse</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Inverter Confirmar / Voltar (Estilo Nintendo / Japão)</label>
+                  <small>Usa o botão da direita para confirmar e o de baixo para voltar.</small>
+                </div>
+                <input type="checkbox" id="cfg-swap-confirm" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Fontes de Entrada do PCS5 &amp; LED DualSense</label>
+                  <small>Habilita suporte nativo no emulador para controles PlayStation, Xbox e USB.</small>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDL" /> SDL3</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.XInput" /> XInput</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.DInput" /> DInput</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDLPS5PlayerLED" /> LED PS5</label>
+                </div>
+              </div>
+              <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+                <div>
+                  <label>Controles Conectados (Suporte Simultâneo — até 4 portas)</label>
+                  <small>Compatível com DualSense, DualShock 4, Xbox Series/One/360, Switch Pro, 8BitDo e USB DirectInput.</small>
+                </div>
+                <div class="controller-slot-list" id="controller-slots"></div>
+                <div class="controller-live-readout" id="controller-live-input">
+                  Teste ao vivo: pressione qualquer botão ou mova o analógico de um controle conectado...
+                </div>
+              </div>
+            </div>
+
+            <div class="pad-subpanel hidden" data-subpanel="pad-mapping">
+              <div class="setting-row">
+                <div>
+                  <label>Mapeamento Automático Rápido (PCS5)</label>
+                  <small>Grava os botões exatos do DualShock 2 para a Porta selecionada.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <select class="ps5-select" style="min-width:130px;" id="pad-edit-port">
+                    <option value="Pad1">Porta 1</option>
+                    <option value="Pad2">Porta 2</option>
+                  </select>
+                  <button class="btn-pill" id="pad-automap-sdl">🎮 Auto-Mapear Controle (SDL)</button>
+                  <button class="btn-pill" id="pad-automap-kbd">⌨ Padrão Teclado</button>
+                  <button class="btn-pill" id="pad-disable-port">Desconectar</button>
+                </div>
+              </div>
+              <small style="color:var(--ps5-muted); display:block; margin-bottom:8px;">
+                Clique em qualquer botão abaixo e aperte uma tecla no teclado ou botão no seu controle para rebindar:
+              </small>
+              <div class="pad-bind-grid" id="pad-bind-grid"></div>
+            </div>
+
+            <div class="pad-subpanel hidden" data-subpanel="pad-hotkeys">
+              <div class="settings-group-title">Teclas de Atalho do Emulador (Hotkeys)</div>
+              <small style="color:var(--ps5-muted); display:block; margin-bottom:10px;">
+                Nota: F9 e Shift+Tab são reservados para abrir o Centro de Controle PS5 durante o jogo.
+              </small>
+              <div class="pad-bind-grid" id="hotkeys-bind-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <small id="settings-footer-desc">Personalize o tema, cores e visual do PlayStation 5 Console OS.</small>
+      <button class="btn-pill" id="settings-reset-section">Restaurar Padrões desta Seção</button>
+    </div>
+  </section>
+
+  <!-- Library Sheet (With Region / Format Filters, View Switch, Scan & Covers) -->
+  <section class="modal-sheet" id="modal-library">
+    <div class="modal-header">
+      <h2>Biblioteca de Jogos</h2>
+      <div class="library-toolbar">
+        <select class="ps5-select" style="min-width:130px;" id="lib-filter-type">
+          <option value="ALL">Todos os Tipos</option>
+          <option value="ISO">ISO</option>
+          <option value="CHD">CHD</option>
+          <option value="CSO">CSO</option>
+          <option value="BIN">BIN</option>
+          <option value="ELF">ELF</option>
+        </select>
+        <select class="ps5-select" style="min-width:140px;" id="lib-filter-region">
+          <option value="ALL">Todas Regiões</option>
+          <option value="NTSC-U">NTSC-U (USA)</option>
+          <option value="PAL">PAL (EUR)</option>
+          <option value="NTSC-J">NTSC-J (JPN)</option>
+        </select>
+        <button class="btn-pill" id="lib-toggle-view">▦ Grade / Lista</button>
+        <button class="btn-pill" id="lib-scan-btn">↻ Escanear</button>
+        <button class="btn-pill" id="lib-covers-btn">🖼 Capas</button>
+        <input class="ps5-input" id="library-search" type="search" placeholder="Pesquisar título ou serial..." />
+        <button class="btn-pill" id="close-library">Voltar (○ / Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="library-grid" id="library-grid"></div>
+    </div>
+  </section>
+
+  <!-- PS5 Native Setup Wizard (Replaces Assistente de Configuração do PCSX2) -->
+  <section class="modal-sheet" id="modal-wizard">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Assistente de Configuração do PCS5 — Console PS5</h2>
+        <span class="bios-badge" id="wiz-step-badge">Etapa 1 de 6</span>
+      </div>
+      <button class="btn-pill" id="close-wizard">Fechar (Esc)</button>
+    </div>
+    <div class="modal-body" style="overflow:hidden;">
+      <div class="wizard-layout">
+        <div class="wizard-steps" id="wizard-steps-nav">
+          <button class="wizard-step-pill active" data-step="0"><span class="wizard-step-num">1</span> Idioma &amp; Tema</button>
+          <button class="wizard-step-pill" data-step="1"><span class="wizard-step-num">2</span> Imagem da BIOS</button>
+          <button class="wizard-step-pill" data-step="2"><span class="wizard-step-num">3</span> Diretórios do Jogo</button>
+          <button class="wizard-step-pill" data-step="3"><span class="wizard-step-num">4</span> Controles</button>
+          <button class="wizard-step-pill" data-step="4"><span class="wizard-step-num">5</span> RetroAchievements</button>
+          <button class="wizard-step-pill" data-step="5"><span class="wizard-step-num">6</span> Completo</button>
+        </div>
+
+        <div class="wizard-content">
+          <div class="wiz-pane" data-wiz-step="0">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">Bem-Vindo ao PCS5 — Emulador de PlayStation 2!</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:18px;">Este assistente configura tudo o que o PCS5 precisa com a experiência completa do PS5.</p>
+            <div class="setting-row">
+              <div><label>Idioma</label><small>Idioma da interface do PCS5.</small></div>
+              <select class="ps5-select" id="wiz-language">
+                <option value="system">Idioma do Sistema [Padrão]</option>
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="en-US">English (US)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Tema Visual PS5</label><small>Escolha o estilo de cor inicial do Console.</small></div>
+              <select class="ps5-select" id="wiz-preset">
+                <option value="ps5-classic">PS5 Clássico (Azul Midnight)</option>
+                <option value="ps-30th">30º Aniversário PlayStation</option>
+                <option value="obsidian-gold">Obsidian &amp; Ouro</option>
+                <option value="crimson-ds">Crimson DualSense</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><label>Núcleo PCS5 Integrado</label><small>Motor próprio em C# .NET 10 (R5900 + DMAC + GIF + GS).</small></div>
+              <input type="checkbox" id="wiz-autoupdate" checked style="width:20px; height:20px;" />
+            </div>
+          </div>
+
+          <div class="wiz-pane hidden" data-wiz-step="1">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">Imagem da BIOS PlayStation 2</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:14px;">O PCS5 requer uma imagem de BIOS real do PS2 (.bin / .rom). Importe um arquivo ou aponte sua pasta.</p>
+            <div class="setting-row">
+              <div style="flex:1;"><label>Diretório da BIOS</label><small id="wiz-bios-dir">data\bios</small></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="wiz-import-bios">+ Importar BIOS (.bin)</button>
+                <button class="btn-pill" id="wiz-pick-bios">Explorar Pasta...</button>
+                <button class="btn-pill" id="wiz-open-bios">Abrir Pasta</button>
+              </div>
+            </div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Arquivo</th><th>Região / Versão</th><th>Tamanho</th><th>Status</th></tr></thead>
+                <tbody id="wiz-bios-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="wiz-pane hidden" data-wiz-step="2">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">Diretórios dos Jogos PS2</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:14px;">Formatos suportados: .iso, .chd, .cso, .bin, .mdf, .gz e .elf.</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <small style="color:var(--ps5-muted);">Pastas escaneadas automaticamente:</small>
+              <button class="btn-pill" id="wiz-add-gamedir">+ Adicionar Pasta de Jogos</button>
+            </div>
+            <div class="ps5-table-wrap">
+              <table class="ps5-table">
+                <thead><tr><th>Pasta de Jogos</th><th style="width:120px;">Ação</th></tr></thead>
+                <tbody id="wiz-gamedirs-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="wiz-pane hidden" data-wiz-step="3">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">Configurações do Controle</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:14px;">Mapeie automaticamente DualSense, DualShock 4, Xbox ou Teclado para o PS2.</p>
+            <div class="setting-row">
+              <div><label>Porta do Controle 1 (DualShock 2)</label><small id="wiz-pad1-status">Pronto para mapeamento automático SDL3 ou Teclado.</small></div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="wiz-pad1-sdl">🎮 Auto-Mapear Controle</button>
+                <button class="btn-pill" id="wiz-pad1-kbd">⌨ Teclado</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><label>Porta do Controle 2</label><small id="wiz-pad2-status">Opcional para 2 jogadores.</small></div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="wiz-pad2-sdl">🎮 Auto-Mapear Controle 2</button>
+                <button class="btn-pill" id="wiz-pad2-none">Não Conectado</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wiz-pane hidden" data-wiz-step="4">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">RetroAchievements</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:14px;">Rastreie troféus clássicos em seus jogos de PS2 usando uma conta RetroAchievements.org.</p>
+            <div class="setting-row">
+              <div><label>Ativar Troféus Locais no PCS5</label><small>Rastreia progresso e capturas durante o jogo.</small></div>
+              <input type="checkbox" id="wiz-ra-enable" style="width:20px; height:20px;" />
+            </div>
+            <div class="setting-row">
+              <div><label>Ativar Modo Hardcore</label><small>Desativa Save States e Cheats para pontuação oficial.</small></div>
+              <input type="checkbox" id="wiz-ra-hardcore" style="width:20px; height:20px;" />
+            </div>
+          </div>
+
+          <div class="wiz-pane hidden" data-wiz-step="5">
+            <h3 style="font-size:24px; font-weight:300; margin-bottom:8px;">Configuração Completa!</h3>
+            <p style="color:var(--ps5-muted); font-size:14px; margin-bottom:16px;">Seu Console PCS5 está calibrado com BIOS, controles e biblioteca integrados.</p>
+            <div class="inspector-card" id="wiz-summary-card"></div>
+            <div class="setting-row">
+              <div><label>Criar Atalho na Área de Trabalho</label><small>Adiciona o ícone PCS5 diretamente no Desktop do Windows.</small></div>
+              <input type="checkbox" id="wiz-shortcut" style="width:20px; height:20px;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button class="btn-pill" id="wiz-prev">← Voltar</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-pill" id="wiz-next">Próximo →</button>
+        <button class="btn-play hidden" style="height:40px; min-width:150px; padding:0 24px; font-size:14.5px;" id="wiz-finish">Concluir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PCS5 System & BIOS Compatibility Inspector Sheet -->
+  <section class="modal-sheet" id="modal-project">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <h2>Inspetor do Sistema PCS5 &amp; BIOS</h2>
+        <span class="bios-badge" id="proj-header-pct">—% Pronto</span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn-pill" id="proj-refresh">Atualizar Diagnóstico</button>
+        <button class="btn-pill" id="close-project">Voltar (○ / Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="project-inspector-grid">
+        <div>
+          <div class="inspector-card">
+            <h3>Módulos do Emulador PCS5</h3>
+            <div class="compat-meter"><div class="compat-fill" id="proj-compat-fill" style="width:0%;"></div></div>
+            <div class="compat-list" id="proj-modules-list" style="gap:12px;"></div>
+          </div>
+
+          <div class="inspector-card">
+            <h3>Arquitetura PCS5 &amp; Núcleo PS2</h3>
+            <small style="color:var(--ps5-muted); display:block; margin-bottom:10px;" id="proj-app-mode">
+              Verificando modo de execução...
+            </small>
+            <div class="compat-list" id="proj-native-diff"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="inspector-card">
+            <h3>BIOS PlayStation 2 Detectada</h3>
+            <small style="color:var(--ps5-muted); display:block; margin-bottom:10px;" id="proj-bios-path">data\bios</small>
+            <div class="compat-list" id="proj-bios-files"></div>
+          </div>
+
+          <div class="inspector-card">
+            <h3>Ações Rápidas do PCS5</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button class="btn-pill" id="proj-run-demo" style="justify-content:flex-start;">🎮 Iniciar Tech Demo MIPS R5900</button>
+              <button class="btn-pill" id="proj-import-bios" style="justify-content:flex-start;">+ Importar Arquivo BIOS PS2 (.bin / .rom)</button>
+              <button class="btn-pill" id="proj-pick-isos" style="justify-content:flex-start;">▤ Adicionar Pasta de Jogos (ISO / ELF)</button>
+              <button class="btn-pill" id="proj-pick-bios" style="justify-content:flex-start;">◈ Alterar Pasta da BIOS PS2</button>
+              <button class="btn-pill" id="proj-boot-bios" style="justify-content:flex-start;">▶ Testar Boot da BIOS no PCS5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 Media Gallery Sheet -->
+  <section class="modal-sheet" id="modal-gallery">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Galeria de Mídia PCS5</h2>
+        <span class="bios-badge" id="gallery-count-badge">0 itens</span>
+      </div>
+      <div class="library-toolbar">
+        <button class="glyph-pill-btn active" data-gallery-filter="all">Tudo</button>
+        <button class="glyph-pill-btn" data-gallery-filter="image">Capturas (F8)</button>
+        <button class="glyph-pill-btn" data-gallery-filter="video">Vídeos</button>
+        <button class="btn-pill" id="gallery-open-snaps">📂 Pasta Capturas</button>
+        <button class="btn-pill" id="gallery-refresh">↻ Atualizar</button>
+        <button class="btn-pill" id="close-gallery">Voltar (○ / Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </div>
+  </section>
+
+  <!-- PS5 Lightbox Viewer -->
+  <div class="lightbox-overlay hidden" id="gallery-lightbox">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <span id="lightbox-title">Captura PCS5</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-pill" style="border-color:rgba(248,113,113,0.45); color:#fca5a5;" id="lightbox-delete">Excluir</button>
+          <button class="btn-pill" id="lightbox-close">Fechar (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-media" id="lightbox-media"></div>
+    </div>
+  </div>
+
+  <!-- PS5 Switcher Sheet -->
+  <section class="modal-sheet" id="modal-switcher">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Alternador PCS5 (Switcher)</h2>
+        <span class="bios-badge">Jogos Recentes &amp; Em Execução</span>
+      </div>
+      <button class="btn-pill" id="close-switcher">Voltar (○ / Esc)</button>
+    </div>
+    <div class="modal-body">
+      <div class="switcher-list" id="switcher-list"></div>
+    </div>
+  </section>
+
+  <!-- PS5 Per-Game Options Sheet -->
+  <section class="modal-sheet" id="modal-game-options">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2 id="gopt-header-title">Opções do Jogo</h2>
+        <span class="bios-badge" id="gopt-serial">PS2</span>
+      </div>
+      <button class="btn-pill" id="close-game-options">Voltar (○ / Esc)</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-main-col" style="max-width:860px; margin:0 auto;">
+        <div class="setting-row">
+          <div>
+            <label>Título Exibido no PCS5</label>
+            <small>Personalize o nome do jogo na barra inicial e na biblioteca.</small>
+          </div>
+          <input class="ps5-input" id="gopt-title" type="text" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Capa Personalizada do Jogo</label>
+            <small id="gopt-cover-label">Usando capa padrão / automática</small>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-pill" id="gopt-pick-cover">Escolher Imagem</button>
+            <button class="btn-pill" id="gopt-clear-cover">Restaurar Capa</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Perfil de Desempenho Exclusivo</label>
+            <small>Sobrescreve o perfil global somente ao iniciar este jogo.</small>
+          </div>
+          <select class="ps5-select" id="gopt-profile">
+            <option value="">Usar Padrão Global do PCS5</option>
+            <option value="fidelity">Fidelidade 4K (6x Upscale)</option>
+            <option value="balanced">Equilibrado (3x 1080p)</option>
+            <option value="performance">Desempenho (2x 720p + Overclock Leve)</option>
+            <option value="classic">Clássico 4:3 (1x Nativo)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Resolução Interna Exclusiva</label>
+            <small>Escala gráfica específica para este título.</small>
+          </div>
+          <select class="ps5-select" id="gopt-upscale">
+            <option value="">Padrão Global / Perfil</option>
+            <option value="1">1x (480p Nativo PS2)</option>
+            <option value="2">2x (720p)</option>
+            <option value="3">3x (1080p Full HD)</option>
+            <option value="4">4x (1440p QHD)</option>
+            <option value="6">6x (4K UHD)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Renderizador Exclusivo</label>
+            <small>OpenGL e Vulkan implementados. Software como fallback.</small>
+          </div>
+          <select class="ps5-select" id="gopt-renderer">
+            <option value="">Padrão Global</option>
+            <option value="Software">Software (CPU Preciso)</option>
+            <option value="OpenGL">OpenGL 4.5+ (GPU)</option>
+            <option value="Vulkan">Vulkan 1.3 (GPU - Em desenvolvimento)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Proporção Widescreen (16:9)</label>
+            <small>Força widescreen ou mantém clássico 4:3 apenas neste jogo.</small>
+          </div>
+          <select class="ps5-select" id="gopt-widescreen">
+            <option value="">Padrão Global</option>
+            <option value="true">16:9 Widescreen</option>
+            <option value="false">4:3 Clássico</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px;">
+            <button class="btn-pill" id="gopt-launch-fast">⚡ Iniciar Fast Boot</button>
+            <button class="btn-pill" id="gopt-launch-full">◈ Iniciar Full Boot (PS2)</button>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn-pill" id="gopt-reset">Restaurar Padrão</button>
+            <button class="btn-play" style="height:40px; min-width:160px; padding:0 22px; font-size:14px;" id="gopt-save">Salvar Opções</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 Hardware & EE R5900 / GS Telemetry Monitor Sheet -->
+  <section class="modal-sheet" id="modal-hw-monitor">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Monitor de Hardware PCS5 (EE R5900 + GS)</h2>
+        <span class="bios-badge" id="hwmon-status-badge">Ao Vivo</span>
+      </div>
+      <button class="btn-pill" id="close-hw-monitor">Voltar (○ / Esc)</button>
+    </div>
+    <div class="modal-body">
+      <div class="project-inspector-grid">
+        <div class="inspector-card">
+          <h3>Telemetria Emotion Engine &amp; Graphics Synthesizer</h3>
+          <div class="compat-list" id="hwmon-metrics"></div>
+          <h3 style="margin-top:16px;">Registradores GPR MIPS R5900 ($r0–$t7)</h3>
+          <pre class="hwmon-pre" id="hwmon-regs"></pre>
+        </div>
+        <div class="inspector-card">
+          <h3>Console Kernel HLE &amp; Saída EE (stdout)</h3>
+          <pre class="hwmon-pre" id="hwmon-log" style="max-height:380px; overflow-y:auto;"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+
+  <script src="/audio.js"></script>
+  <script src="/app.js"></script>
+  <script src="/pcs5-settings.js"></script>
+</body>
+</html>

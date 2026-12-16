@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>PCS5.Core</AssemblyName>
+    <RootNamespace>PCS5.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <!-- OpenGL/Vulkan backend - using OpenTK 4.9.0 for GL4 compatibility -->
+    <PackageReference Include="OpenTK" Version="4.9.0" />
+    <PackageReference Include="Vortice.Vulkan" Version="3.4.0" />
+  </ItemGroup>
+</Project>
