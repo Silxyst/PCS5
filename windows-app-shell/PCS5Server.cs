@@ -14,14 +14,14 @@ public sealed class PCS5Server : IDisposable
     private readonly int _port;
     private readonly string _publicDir;
     private readonly PCS5Storage _storage;
-    private readonly PS2System _emu;
+    private readonly IEmulatorEngine _emu;
     private readonly HttpListener _listener = new();
     private CancellationTokenSource? _cts;
     private Task? _acceptTask;
 
     public string BaseUrl => $"http://127.0.0.1:{_port}";
 
-    public PCS5Server(int port, string repoRoot, PS2System emu)
+    public PCS5Server(int port, string repoRoot, IEmulatorEngine emu)
     {
         _port = port;
         _publicDir = Path.Combine(repoRoot, "web-ps5-ui", "public");
@@ -65,7 +65,7 @@ public sealed class PCS5Server : IDisposable
         {
             if (path == "/api/emu/frame" && req.HttpMethod == "GET")
             {
-                var (w, h, rgba) = _emu.Gs.SnapshotFramebuffer();
+                var (w, h, rgba) = _emu.SnapshotFramebuffer();
                 byte[] payload = new byte[8 + rgba.Length];
                 BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(0, 4), w);
                 BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(4, 4), h);
@@ -93,7 +93,7 @@ public sealed class PCS5Server : IDisposable
                 byte ly = root.TryGetProperty("ly", out var lyP) ? (byte)lyP.GetInt32() : (byte)128;
                 byte rx = root.TryGetProperty("rx", out var rxP) ? (byte)rxP.GetInt32() : (byte)128;
                 byte ry = root.TryGetProperty("ry", out var ryP) ? (byte)ryP.GetInt32() : (byte)128;
-                _emu.SifPad.SetPadState(mask, lx, ly, rx, ry);
+                _emu.SetPadState(mask, lx, ly, rx, ry);
                 await SendJsonAsync(res, 200, new { ok = true });
                 return;
             }
@@ -110,7 +110,7 @@ public sealed class PCS5Server : IDisposable
                 string serial = string.IsNullOrEmpty(_emu.ActiveSerial) ? "PCS5" : _emu.ActiveSerial;
                 string fileName = $"{serial}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                 string outPath = Path.Combine(cfg.SnapshotsDir, fileName);
-                await File.WriteAllBytesAsync(outPath, _emu.Gs.ExportPng());
+                await File.WriteAllBytesAsync(outPath, _emu.ExportPng());
                 await SendJsonAsync(res, 200, new { ok = true, fileName, path = outPath });
                 return;
             }

@@ -35,7 +35,7 @@ public sealed class TelemetrySnapshot
     public string[] KernelLog { get; init; } = Array.Empty<string>();
 }
 
-public sealed class PS2System : IDisposable
+public sealed class PS2System : IDisposable, IEmulatorEngine
 {
     public readonly IntcAndTimers Intc = new();
     public readonly GsRenderer Gs = new();
@@ -379,6 +379,10 @@ public sealed class PS2System : IDisposable
         Kernel.OnVBlank(Cpu);
         _frameCount++;
     }
+
+    public (int Width, int Height, byte[] Rgba) SnapshotFramebuffer() => Gs.SnapshotFramebuffer();
+    public byte[] ExportPng() => Gs.ExportPng();
+    public void SetPadState(ushort mask, byte lx, byte ly, byte rx, byte ry) => SifPad.SetPadState(mask, lx, ly, rx, ry);
 
     public TelemetrySnapshot GetTelemetrySnapshot()
     {
