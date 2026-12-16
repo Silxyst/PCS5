@@ -1,7 +1,7 @@
 # PCS5 — Integração do motor LRPS2 (PCSX2) como engine interna
 
 **Data:** 2026-04-16  
-**Status:** Proposto (aguardando aprovação)  
+**Status:** Implemented (2026-04-16, branch pcs5/lrps2-engine; real ISO boot not yet proven - see docs/LRPS2_INTEGRATION.md)
 **Escolha do usuário:** Opção 1 — "Motor PCSX2 embutido dentro do PCS5" (mais rápido), para focar em melhorar o emulador.  
 **Restrição do usuário (obrigatória):** "o objetivo e montar um emulador novo para o PS2... n quero fazer com que o nosso emulador so seja uma porta para outro emulador, mas sim que rode tudo nele. ja que eu tentei ja fazer esse projeto e fico ruim pq a interface so servia pra abri outro emulador."  
 **Decisão:** nenhum app externo (nada de abrir RetroArch/PCSX2). O motor roda **dentro do processo do PCS5**; a UI PS5 continua sendo a nossa.

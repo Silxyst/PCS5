@@ -273,7 +273,15 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
             bool ok = _core.retro_load_game(ref gameInfo);
             if (!ok)
-                throw new InvalidOperationException("retro_load_game retornou false.");
+            {
+                string biosDir = Path.Combine(_systemDir, "pcsx2", "bios");
+                string biosFiles = Directory.Exists(biosDir)
+                    ? string.Join(", ", Directory.GetFiles(biosDir, "*.*").Select(Path.GetFileName))
+                    : "(pasta ausente)";
+                throw new InvalidOperationException(
+                    $"retro_load_game retornou false. system_dir='{_systemDir}', bios_dir='{biosDir}', bios_files=[{biosFiles}]. " +
+                    "Confirme que a BIOS PS2 v?lida (.bin) est? em system/pcsx2/bios e que o jogo ? compat?vel.");
+            }
 
             _gameLoaded = true;
             _core.retro_get_system_av_info(out var av);
@@ -617,6 +625,13 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     {
         string s = string.IsNullOrWhiteSpace(serialOverride) ? (_serial.Length > 0 ? _serial : "PCS5-DISC") : serialOverride;
         string safe = string.Concat(s.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_'));
+        return Path.Combine(_saveStatesDir, $"{safe}.{slot:00}.pcs5s");
+    }
+
+    private string GetLegacySaveStatePath(int slot, string? serialOverride = null)
+    {
+        string s = string.IsNullOrWhiteSpace(serialOverride) ? (_serial.Length > 0 ? _serial : "PCS5-DISC") : serialOverride;
+        string safe = string.Concat(s.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_'));
         return Path.Combine(_saveStatesDir, $"{safe}.{slot:00}.pcs5state");
     }
 
@@ -633,7 +648,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             {
                 nuint size = _core.retro_serialize_size();
                 if (size == 0 || size > int.MaxValue)
-                    throw new InvalidOperationException("Savestate não suportado (serialize_size=0).");
+                    throw new InvalidOperationException("Savestate n?o suportado pelo core LRPS2 (serialize_size=0).");
 
                 IntPtr buf = Marshal.AllocHGlobal((int)size);
                 try
@@ -667,7 +682,11 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
         string path = GetSaveStatePath(slot);
         if (!File.Exists(path))
-            return (false, $"Slot {slot + 1} vazio para {_serial}.");
+        {
+            string legacy = GetLegacySaveStatePath(slot);
+            if (File.Exists(legacy)) path = legacy;
+            else return (false, $"Slot {slot + 1} vazio para {_serial}.");
+        }
 
         try
         {
@@ -679,7 +698,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 {
                     Marshal.Copy(data, 0, buf, data.Length);
                     if (!_core.retro_unserialize(buf, (nuint)data.Length))
-                        throw new InvalidOperationException("retro_unserialize falhou.");
+                        throw new InvalidOperationException("retro_unserialize falhou (savestate incompat?vel ou corrompido).");
                 }
                 finally
                 {
@@ -693,6 +712,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             return (false, ex.Message);
         }
     }
+
     private void RunOnEmuThread(Action action)
     {
         if (_thread != null && Thread.CurrentThread == _thread)
