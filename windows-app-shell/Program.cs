@@ -7,6 +7,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using PCS5.Core;
 using PCS5.Core.Kernel;
+using PCS5.Core.Libretro;
 using PCS5.Core.State;
 
 namespace PCS5;
@@ -19,6 +20,11 @@ internal static class Program
         if (args.Contains("--selftest"))
         {
             return RunSelfTest();
+        }
+
+        if (args.Contains("--selftest-lrps2"))
+        {
+            return RunLrps2SelfTest();
         }
 
         int port = 5252;
@@ -47,6 +53,42 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         Application.Run(new PS5ConsoleWindow(repoRoot, port));
         return 0;
+    }
+
+    private static int RunLrps2SelfTest()
+    {
+        string dllPath = Path.Combine(AppContext.BaseDirectory, "native", "win-x64", "pcsx2_libretro.dll");
+        if (!File.Exists(dllPath))
+        {
+            // Probe repo-style location when running from build output.
+            string repoCandidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "pcs5-core", "native", "win-x64", "pcsx2_libretro.dll"));
+            if (File.Exists(repoCandidate))
+                dllPath = repoCandidate;
+        }
+
+        if (!File.Exists(dllPath))
+        {
+            Console.WriteLine("SKIP: pcsx2_libretro.dll not found");
+            return 2;
+        }
+
+        try
+        {
+            using var core = new LibretroCore(dllPath);
+            uint api = core.retro_api_version();
+            if (api != LibretroNative.RETRO_API_VERSION)
+            {
+                Console.Error.WriteLine($"FAIL: unexpected libretro API version {api}");
+                return 1;
+            }
+            Console.WriteLine($"LRPS2 SELFTEST PASS: {core.LibraryName} {core.LibraryVersion}");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"FAIL: {ex.Message}");
+            return 1;
+        }
     }
 
     private static int RunSelfTest()

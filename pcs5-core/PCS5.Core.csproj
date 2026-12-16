@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>PCS5.Core</AssemblyName>
@@ -14,4 +14,12 @@
     <PackageReference Include="OpenTK" Version="4.9.0" />
     <PackageReference Include="Vortice.Vulkan" Version="3.4.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="native\win-x64\pcsx2_libretro.dll" Condition="Exists('native\win-x64\pcsx2_libretro.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>native\win-x64\pcsx2_libretro.dll</Link>
+    </None>
+  </ItemGroup>
 </Project>
+
