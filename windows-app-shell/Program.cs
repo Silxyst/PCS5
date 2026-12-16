@@ -1,4 +1,4 @@
-﻿// language: C#, file: windows-app-shell/Program.cs, target: PCS5 Standalone PlayStation 2 Emulator
+// language: C#, file: windows-app-shell/Program.cs, target: PCS5 Standalone PlayStation 2 Emulator
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -25,6 +25,11 @@ internal static class Program
         if (args.Contains("--selftest-lrps2"))
         {
             return RunLrps2SelfTest();
+        }
+
+        if (args.Contains("--boot-iso"))
+        {
+            return RunBootIsoSmoke(args);
         }
 
         int port = 5252;
@@ -60,6 +65,96 @@ internal static class Program
         return 0;
     }
 
+    private static int RunBootIsoSmoke(string[] args)
+    {
+        string? iso = GetArgValue(args, "--boot-iso");
+        if (string.IsNullOrWhiteSpace(iso) || !File.Exists(iso))
+        {
+            Console.Error.WriteLine($"FAIL: --boot-iso path missing or not found: {iso}");
+            return 1;
+        }
+
+        string? repoRoot = FindRepoRoot();
+        string baseDir = repoRoot ?? AppContext.BaseDirectory;
+        string dataDir = Path.Combine(baseDir, "data");
+
+        string dllPath = Path.Combine(AppContext.BaseDirectory, "native", "win-x64", "pcsx2_libretro.dll");
+        if (!File.Exists(dllPath))
+        {
+            string repoCandidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "pcs5-core", "native", "win-x64", "pcsx2_libretro.dll"));
+            if (File.Exists(repoCandidate)) dllPath = repoCandidate;
+        }
+
+        string biosDir = GetArgValue(args, "--bios-dir") ?? @"C:\Users\fabya\Downloads\BIOS PS2";
+        string biosFile = GetArgValue(args, "--bios-file") ?? "";
+
+        using var engine = new Lrps2Engine(dllPath,
+            systemDir: Path.Combine(dataDir, "libretro", "system"),
+            saveDir: Path.Combine(dataDir, "libretro", "saves"),
+            biosSourceDirectory: biosDir);
+
+        var bios = Lrps2BiosSetup.EnsureBios(engine.SystemDir, biosDir, biosFile);
+        Console.WriteLine($"[boot-iso] BIOS preflight: ok={bios.ok} path={bios.resolvedBiosPath} error={bios.error}");
+        if (!bios.ok) return 1;
+
+        engine.Configure(Path.Combine(dataDir, "savestates"), upscale: 1, frameLimiter: false, speedMultiplier: 1.0);
+
+        Console.WriteLine($"[boot-iso] dll={dllPath} exists={File.Exists(dllPath)}");
+        Console.WriteLine($"[boot-iso] system_dir={engine.SystemDir}");
+        Console.WriteLine($"[boot-iso] save_dir={engine.SaveDir}");
+        Console.WriteLine($"[boot-iso] iso={iso}");
+
+        var boot = engine.BootIso(iso, null, Path.GetFileNameWithoutExtension(iso));
+        Console.WriteLine($"[boot-iso] boot ok={boot.ok} error={boot.error}");
+        Console.WriteLine($"[boot-iso] core_log={engine.CoreLogFilePath}");
+
+        if (!boot.ok)
+        {
+            foreach (var line in engine.CoreLogLines.TakeLast(80))
+                Console.Error.WriteLine($"[boot-iso][core] {line}");
+            return 1;
+        }
+
+        int observedFrames = 0;
+        int nonBlackFrames = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            Thread.Sleep(50);
+            var snap = engine.GetTelemetrySnapshot();
+            var (w, h, rgba) = engine.SnapshotFramebuffer();
+            if (snap.FrameCount > observedFrames)
+            {
+                observedFrames = (int)snap.FrameCount;
+                int sample = 0;
+                for (int p = 0; p < rgba.Length; p += 40)
+                {
+                    if (rgba[p] != 0 || rgba[p + 1] != 0 || rgba[p + 2] != 0) { sample++; if (sample > 10) break; }
+                }
+                if (sample > 10) nonBlackFrames++;
+                Console.WriteLine($"[boot-iso] frame={snap.FrameCount} fps={snap.Fps:F2} size={w}x{h} running={snap.Running}");
+            }
+            if (observedFrames >= 120) break;
+        }
+
+        try { engine.Stop(); } catch (Exception ex) { Console.Error.WriteLine($"[boot-iso] stop: {ex.Message}"); }
+        Console.WriteLine($"[boot-iso] RESULT frames={observedFrames} nonBlackFrames={nonBlackFrames}");
+        if (observedFrames > 0)
+        {
+            Console.WriteLine("BOOT_ISO_SMOKE_PASS");
+            return 0;
+        }
+
+        Console.Error.WriteLine("BOOT_ISO_SMOKE_FAIL: no frames observed");
+        return 1;
+    }
+
+    private static string? GetArgValue(string[] args, string name)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+            if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
+                return args[i + 1];
+        return null;
+    }
     private static int RunLrps2SelfTest()
     {
         string dllPath = Path.Combine(AppContext.BaseDirectory, "native", "win-x64", "pcsx2_libretro.dll");

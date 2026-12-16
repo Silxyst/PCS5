@@ -1,4 +1,4 @@
-﻿// LRPS2/pcsx2_libretro is GPLv3 (PCSX2-derived libretro core). This file is an
+// LRPS2/pcsx2_libretro is GPLv3 (PCSX2-derived libretro core). This file is an
 // in-process libretro ABI host for PCS5 and does not copy PCSX2 source code;
 // it only loads/calls the native core through the public libretro C ABI.
 using System.Diagnostics;
@@ -64,6 +64,12 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     private retro_audio_sample_batch_t? _audioBatchCb;
     private retro_input_poll_t? _inputPollCb;
     private retro_input_state_t? _inputStateCb;
+    private retro_log_printf_t? _logCb;
+
+    // Core log capture (diagnostics for boot failures / BIOS issues).
+    private readonly object _logLock = new();
+    private readonly List<string> _coreLogLines = new(capacity: 512);
+    private string _coreLogFilePath = "";
 
     // Pinned system/save directory strings for GET_SYSTEM_DIRECTORY / GET_SAVE_DIRECTORY.
     private GCHandle _systemDirHandle;
@@ -188,13 +194,14 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         {
             _stopRequested = true;
             _running = false;
-            return (false, "Timeout ao inicializar LRPS2 (boot não respondeu em 30s).");
+            try { bootSignal.Dispose(); } catch { }
+            string diag = BuildBootDiagnostics();
+            return (false, $"Timeout ao inicializar LRPS2 (boot não respondeu em 30s).{diag}");
         }
 
         bootSignal.Dispose();
         return bootResult.Get();
     }
-
     private sealed class BootResult
     {
         private readonly object _lock = new();
@@ -205,6 +212,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     private void EmuThreadMain(string gamePath, ManualResetEventSlim bootSignal, BootResult bootResult)
     {
+        ResetCoreLogCapture($"{_mode}:{_path}");
         try
         {
             EnsureCoreInitializedOnEmuThread();
@@ -213,7 +221,8 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         }
         catch (Exception ex)
         {
-            bootResult.Set((false, $"LRPS2 não conseguiu carregar o jogo (verifique BIOS em system/pcsx2/bios): {ex.Message}"));
+            string diag = BuildBootDiagnostics();
+            bootResult.Set((false, $"LRPS2 não conseguiu carregar o jogo (verifique BIOS em system/pcsx2/bios). {ex.Message}{diag}"));
             _running = false;
             SafeUnloadAndDeinitOnEmuThread();
             TrySignalBoot(bootSignal);
@@ -224,7 +233,6 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         RunLoop();
         SafeUnloadAndDeinitOnEmuThread();
     }
-
     private static void TrySignalBoot(ManualResetEventSlim bootSignal)
     {
         try { bootSignal.Set(); }
@@ -246,6 +254,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         _audioBatchCb = AudioSampleBatchCallback;
         _inputPollCb = InputPollCallback;
         _inputStateCb = InputStateCallback;
+        _logCb ??= LogCallback;
 
         _core.retro_set_environment(_envCb);
         _core.retro_set_video_refresh(_videoCb);
@@ -275,11 +284,15 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             if (!ok)
             {
                 string biosDir = Path.Combine(_systemDir, "pcsx2", "bios");
-                string biosFiles = Directory.Exists(biosDir)
-                    ? string.Join(", ", Directory.GetFiles(biosDir, "*.*").Select(Path.GetFileName))
-                    : "(pasta ausente)";
+                string biosFiles = DescribeBiosFiles(biosDir);
+                string coreLogTail = "";
+                lock (_logLock)
+                {
+                    var tail = _coreLogLines.TakeLast(15).ToArray();
+                    if (tail.Length > 0) coreLogTail = " core_log_tail=" + string.Join(" || ", tail);
+                }
                 throw new InvalidOperationException(
-                    $"retro_load_game retornou false. system_dir='{_systemDir}', bios_dir='{biosDir}', bios_files=[{biosFiles}]. " +
+                    $"retro_load_game retornou false. system_dir='{_systemDir}', bios_dir='{biosDir}', bios_files=[{biosFiles}], core_log='{_coreLogFilePath}'.{coreLogTail} " +
                     "Confirme que a BIOS PS2 valida (.bin) esta em system/pcsx2/bios e que o jogo e compativel.");
             }
 
@@ -368,6 +381,177 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
         _running = false;
     }
+    public string CoreLogFilePath => _coreLogFilePath;
+    public IReadOnlyList<string> CoreLogLines { get { lock (_logLock) return _coreLogLines.ToArray(); } }
+
+    private void ResetCoreLogCapture(string reason)
+    {
+        lock (_logLock) _coreLogLines.Clear();
+        try
+        {
+            Directory.CreateDirectory(_saveDir);
+            _coreLogFilePath = Path.Combine(_saveDir, "lrps2-core.log");
+            File.AppendAllText(_coreLogFilePath,
+                $"[{DateTimeOffset.Now:O}] [HOST] === LRPS2 session start ({reason}) ==={Environment.NewLine}" +
+                $"[{DateTimeOffset.Now:O}] [HOST] dll='{_dllPath}' exists={File.Exists(_dllPath)}{Environment.NewLine}" +
+                $"[{DateTimeOffset.Now:O}] [HOST] system_dir='{_systemDir}' save_dir='{_saveDir}'{Environment.NewLine}" +
+                $"[{DateTimeOffset.Now:O}] [HOST] bios_dir='{Path.Combine(_systemDir, "pcsx2", "bios")}' bios_files=[{DescribeBiosFiles(Path.Combine(_systemDir, "pcsx2", "bios"))}]{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must not block boot.
+        }
+    }
+
+    private static string DescribeBiosFiles(string biosDir)
+    {
+        try
+        {
+            if (!Directory.Exists(biosDir)) return "(pasta ausente)";
+            var files = Directory.GetFiles(biosDir, "*.*")
+                .Select(p => new FileInfo(p))
+                .Select(fi => $"{fi.Name}:{fi.Length}b")
+                .ToArray();
+            return files.Length == 0 ? "(vazio)" : string.Join(", ", files);
+        }
+        catch (Exception ex)
+        {
+            return $"(erro ao listar: {ex.Message})";
+        }
+    }
+
+    private string BuildBootDiagnostics()
+    {
+        try
+        {
+            string biosDir = Path.Combine(_systemDir, "pcsx2", "bios");
+            string biosFiles = DescribeBiosFiles(biosDir);
+            string coreName = _core?.LibraryName ?? "(core nao inicializado)";
+            string coreVer = _core?.LibraryVersion ?? "?";
+            var lines = new List<string>
+            {
+                "",
+                $"[diag] core={coreName} {coreVer}",
+                $"[diag] dll={_dllPath} exists={File.Exists(_dllPath)}",
+                $"[diag] retro_get_system_directory={_systemDir}",
+                $"[diag] probed_bios_dir={biosDir}",
+                $"[diag] bios_files={biosFiles}",
+                $"[diag] save_dir={_saveDir}",
+                $"[diag] core_log={_coreLogFilePath}",
+            };
+
+            // Include tail of core log for quick diagnosis (most relevant lines).
+            string[] tail;
+            lock (_logLock) { tail = _coreLogLines.TakeLast(30).ToArray(); }
+            if (tail.Length > 0)
+            {
+                lines.Add("[diag] core_log_tail:");
+                foreach (var l in tail) lines.Add("  " + l);
+            }
+            return string.Join(Environment.NewLine, lines);
+        }
+        catch (Exception ex)
+        {
+            return $"{Environment.NewLine}[diag] (falha ao montar diagnostico: {ex.Message})";
+        }
+    }
+    private void LogCallback(int level, IntPtr fmt, IntPtr arg3, IntPtr arg4, IntPtr arg5, IntPtr arg6)
+    {
+        try
+        {
+            string rawFmt = fmt == IntPtr.Zero ? "" : Marshal.PtrToStringUTF8(fmt) ?? "";
+            string message = rawFmt;
+
+            // Common libretro pattern: log(level, "%s", msg)
+            if (rawFmt == "%s" && arg3 != IntPtr.Zero && IsProbablyPointer(arg3))
+            {
+                message = Marshal.PtrToStringUTF8(arg3) ?? rawFmt;
+            }
+            else if (LooksLikeSingleStringFormat(rawFmt) && arg3 != IntPtr.Zero && IsProbablyPointer(arg3))
+            {
+                string s = Marshal.PtrToStringUTF8(arg3) ?? "";
+                message = string.IsNullOrEmpty(s) ? rawFmt : rawFmt.Replace("%s", s);
+            }
+            else if (LooksLikeSingleValueFormat(rawFmt))
+            {
+                // For %u/%d/%i/%x the value is passed directly in the register (not a pointer).
+                message = $"{rawFmt} [arg3={arg3.ToInt64()}]";
+            }
+            // For other formats (multiple args / unknown), keep raw fmt only.
+            // Never dereference unknown pointers: that can AV (and did).
+
+            string levelName = level switch
+            {
+                LibretroNative.RETRO_LOG_DEBUG => "DEBUG",
+                LibretroNative.RETRO_LOG_INFO => "INFO",
+                LibretroNative.RETRO_LOG_WARN => "WARN",
+                LibretroNative.RETRO_LOG_ERROR => "ERROR",
+                _ => $"L{level}"
+            };
+
+            string line = $"[{DateTimeOffset.Now:O}] [{levelName}] {message}".TrimEnd();
+            lock (_logLock)
+            {
+                _coreLogLines.Add(line);
+                if (_coreLogLines.Count > 2000)
+                    _coreLogLines.RemoveRange(0, _coreLogLines.Count - 2000);
+            }
+
+            try
+            {
+                if (!string.IsNullOrEmpty(_coreLogFilePath))
+                    File.AppendAllText(_coreLogFilePath, line + Environment.NewLine);
+            }
+            catch { /* log capture must never break emulation */ }
+
+            Console.Error.WriteLine($"[LRPS2-CORE] {line}");
+        }
+        catch
+        {
+            // Never throw across native callback boundary.
+        }
+    }
+
+    private static bool IsProbablyPointer(IntPtr p)
+    {
+        long v = p.ToInt64();
+        // Heuristic: real pointers are well above small integer range.
+        return v > 0x10000 || v < -0x10000;
+    }
+
+    private static bool LooksLikeSingleStringFormat(string fmt)
+    {
+        if (string.IsNullOrEmpty(fmt)) return false;
+        int count = 0;
+        bool isString = false;
+        for (int i = 0; i < fmt.Length - 1; i++)
+        {
+            if (fmt[i] != '%') continue;
+            char n = fmt[i + 1];
+            if (n == '%') { i++; continue; }
+            count++;
+            isString = (n == 's');
+            if (count > 1) return false;
+        }
+        return count == 1 && isString;
+    }
+
+    private static bool LooksLikeSingleValueFormat(string fmt)
+    {
+        if (string.IsNullOrEmpty(fmt)) return false;
+        int count = 0;
+        bool isString = false;
+        for (int i = 0; i < fmt.Length - 1; i++)
+        {
+            if (fmt[i] != '%') continue;
+            char n = fmt[i + 1];
+            if (n == '%') { i++; continue; }
+            count++;
+            isString = (n == 's');
+            if (count > 1) return false;
+        }
+        return count == 1 && !isString;
+    }
     private bool EnvironmentCallback(uint cmd, IntPtr data)
     {
         switch (cmd)
@@ -393,6 +577,15 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 if (data == IntPtr.Zero || _saveDirPtr == IntPtr.Zero) return false;
                 Marshal.WriteIntPtr(data, _saveDirPtr);
                 return true;
+
+            case LibretroNative.RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+            {
+                if (data == IntPtr.Zero) return false;
+                _logCb ??= LogCallback;
+                var cb = new retro_log_callback { log = Marshal.GetFunctionPointerForDelegate(_logCb) };
+                Marshal.StructureToPtr(cb, data, false);
+                return true;
+            }
 
             default:
                 return false;
@@ -787,6 +980,8 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     private void EnsureBiosPresent()
     {
+        // Fallback-only: server preflight (Lrps2BiosSetup.EnsureBios) is authoritative.
+        // This keeps direct engine use/diagnostics safe when server preflight was not used.
         // LRPS2/PCSX2 libretro expects BIOS under <systemDir>/pcsx2/bios/.
         string targetBiosDir = Path.Combine(_systemDir, "pcsx2", "bios");
         Directory.CreateDirectory(targetBiosDir);

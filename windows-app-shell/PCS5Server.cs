@@ -205,7 +205,7 @@ public sealed class PCS5Server : IDisposable
             {
                 var cfg = _storage.LoadConfig();
                 var games = _storage.ScanGames(cfg);
-                await SendJsonAsync(res, 200, new { games, hasLocalGames = games.Count > 1, coreReady = true, pcsx2Ready = true });
+                await SendJsonAsync(res, 200, new { games, hasLocalGames = games.Count > 1, coreReady = true, pcsx2Ready = _lrps2.IsAvailable });
                 return;
             }
 

@@ -36,6 +36,11 @@ public static class LibretroNative
     public const uint RETRO_DEVICE_ID_JOYPAD_R2 = 13;
     public const uint RETRO_DEVICE_ID_JOYPAD_L3 = 14;
     public const uint RETRO_DEVICE_ID_JOYPAD_R3 = 15;
+
+    public const int RETRO_LOG_DEBUG = 0;
+    public const int RETRO_LOG_INFO = 1;
+    public const int RETRO_LOG_WARN = 2;
+    public const int RETRO_LOG_ERROR = 3;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -99,6 +104,18 @@ public delegate void retro_input_poll_t();
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate short retro_input_state_t(uint port, uint device, uint index, uint id);
+
+// x64-safe varargs capture: libretro calls as log(level, fmt, ...). On x64 Windows
+// the first 4 args are in registers (RCX, RDX, R8, R9) and caller cleans stack (Cdecl),
+// so reading extra fixed args is safe and lets us recover "%s" message pointers.
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void retro_log_printf_t(int level, IntPtr fmt, IntPtr arg3, IntPtr arg4, IntPtr arg5, IntPtr arg6);
+
+[StructLayout(LayoutKind.Sequential)]
+public struct retro_log_callback
+{
+    public IntPtr log;
+}
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void retro_init_t();
