@@ -280,7 +280,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                     : "(pasta ausente)";
                 throw new InvalidOperationException(
                     $"retro_load_game retornou false. system_dir='{_systemDir}', bios_dir='{biosDir}', bios_files=[{biosFiles}]. " +
-                    "Confirme que a BIOS PS2 v?lida (.bin) est? em system/pcsx2/bios e que o jogo ? compat?vel.");
+                    "Confirme que a BIOS PS2 valida (.bin) esta em system/pcsx2/bios e que o jogo e compativel.");
             }
 
             _gameLoaded = true;
@@ -648,7 +648,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             {
                 nuint size = _core.retro_serialize_size();
                 if (size == 0 || size > int.MaxValue)
-                    throw new InvalidOperationException("Savestate n?o suportado pelo core LRPS2 (serialize_size=0).");
+                    throw new InvalidOperationException("Savestate nao suportado pelo core LRPS2 (serialize_size=0).");
 
                 IntPtr buf = Marshal.AllocHGlobal((int)size);
                 try
@@ -677,7 +677,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     public (bool ok, string error) LoadState(int slot)
     {
-        if (_core == null || !_gameLoaded)
+        if (!_running || _core == null || !_gameLoaded)
             return (false, "Nenhum jogo ativo no LRPS2.");
 
         string path = GetSaveStatePath(slot);
@@ -698,7 +698,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 {
                     Marshal.Copy(data, 0, buf, data.Length);
                     if (!_core.retro_unserialize(buf, (nuint)data.Length))
-                        throw new InvalidOperationException("retro_unserialize falhou (savestate incompat?vel ou corrompido).");
+                        throw new InvalidOperationException("retro_unserialize falhou (savestate incompativel ou corrompido).");
                 }
                 finally
                 {

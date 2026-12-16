@@ -35,7 +35,7 @@ This downloads/extracts the pinned LRPS2 build into `pcs5-core/native/win-x64/pc
 - No frame before first video callback: framebuffer snapshot returns a black frame of reported size.
 
 ## Known issue (unresolved)
-**Real ISO launch (Need for Speed Underground 2) was previously observed routing to LRPS2 but `retro_load_game` returned false.** Core logs reported BIOS found then "Could not find any valid PS2 BIOS File..." even though BIOS preflight/copy was OK. This task did **not** reproduce/fix that real-ISO boot because no real ISO boot proof was executed here.
+**Real commercial ISO boot (Need for Speed Underground 2) via LRPS2 is NOT proven.** Prior evidence (from task context): real ISO launch routed to LRPS2 but `retro_load_game` returned false; core logs showed BIOS found then "Could not find any valid PS2 BIOS File..." while BIOS preflight/copy was OK. This task did **not** reproduce/fix that real-ISO boot because no real ISO boot proof was executed here.
 
 Evidence / what to check next:
 - Confirm the copied BIOS filename/region is accepted by the LRPS2 build (try the known-good US BIOS in `data/libretro/system/pcsx2/bios/`).
