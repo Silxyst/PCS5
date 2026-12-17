@@ -4636,21 +4636,26 @@ function setGuideTab(tab) {
 }
 
 async function refreshGuideChecklist() {
-  const hasBios = Boolean(state.bios && (state.bios.valid || state.bios.path || state.bios.file));
-  setElText('guide-chk-bios', hasBios ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
+  try {
+    const b = await api('/api/bios');
+    const hasBios = Boolean(b && (b.selected || (Array.isArray(b.files) && b.files.length > 0)));
+    setElText('guide-chk-bios', hasBios ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
+  } catch {
+    setElText('guide-chk-bios', state.config?.biosFile ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
+  }
 
   const gameCount = Array.isArray(state.games) ? state.games.length : 0;
-  setElText('guide-chk-games', gameCount > 0 ? `✅ ${gameCount} jogo(s) na biblioteca` : '⚠️ Nenhum jogo em Games\\');
+  setElText('guide-chk-games', gameCount > 0 ? `✅ ${gameCount} jogo(s) prontos` : '⚠️ Adicione jogos em Games\\');
 
   const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
-  setElText('guide-chk-pad', pads.length > 0 ? `✅ ${pads.length} controle(s) conectado(s)` : '⌨️ Modo Teclado (plugue controle)');
+  setElText('guide-chk-pad', pads.length > 0 ? `✅ ${pads.length} controle(s)` : '⌨️ Teclado ativo');
 
   try {
     const d = await api('/api/online/dev9');
     if (d && d.radminDetected) {
-      setElText('guide-chk-lan', d.ethEnable ? `✅ LAN Radmin ativa (${d.radminIp})` : `🟡 Radmin pronto (${d.radminIp})`);
+      setElText('guide-chk-lan', d.ethEnable ? `✅ LAN Radmin (${d.radminIp})` : `🟡 Radmin (${d.radminIp})`);
     } else {
-      setElText('guide-chk-lan', d && d.ethEnable ? '✅ LAN DEV9 ativa' : '⚪ Radmin VPN offline');
+      setElText('guide-chk-lan', d && d.ethEnable ? '✅ LAN DEV9 ativa' : '⚪ Radmin offline');
     }
   } catch {
     setElText('guide-chk-lan', '⚪ LAN não verificada');
@@ -4675,11 +4680,14 @@ onEl('guide-tab-controls', 'click', () => setGuideTab('controls'));
 onEl('guide-tab-gfx', 'click', () => setGuideTab('gfx'));
 onEl('guide-tab-mp', 'click', () => setGuideTab('mp'));
 onEl('guide-tab-tips', 'click', () => setGuideTab('tips'));
-onEl('guide-go-bios', 'click', () => { openSettingsModal('bios'); });
-onEl('guide-go-gfx', 'click', () => { openSettingsModal('graphics'); });
+onEl('guide-go-bios', 'click', () => { openSettings('bios'); });
+onEl('guide-go-gfx', 'click', () => { openSettings('graphics'); });
 onEl('guide-go-mp', 'click', () => { openNetplayModal(); });
-onEl('guide-go-settings', 'click', () => { openSettingsModal(); });
-onEl('guide-open-wizard', 'click', () => { openWizard(); });
+onEl('guide-go-settings', 'click', () => { openSettings('interface'); });
+onEl('guide-open-wizard', 'click', () => {
+  if (typeof window.__pcs5OpenWizard === 'function') window.__pcs5OpenWizard();
+  else $('btn-open-wizard-from-settings')?.click();
+});
 
 // ==========================================================================
 // 12. Multi-User PS5 "Quem está jogando?" Switcher

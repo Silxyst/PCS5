@@ -2600,7 +2600,7 @@
   </section>
 
   <!-- PS5 Quick Guide / Step-by-Step Tutorial Modal -->
-  <section class="modal-sheet" id="modal-guide" style="max-width:860px; inset:40px auto; left:50%; transform:translateX(-50%); width:calc(100% - 64px);">
+  <section class="modal-sheet" id="modal-guide" style="max-width:880px; inset:40px auto; left:50%; transform:translateX(-50%); width:calc(100% - 64px);">
     <div class="modal-header">
       <div style="display:flex; align-items:center; gap:12px;">
         <h2>❓ Guia Rápido &amp; Tutorial PCS5</h2>
@@ -2609,26 +2609,26 @@
       <button class="btn-pill" id="close-guide">Voltar (○ / Esc)</button>
     </div>
 
-    <div style="display:flex; gap:8px; padding:10px 24px 0; border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap;">
-      <button class="btn-pill" id="guide-tab-bios" style="border-bottom-left-radius:0; border-bottom-right-radius:0; background:rgba(0,112,209,0.28); border-color:rgba(88,196,255,0.55); color:#fff;">1. BIOS &amp; Jogos</button>
-      <button class="btn-pill" id="guide-tab-controls" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">2. Controles &amp; Atalhos</button>
-      <button class="btn-pill" id="guide-tab-gfx" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">3. Gráficos 4K</button>
-      <button class="btn-pill" id="guide-tab-mp" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">4. LAN (Radmin) &amp; 2P</button>
-      <button class="btn-pill" id="guide-tab-tips" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">5. Dicas &amp; Soluções</button>
+    <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; padding:12px 24px; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <button class="btn-pill" id="guide-tab-bios" style="border-radius:10px; padding:9px 8px; font-size:12.5px; text-align:center; white-space:nowrap; background:rgba(0,112,209,0.28); border-color:rgba(88,196,255,0.55); color:#fff;">1. BIOS &amp; Jogos</button>
+      <button class="btn-pill" id="guide-tab-controls" style="border-radius:10px; padding:9px 8px; font-size:12.5px; text-align:center; white-space:nowrap;">2. Controles</button>
+      <button class="btn-pill" id="guide-tab-gfx" style="border-radius:10px; padding:9px 8px; font-size:12.5px; text-align:center; white-space:nowrap;">3. Gráficos 4K</button>
+      <button class="btn-pill" id="guide-tab-mp" style="border-radius:10px; padding:9px 8px; font-size:12.5px; text-align:center; white-space:nowrap;">4. LAN &amp; 2P</button>
+      <button class="btn-pill" id="guide-tab-tips" style="border-radius:10px; padding:9px 8px; font-size:12.5px; text-align:center; white-space:nowrap;">5. Dicas</button>
     </div>
 
     <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; overflow-y:auto;">
       <!-- LIVE SETUP CHECKLIST -->
-      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px; background:rgba(0,112,209,0.10); border-color:rgba(88,196,255,0.28);">
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px; background:rgba(0,112,209,0.10); border-color:rgba(88,196,255,0.28);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:13px; color:#7dd3fc;">Checklist ao Vivo da sua Instalação</strong>
-          <button class="btn-pill" id="guide-open-wizard" style="padding:4px 12px; font-size:12px;">✨ Abrir Assistente Inicial</button>
+          <strong style="font-size:13.5px; color:#7dd3fc;">Checklist ao Vivo da sua Instalação</strong>
+          <button class="btn-pill" id="guide-open-wizard" style="padding:6px 14px; font-size:12.5px;">✨ Abrir Assistente Inicial</button>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; font-size:12.5px;">
-          <div id="guide-chk-bios" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando BIOS...</div>
-          <div id="guide-chk-games" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando Jogos...</div>
-          <div id="guide-chk-pad" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando Controle...</div>
-          <div id="guide-chk-lan" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando LAN...</div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; font-size:12px;">
+          <div id="guide-chk-bios" style="padding:9px 10px; border-radius:9px; background:rgba(4,7,16,0.60); border:1px solid rgba(255,255,255,0.06); display:flex; align-items:center;">⏳ BIOS...</div>
+          <div id="guide-chk-games" style="padding:9px 10px; border-radius:9px; background:rgba(4,7,16,0.60); border:1px solid rgba(255,255,255,0.06); display:flex; align-items:center;">⏳ Jogos...</div>
+          <div id="guide-chk-pad" style="padding:9px 10px; border-radius:9px; background:rgba(4,7,16,0.60); border:1px solid rgba(255,255,255,0.06); display:flex; align-items:center;">⏳ Controle...</div>
+          <div id="guide-chk-lan" style="padding:9px 10px; border-radius:9px; background:rgba(4,7,16,0.60); border:1px solid rgba(255,255,255,0.06); display:flex; align-items:center;">⏳ LAN...</div>
         </div>
       </div>
       <!-- TAB 1: BIOS & JOGOS -->

@@ -442,6 +442,7 @@
     window.ps5Audio.playConfirm();
   }
 
+  window.__pcs5OpenWizard = openWizard;
   $('media-open-wizard')?.addEventListener('click', openWizard);
   $('btn-open-wizard-from-settings')?.addEventListener('click', openWizard);
   $('close-wizard')?.addEventListener('click', closeAllModals);
