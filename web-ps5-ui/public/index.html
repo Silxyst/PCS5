@@ -96,6 +96,9 @@
         <button class="top-icon-btn" id="btn-search" title="Pesquisar (/)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
+        <button class="top-icon-btn" id="btn-guide" title="Guia Rápido &amp; Tutorial Passo a Passo">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
         <button class="top-icon-btn" id="btn-settings" title="Configurações (F2)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -2591,6 +2594,124 @@
         <div class="setting-row" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
           <small id="l2p-status-msg" style="color:#7dd3fc;">Escolha o modo acima e clique em Salvar antes de abrir o jogo.</small>
           <button class="btn-play" style="height:40px; min-width:210px; font-size:14px;" id="l2p-save-btn">💾 Salvar Modo 2 Jogadores</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 Quick Guide / Step-by-Step Tutorial Modal -->
+  <section class="modal-sheet" id="modal-guide" style="max-width:860px; inset:40px auto; left:50%; transform:translateX(-50%); width:calc(100% - 64px);">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <h2>❓ Guia Rápido &amp; Tutorial PCS5</h2>
+        <span class="bios-badge" style="background:rgba(88,196,255,0.16); color:#7dd3fc;">Passo a Passo</span>
+      </div>
+      <button class="btn-pill" id="close-guide">Voltar (○ / Esc)</button>
+    </div>
+
+    <div style="display:flex; gap:8px; padding:10px 24px 0; border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap;">
+      <button class="btn-pill" id="guide-tab-bios" style="border-bottom-left-radius:0; border-bottom-right-radius:0; background:rgba(0,112,209,0.28); border-color:rgba(88,196,255,0.55); color:#fff;">1. BIOS &amp; Jogos</button>
+      <button class="btn-pill" id="guide-tab-controls" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">2. Controles &amp; Atalhos</button>
+      <button class="btn-pill" id="guide-tab-gfx" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">3. Gráficos 4K</button>
+      <button class="btn-pill" id="guide-tab-mp" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">4. LAN (Radmin) &amp; 2P</button>
+      <button class="btn-pill" id="guide-tab-tips" style="border-bottom-left-radius:0; border-bottom-right-radius:0;">5. Dicas &amp; Soluções</button>
+    </div>
+
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; overflow-y:auto;">
+      <!-- LIVE SETUP CHECKLIST -->
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px; background:rgba(0,112,209,0.10); border-color:rgba(88,196,255,0.28);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:13px; color:#7dd3fc;">Checklist ao Vivo da sua Instalação</strong>
+          <button class="btn-pill" id="guide-open-wizard" style="padding:4px 12px; font-size:12px;">✨ Abrir Assistente Inicial</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; font-size:12.5px;">
+          <div id="guide-chk-bios" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando BIOS...</div>
+          <div id="guide-chk-games" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando Jogos...</div>
+          <div id="guide-chk-pad" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando Controle...</div>
+          <div id="guide-chk-lan" style="padding:7px 10px; border-radius:8px; background:rgba(4,7,16,0.55);">⏳ Verificando LAN...</div>
+        </div>
+      </div>
+      <!-- TAB 1: BIOS & JOGOS -->
+      <div id="guide-pane-bios" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Passo 1 — Importar sua BIOS de PS2 (.bin)</strong>
+          <small style="color:var(--ps5-muted); line-height:1.5;">Vá em <strong>Configurações (⚙️) → BIOS PS2</strong> e selecione seu arquivo <code>.bin</code> (4 MB). O PCS5 reconhece automaticamente a região (EUA, Europa, Japão) e exibe a bandeira correspondente.</small>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Passo 2 — Adicionar Jogos (.ISO / .CHD)</strong>
+          <small style="color:var(--ps5-muted); line-height:1.5;">Coloque seus jogos na pasta <code>Games\</code> dentro do PCS5 ou adicione qualquer pasta do seu computador em <strong>Configurações → Lista de Jogos</strong>. As capas 3D são baixadas sozinhas.</small>
+        </div>
+        <div class="setting-row" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <small style="color:var(--ps5-muted);">Dica: use <strong>Opções do Jogo → Converter para .CHD</strong> para reduzir o tamanho dos jogos em até 55% sem perder qualidade.</small>
+          <button class="btn-play" style="height:36px; min-width:170px; font-size:13px;" id="guide-go-bios">⚙ Ir para BIOS PS2</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: CONTROLES & ATALHOS -->
+      <div id="guide-pane-controls" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Controles Plug &amp; Play</strong>
+          <small style="color:var(--ps5-muted); line-height:1.5;"><strong>DualSense (PS5)</strong>, <strong>Xbox One / Series</strong>, <strong>Switch Pro</strong> e controles USB/Bluetooth funcionam automaticamente nos menus e nos jogos, com ícones dinâmicos.</small>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Atalhos Essenciais durante o Jogo</strong>
+          <small style="color:var(--ps5-muted); line-height:1.6;">
+            • <strong>Botão Central (Guide / PS)</strong> ou <strong>Esc / F9</strong>: abre o Menu Rápido por cima do jogo (sem fechar).<br/>
+            • <strong>F8</strong>: salva clipe em vídeo <code>.mp4</code> dos últimos 30 segundos.<br/>
+            • <strong>F6</strong>: Modo Turbo • <strong>F4</strong>: Câmera Lenta • <strong>F10</strong>: Reiniciar • <strong>F11</strong>: Tela Cheia / Janela.
+          </small>
+        </div>
+      </div>
+
+      <!-- TAB 3: GRÁFICOS 4K -->
+      <div id="guide-pane-gfx" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Escolha o Preset ideal para sua Placa de Vídeo</strong>
+          <small style="color:var(--ps5-muted); line-height:1.6;">
+            • <strong>2x HD (720p):</strong> placas integradas (Intel UHD / Vega) ou notebooks leves.<br/>
+            • <strong>3x PS5 Remaster (1080p ★):</strong> recomendado para GTX 1050 Ti / GTX 1650 / RX 570 — 60 FPS cravados com Widescreen 16:9 e nitidez AMD CAS.<br/>
+            • <strong>4x QHD / 6x 4K UHD:</strong> RTX 2060 / RTX 3060 / RX 6600 ou superiores.
+          </small>
+        </div>
+        <div class="setting-row" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <small style="color:var(--ps5-muted);">Você também pode configurar resolução e cheats individuais para cada jogo em <strong>Opções do Jogo</strong>.</small>
+          <button class="btn-play" style="height:36px; min-width:170px; font-size:13px;" id="guide-go-gfx">🎨 Ir para Gráficos</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: LAN (RADMIN) & 2 JOGADORES -->
+      <div id="guide-pane-mp" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Multiplayer LAN pela Internet (Radmin VPN — 60 FPS)</strong>
+          <small style="color:var(--ps5-muted); line-height:1.55;">
+            1. Entre com seus amigos na mesma sala do <strong>Radmin VPN</strong>.<br/>
+            2. Abra <strong>🌐 Multiplayer → LAN (Radmin VPN)</strong> e clique em <strong>⚡ Ativar &amp; Salvar LAN</strong> (para busca LAN automática, instale o <strong>Npcap</strong> e use <code>PCAP Switched</code>).<br/>
+            3. Crie ou entre na sala LAN dentro do próprio jogo PS2!
+          </small>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">2 Jogadores no Mesmo PC (Tela Dividida &amp; Multitap 4P)</strong>
+          <small style="color:var(--ps5-muted); line-height:1.5;">Na aba <strong>🎮 2 Jogadores no PC</strong>, escolha em 1 clique <strong>2 Controles</strong>, <strong>Controle 1 + Teclado</strong> ou <strong>Multitap 4 Jogadores</strong> antes de iniciar o jogo.</small>
+        </div>
+        <div class="setting-row" style="justify-content:flex-end;">
+          <button class="btn-play" style="height:36px; min-width:190px; font-size:13px;" id="guide-go-mp">🌐 Abrir Multiplayer</button>
+        </div>
+      </div>
+
+      <!-- TAB 5: DICAS & SOLUÇÃO RÁPIDA -->
+      <div id="guide-pane-tips" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <strong style="color:var(--ps5-cyan); font-size:14px;">Solução Rápida dos Problemas Mais Comuns</strong>
+          <small style="color:var(--ps5-muted); line-height:1.65;">
+            • <strong>Jogo não abre / pede BIOS:</strong> importe um arquivo <code>.bin</code> de 4 MB válido em <em>Configurações → BIOS PS2</em>.<br/>
+            • <strong>FPS abaixo de 60:</strong> em <em>Gráficos</em>, reduza a escala para <code>2x</code> ou <code>3x</code> e mantenha o renderizador em <strong>Vulkan</strong>.<br/>
+            • <strong>Sala LAN não aparece no Radmin VPN:</strong> instale o <strong>Npcap</strong> (botão na tela de Multiplayer) e selecione o driver <code>PCAP Switched</code> com a placa Radmin.<br/>
+            • <strong>Economizar espaço no HD:</strong> clique em <em>Opções do Jogo → Converter .ISO para .CHD</em> (reduz até 55% do tamanho sem perda).
+          </small>
+        </div>
+        <div class="setting-row" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <small style="color:var(--ps5-muted);">Quer verificar se existe uma versão mais nova do PCS5?</small>
+          <button class="btn-pill" id="guide-go-settings">⚙ Abrir Configurações</button>
         </div>
       </div>
     </div>

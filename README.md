@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/Silxyst/PCS5/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v1.0.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.0.0" />
+    <img src="https://img.shields.io/badge/RELEASE-v1.2.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.2.0" />
   </a>
   <img src="https://img.shields.io/badge/WINDOWS-10%20%7C%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
@@ -115,7 +115,7 @@
         <li><b>RetroAchievements Nativo:</b> login integrado, painel de conquistas por jogo e <b>Pop-up animado estilo PS5</b> com som de troféu (Bronze, Prata, Ouro, Platina).</li>
         <li><b>Gravação de Clipes 30s (Botão Create / <code>F8</code>):</b> grava vídeo <code>.mp4</code> (H.264 via Windows Media Foundation) direto para a Galeria de Mídia.</li>
         <li><b>Cartões de Atividade PS5 Reais:</b> salve fases/momentos favoritos com miniatura e pule direto do Game Hub para aquele segundo exato.</li>
-        <li><b>Multiplayer Online Co-op (Netplay):</b> hospede sala LAN / Radmin VPN / ZeroTier e convide um amigo como Jogador 2 direto pelo navegador.</li>
+        <li><b>Multiplayer LAN (Radmin VPN) &amp; 2 Jogadores no PC:</b> adaptador de rede PS2 (DEV9) nativo a 60 FPS sem lag com detecção automática do Radmin VPN, além de modo Tela Dividida (2 Controles, Controle + Teclado e Multitap 4P).</li>
         <li><b>Discord Rich Presence:</b> mostra no Discord o jogo atual, renderizador, resolução e tempo de sessão.</li>
       </ul>
     </td>
@@ -148,15 +148,29 @@
 
 ---
 
-## 🚀 Instalação Rápida
+## 🚀 Tutorial Passo a Passo — Instalação & Configuração
 
 > [!TIP]
-> **Não precisa instalar .NET, drivers extras nem configurar nada manualmente.** O instalador `PCS5-Setup.exe` já inclui tudo pronto para Windows 10 e Windows 11 (64-bit).
+> **Não precisa instalar .NET nem configurar nada manualmente.** O instalador `PCS5-Setup.exe` já inclui o aplicativo, o runtime `.NET 10` e o motor gráfico **Vulkan 1.3 / DX12** prontos para Windows 10 e Windows 11 (64-bit).
 
-1. Baixe o **`PCS5-Setup.exe`** na aba **[Releases](https://github.com/Silxyst/PCS5/releases/latest)**.
-2. Execute o instalador moderno estilo PS5 e clique em **Instalar Agora** (instala em `%LocalAppData%\PCS5` sem exigir administrador e cria atalho na Área de Trabalho).
-3. Abra o **PCS5** e importe sua própria **BIOS de PS2** (`.bin` de 4 MB) em *Configurações → BIOS PS2* (com detecção automática de região e bandeira).
-4. Coloque seus jogos (`.iso` ou `.chd`) na pasta `Games\` ou adicione qualquer pasta em *Configurações → Lista de Jogos*.
+### 1️⃣ Instalação no Windows
+1. Baixe o **`PCS5-Setup.exe`** na aba **[Releases](https://github.com/Silxyst/PCS5/releases/latest)** ou no **[Site Oficial](https://silxyst.github.io/PCS5/)**.
+2. Execute o instalador. *(Se o Windows SmartScreen exibir aviso por ser um projeto independente, clique em **Mais informações → Executar assim mesmo**.)*
+3. Clique em **Instalar Agora** — o PCS5 instala em `%LocalAppData%\PCS5` sem exigir administrador e cria o atalho na Área de Trabalho. Atualizações futuras preservam seus jogos (`Games\`) e saves (`data\`).
+
+### 2️⃣ Configurando BIOS e Jogos (`.ISO` / `.CHD`)
+1. Abra o **PCS5**, clique em **Configurações (⚙️) → BIOS PS2** e importe sua própria **BIOS de PS2** (`.bin` de 4 MB). A região e a bandeira são detectadas automaticamente.
+2. Coloque seus jogos (`.iso` ou `.chd`) na pasta `Games\` (ou adicione qualquer pasta do seu HD/SSD em **Configurações → Lista de Jogos**).
+3. As capas 3D são baixadas automaticamente. Para economizar até **55% de espaço em disco**, use o conversor **`.ISO → .CHD`** embutido em *Opções do Jogo*.
+
+### 3️⃣ Controles e Gráficos 1080p / 4K
+1. Conecte seu controle **DualSense (PS5)**, **Xbox** ou USB/Bluetooth — ele funciona automaticamente nos menus e nos jogos.
+2. Vá em **Configurações → Gráficos** e escolha um preset em 1 clique: **3x PS5 Remaster (1080p ★)** para GPUs intermediárias (GTX 1650 / RX 570) ou **6x 4K UHD** para placas mais fortes.
+3. Durante o jogo, aperte o **botão central do controle (`Guide` / `PS`)** ou **`Esc` / `F9`** para abrir o **Menu Rápido** por cima do jogo sem fechar a partida.
+
+### 4️⃣ Multiplayer LAN (Radmin VPN) & 2 Jogadores no Mesmo PC
+- **LAN com Amigos (Radmin VPN):** entre na mesma sala do **[Radmin VPN](https://www.radmin-vpn.com/)** → no PCS5 abra **🌐 Multiplayer → LAN (Radmin VPN)** → sua placa Radmin é detectada automaticamente → clique em **⚡ Ativar & Salvar LAN** *(instale o **[Npcap](https://npcap.com/#download)** e selecione `PCAP Switched` para busca automática de salas LAN)*.
+- **2 Jogadores no Mesmo PC (Tela Dividida):** abra **🌐 Multiplayer → 🎮 2 Jogadores no PC** e escolha em 1 clique **2 Controles (Xbox/PS5)**, **Controle 1 + Teclado** ou **Multitap 4 Jogadores**.
 
 ---
 

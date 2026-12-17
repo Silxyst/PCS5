@@ -44,15 +44,26 @@
     },
   };
 
-  document.querySelectorAll('.gfx-pill').forEach((btn) => {
+  document.querySelectorAll('.gfx-pill:not(.tut-pill)').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = PRESETS[btn.dataset.preset];
       if (!p) return;
-      document.querySelectorAll('.gfx-pill').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.gfx-pill:not(.tut-pill)').forEach((b) => b.classList.toggle('active', b === btn));
       document.getElementById('gs-res').textContent = p.res;
       document.getElementById('gs-filters').textContent = p.filters;
       document.getElementById('gs-wide').textContent = p.wide;
       document.getElementById('gs-gpu').textContent = p.gpu;
+    });
+  });
+
+  // 2b. Interactive Step-by-Step Tutorial Tabs
+  document.querySelectorAll('.tut-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tut;
+      document.querySelectorAll('.tut-pill').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tut-pane').forEach((pane) => {
+        pane.style.display = pane.dataset.pane === target ? '' : 'none';
+      });
     });
   });
 

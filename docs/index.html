@@ -145,8 +145,8 @@
         </article>
         <article class="feat-card">
           <div class="feat-ico">🌐</div>
-          <h3>Netplay Co-op &amp; Perfil Discord</h3>
-          <p>Crie uma sala Co-op LAN/Radmin para um amigo entrar como Jogador 2 pelo navegador, personalize seu perfil estilo Discord × PS5 e mostre seu jogo no Discord RPC.</p>
+          <h3>Multiplayer LAN (Radmin) &amp; 2 Jogadores</h3>
+          <p>Jogue em LAN com amigos via Radmin VPN a 60 FPS reais (DEV9 nativo), ou em tela dividida no mesmo PC com 2 controles, Controle + Teclado ou Multitap 4P.</p>
         </article>
       </div>
     </section>
@@ -190,8 +190,8 @@
           <h3>Instalador Moderno PCS5</h3>
           <p class="dl-desc">Inclui o aplicativo PCS5 Console OS, runtime .NET 10 self-contained, motor Vulkan 1.3 / DX12, atalhos automáticos e Auto-Updater embutido.</p>
           <div class="dl-meta-row">
-            <span>Versão: <strong id="dl-version">v1.0.0</strong></span>
-            <span>Tamanho: <strong id="dl-size">144,8 MB</strong></span>
+            <span>Versão: <strong id="dl-version">v1.2.0</strong></span>
+            <span>Tamanho: <strong id="dl-size">144,9 MB</strong></span>
             <span>Formato: <strong>PCS5-Setup.exe</strong></span>
           </div>
           <a class="btn-primary btn-lg" id="main-download-btn" href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe" style="width:100%; justify-content:center;">
@@ -214,27 +214,90 @@
       </div>
     </section>
 
-    <!-- 3-Step Install Guide -->
+    <!-- Interactive Step-by-Step Tutorial -->
     <section class="section" id="instalar">
       <div class="sec-head">
-        <div class="eyebrow">PRONTO EM 2 MINUTOS</div>
-        <h2>Como Instalar e Começar a Jogar</h2>
+        <div class="eyebrow">GUIA PASSO A PASSO • DO ZERO AO 4K 60 FPS</div>
+        <h2>Como Instalar e Configurar o PCS5</h2>
+        <p>Escolha uma etapa abaixo para seguir o tutorial completo sem travar em nenhum passo.</p>
       </div>
-      <div class="steps-grid">
+
+      <div class="gfx-pills" id="tut-pills" style="justify-content:center; margin-bottom:22px;">
+        <button class="gfx-pill tut-pill active" data-tut="install">1. Instalação</button>
+        <button class="gfx-pill tut-pill" data-tut="bios">2. BIOS &amp; Jogos</button>
+        <button class="gfx-pill tut-pill" data-tut="controls">3. Controles &amp; Gráficos</button>
+        <button class="gfx-pill tut-pill" data-tut="multiplayer">4. LAN (Radmin) &amp; 2 Jogadores</button>
+      </div>
+
+      <div class="steps-grid tut-pane" data-pane="install">
         <div class="step-card">
           <div class="step-num">01</div>
-          <h3>Execute o PCS5-Setup.exe</h3>
-          <p>Clique em <strong>Instalar Agora</strong> no instalador moderno. Ele configura o PCS5 em <code>%LocalAppData%\PCS5</code> sem exigir senha de administrador e cria o atalho na Área de Trabalho.</p>
+          <h3>Baixe o PCS5-Setup.exe</h3>
+          <p>Clique em <strong>Baixar PCS5-Setup.exe</strong> acima. O arquivo já inclui o emulador, o runtime <code>.NET 10</code> e o motor gráfico Vulkan 1.3 — não precisa instalar nada extra.</p>
         </div>
         <div class="step-card">
           <div class="step-num">02</div>
-          <h3>Selecione sua BIOS de PS2</h3>
-          <p>Abra o PCS5, vá em <strong>Configurações → BIOS PS2</strong> e importe seu arquivo <code>.bin</code> (4 MB). O emulador detecta automaticamente a região e exibe a bandeira correta.</p>
+          <h3>Avance o Windows SmartScreen</h3>
+          <p>Como o PCS5 é um projeto independente gratuito, se o Windows exibir <em>"O Windows protegeu o computador"</em>, clique em <strong>Mais informações → Executar assim mesmo</strong>.</p>
         </div>
         <div class="step-card">
           <div class="step-num">03</div>
-          <h3>Adicione seus Jogos e Jogue!</h3>
-          <p>Coloque seus arquivos <code>.iso</code> ou <code>.chd</code> na pasta <code>Games\</code> (ou adicione outra pasta em Lista de Jogos). As capas 3D são baixadas automaticamente.</p>
+          <h3>Instale em 1 Clique</h3>
+          <p>Escolha a pasta (padrão <code>%LocalAppData%\PCS5</code>) e clique em <strong>Instalar Agora</strong>. O atalho é criado na Área de Trabalho e atualizações preservam seus jogos e saves.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid tut-pane" data-pane="bios" style="display:none;">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <h3>Importe sua BIOS de PS2</h3>
+          <p>Abra o PCS5 → <strong>Configurações (⚙️) → BIOS PS2</strong> → clique em <strong>Importar BIOS (.bin)</strong> e selecione o arquivo de 4 MB extraído do seu PS2. A bandeira da região aparece automaticamente.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <h3>Adicione seus Jogos (.ISO / .CHD)</h3>
+          <p>Coloque seus jogos na pasta <code>Games\</code> dentro da pasta do PCS5, ou adicione qualquer pasta do seu HD/SSD em <strong>Configurações → Lista de Jogos</strong>.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <h3>Capas 3D &amp; Conversão CHD</h3>
+          <p>As capas 3D são baixadas automaticamente. Quer economizar até 55% de espaço? Abra <strong>Opções do Jogo</strong> e use o conversor <code>.ISO → .CHD</code> embutido.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid tut-pane" data-pane="controls" style="display:none;">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <h3>Conecte seu Controle</h3>
+          <p>Plugue seu <strong>DualSense (PS5)</strong>, <strong>Xbox</strong> ou controle USB/Bluetooth. Ele funciona na hora nos menus e nos jogos — o botão central (<code>Guide / PS</code>) abre o Menu Rápido.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <h3>Escolha o Preset Gráfico</h3>
+          <p>Vá em <strong>Configurações → Gráficos</strong> e clique em <strong>3x PS5 Remaster (1080p)</strong> para GTX 1650/RX 570 ou <strong>6x 4K UHD</strong> para placas mais fortes.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <h3>Atalhos durante o Jogo</h3>
+          <p><code>Guide / PS</code> ou <code>Esc</code> abre o Menu Rápido sem fechar o jogo • <code>F8</code> grava clipe de 30s • <code>F6</code> Turbo • <code>F4</code> Câmera Lenta • <code>F11</code> Tela Cheia / Janela.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid tut-pane" data-pane="multiplayer" style="display:none;">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <h3>LAN com Amigos (Radmin VPN)</h3>
+          <p>Entre com seus amigos na mesma sala do <strong>Radmin VPN</strong>. No PCS5, clique em <strong>🌐 Multiplayer → LAN (Radmin VPN)</strong> — sua placa Radmin já é detectada automaticamente.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <h3>Ative o Adaptador LAN (DEV9)</h3>
+          <p>Clique em <strong>⚡ Ativar &amp; Salvar LAN</strong> (para jogos com busca LAN automática, instale o <strong>Npcap</strong> pelo botão na tela e use <code>PCAP Switched</code>). Depois crie/entre na sala LAN dentro do jogo!</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <h3>2 Jogadores no Mesmo PC</h3>
+          <p>Na aba <strong>🎮 2 Jogadores no PC</strong>, escolha <strong>2 Controles</strong>, <strong>Controle + Teclado</strong> ou <strong>Multitap 4P</strong> em 1 clique e jogue tela dividida a 60 FPS.</p>
         </div>
       </div>
     </section>

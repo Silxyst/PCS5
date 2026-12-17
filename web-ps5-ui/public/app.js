@@ -1155,7 +1155,7 @@ function openProjectInspector() {
 }
 
 function closeAllModals(silent = false) {
-  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.userSwitcherOpen;
+  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.guideOpen || state.userSwitcherOpen;
   state.controlCenterOpen = false;
   state.settingsOpen = false;
   state.libraryOpen = false;
@@ -1169,6 +1169,7 @@ function closeAllModals(silent = false) {
   state.trophiesOpen = false;
   state.storeOpen = false;
   state.netplayOpen = false;
+  state.guideOpen = false;
   state.userSwitcherOpen = false;
   if (!silent && window.__pcs5SetLiveGameBg) window.__pcs5SetLiveGameBg(null);
   $('control-center').classList.remove('open');
@@ -1184,6 +1185,7 @@ function closeAllModals(silent = false) {
   if ($('modal-trophies')) $('modal-trophies').classList.remove('open');
   if ($('modal-store')) $('modal-store').classList.remove('open');
   if ($('modal-netplay')) $('modal-netplay').classList.remove('open');
+  if ($('modal-guide')) $('modal-guide').classList.remove('open');
   if ($('user-switcher-overlay')) $('user-switcher-overlay').classList.add('hidden');
   if ($('gallery-lightbox')) $('gallery-lightbox').classList.add('hidden');
   $('overlay-backdrop').classList.remove('open');
@@ -2790,6 +2792,7 @@ function getActiveGamepadScope() {
   if (state.trophiesOpen) return $('modal-trophies');
   if (state.storeOpen) return $('modal-store');
   if (state.netplayOpen) return $('modal-netplay');
+  if (state.guideOpen) return $('modal-guide');
   if (state.gameOptionsOpen) return $('modal-game-options');
   if (state.settingsOpen) return $('modal-settings');
   if (state.libraryOpen) return $('modal-library');
@@ -4615,6 +4618,68 @@ onEl('np-firewall-btn', 'click', async () => {
   const res = await api('/api/netplay/firewall', { method: 'POST', body: JSON.stringify({ port: 5255 }) }).catch(() => ({ ok: false }));
   showToast(res.message || (res.ok ? 'Firewall liberado!' : 'Não foi possível liberar.'));
 });
+
+// ==========================================================================
+// 11b. Quick Guide / Step-by-Step Tutorial Modal (with Live Setup Checklist)
+// ==========================================================================
+function setGuideTab(tab) {
+  const tabs = ['bios', 'controls', 'gfx', 'mp', 'tips'];
+  for (const t of tabs) {
+    $(`guide-pane-${t}`)?.classList.toggle('hidden', t !== tab);
+    const btn = $(`guide-tab-${t}`);
+    if (btn) {
+      btn.style.background = t === tab ? 'rgba(0,112,209,0.28)' : '';
+      btn.style.borderColor = t === tab ? 'rgba(88,196,255,0.55)' : '';
+      btn.style.color = t === tab ? '#fff' : '';
+    }
+  }
+}
+
+async function refreshGuideChecklist() {
+  const hasBios = Boolean(state.bios && (state.bios.valid || state.bios.path || state.bios.file));
+  setElText('guide-chk-bios', hasBios ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
+
+  const gameCount = Array.isArray(state.games) ? state.games.length : 0;
+  setElText('guide-chk-games', gameCount > 0 ? `✅ ${gameCount} jogo(s) na biblioteca` : '⚠️ Nenhum jogo em Games\\');
+
+  const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+  setElText('guide-chk-pad', pads.length > 0 ? `✅ ${pads.length} controle(s) conectado(s)` : '⌨️ Modo Teclado (plugue controle)');
+
+  try {
+    const d = await api('/api/online/dev9');
+    if (d && d.radminDetected) {
+      setElText('guide-chk-lan', d.ethEnable ? `✅ LAN Radmin ativa (${d.radminIp})` : `🟡 Radmin pronto (${d.radminIp})`);
+    } else {
+      setElText('guide-chk-lan', d && d.ethEnable ? '✅ LAN DEV9 ativa' : '⚪ Radmin VPN offline');
+    }
+  } catch {
+    setElText('guide-chk-lan', '⚪ LAN não verificada');
+  }
+}
+
+function openGuideModal() {
+  closeAllModals(true);
+  state.guideOpen = true;
+  $('modal-guide')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  setGuideTab('bios');
+  refreshGuideChecklist();
+  window.ps5Audio.playConfirm();
+  setTimeout(() => ensureScopeFocus($('modal-guide')), 50);
+}
+
+onEl('btn-guide', 'click', openGuideModal);
+onEl('close-guide', 'click', () => closeAllModals());
+onEl('guide-tab-bios', 'click', () => setGuideTab('bios'));
+onEl('guide-tab-controls', 'click', () => setGuideTab('controls'));
+onEl('guide-tab-gfx', 'click', () => setGuideTab('gfx'));
+onEl('guide-tab-mp', 'click', () => setGuideTab('mp'));
+onEl('guide-tab-tips', 'click', () => setGuideTab('tips'));
+onEl('guide-go-bios', 'click', () => { openSettingsModal('bios'); });
+onEl('guide-go-gfx', 'click', () => { openSettingsModal('graphics'); });
+onEl('guide-go-mp', 'click', () => { openNetplayModal(); });
+onEl('guide-go-settings', 'click', () => { openSettingsModal(); });
+onEl('guide-open-wizard', 'click', () => { openWizard(); });
 
 // ==========================================================================
 // 12. Multi-User PS5 "Quem está jogando?" Switcher
