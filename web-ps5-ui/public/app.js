@@ -4637,9 +4637,9 @@ function setGuideTab(tab) {
 
 async function refreshGuideChecklist() {
   try {
-    const b = await api('/api/bios');
-    const hasBios = Boolean(b && (b.selected || (Array.isArray(b.files) && b.files.length > 0)));
-    setElText('guide-chk-bios', hasBios ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
+    const p = await api('/api/project');
+    const hasBios = Boolean(p && p.bios && p.bios.validCount > 0);
+    setElText('guide-chk-bios', hasBios ? `✅ BIOS PS2 pronta (${p.bios.validCount})` : '⚠️ Falta importar BIOS');
   } catch {
     setElText('guide-chk-bios', state.config?.biosFile ? '✅ BIOS PS2 pronta' : '⚠️ Falta importar BIOS');
   }
