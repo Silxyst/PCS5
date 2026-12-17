@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCS5 — Emulador de PlayStation 2 com Interface PS5</title>
+  <meta name="description" content="Jogue clássicos de PlayStation 2 em 1080p, 1440p e 4K UHD com interface completa de PlayStation 5, motor Vulkan 1.3, RetroAchievements, Netplay Co-op e instalador moderno para Windows." />
+  <link rel="icon" href="assets/favicon.ico" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Sticky Glass Navbar -->
+  <header class="nav-wrap">
+    <nav class="nav">
+      <a href="#topo" class="brand">
+        <img src="assets/pcs5-icon.png" alt="PCS5" width="36" height="36" />
+        <span>PCS5</span>
+        <span class="ver-pill" id="nav-ver">v1.0.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#recursos">Recursos</a>
+        <a href="#graficos">Gráficos 4K</a>
+        <a href="#download">Download</a>
+        <a href="#instalar">Como Instalar</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="nav-actions">
+        <a class="btn-ghost" href="https://github.com/Silxyst/PCS5" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-primary" href="#download">⬇ Baixar PCS5</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <main id="topo">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">PLAYSTATION®2 EMULATOR • CONSOLE OS • VULKAN 1.3</div>
+        <h1>PlayStation 2 em <span class="grad-text">4K UHD</span>.<br />Com a alma do <span class="grad-text-gold">PS5</span>.</h1>
+        <p class="hero-sub">
+          O <strong>PCS5</strong> transforma seus clássicos de PS2 em uma experiência de console de nova geração no Windows:
+          interface completa estilo PS5 100% controlável pelo DualSense/Xbox, motor Vulkan 1.3 sem bordas,
+          RetroAchievements com pop-up de troféus, gravação de clipes 30s e Netplay Co-op.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn-primary btn-lg" id="hero-download-btn" href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe">
+            <span>⬇ Baixar Instalador Windows</span>
+            <small id="hero-dl-meta">PCS5-Setup.exe • v1.0.0 • Win 10/11 64-bit</small>
+          </a>
+          <a class="btn-ghost btn-lg" href="#recursos">Explorar Recursos →</a>
+        </div>
+
+        <div class="hero-trust">
+          <span>✓ Runtime .NET 10 embutido</span>
+          <span>✓ Zero dependências extras</span>
+          <span>✓ Código Aberto no GitHub</span>
+        </div>
+      </div>
+
+      <!-- Interactive PS5 Console Showcase Preview -->
+      <div class="hero-visual">
+        <div class="console-frame">
+          <div class="cf-topbar">
+            <div class="cf-tabs">
+              <span class="active">Jogos</span>
+              <span>Mídia</span>
+            </div>
+            <div class="cf-right">
+              <span class="cf-badge-live">● VULKAN 1.3 • 60 FPS</span>
+              <span class="cf-clock" id="mock-clock">21:00</span>
+            </div>
+          </div>
+
+          <div class="cf-strip">
+            <div class="cf-tile cf-tile-home"><img src="assets/pcs5-icon.png" alt="PCS5" /></div>
+            <div class="cf-tile active">
+              <span class="cf-tile-tag">PS2</span>
+              <strong>GTA San Andreas</strong>
+              <small>1080p • 16:9 • 60 FPS</small>
+            </div>
+            <div class="cf-tile">
+              <span class="cf-tile-tag">PS2</span>
+              <strong>NFS Underground 2</strong>
+              <small>1440p • HD Pack</small>
+            </div>
+            <div class="cf-tile">
+              <span class="cf-tile-tag">PS2</span>
+              <strong>God of War II</strong>
+              <small>4K UHD • Vulkan</small>
+            </div>
+          </div>
+
+          <div class="cf-hero-bar">
+            <div>
+              <div class="cf-game-eyebrow">SLUS-20946 • NTSC-U • PERFIL REMASTER</div>
+              <div class="cf-game-title">Grand Theft Auto: San Andreas</div>
+            </div>
+            <div class="cf-play-pill">▶ Jogar</div>
+          </div>
+
+          <!-- Floating PS5 Trophy Pop-up -->
+          <div class="cf-trophy-toast">
+            <div class="cf-trophy-ico">🏆</div>
+            <div>
+              <div class="cf-trophy-eyebrow">TROFÉU DESBLOQUEADO • OURO</div>
+              <div class="cf-trophy-name">Rei de Los Santos • +50 pts</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="section" id="recursos">
+      <div class="sec-head">
+        <div class="eyebrow">TUDO EM UM SÓ CONSOLE</div>
+        <h2>Recursos de Nova Geração para Clássicos do PS2</h2>
+        <p>Desenvolvido para rodar direto pelo controle na sala ou no PC, sem menus cinzentos ou configurações complicadas.</p>
+      </div>
+
+      <div class="feat-grid">
+        <article class="feat-card">
+          <div class="feat-ico">⚡</div>
+          <h3>Vulkan 1.3 &amp; Perfis 1-Clique</h3>
+          <p>Motor gráfico embutido sem bordas com perfis prontos (Original, HD 720p, PS5 Remaster 1080p, QHD 1440p e 4K/5K), Widescreen 16:9, Anisotrópico 16x e AMD FidelityFX CAS.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🎮</div>
+          <h3>100% Controle + LED DualSense</h3>
+          <p>Navegue por toda a Home, menus e ajustes pelo controle DualSense, Xbox ou Switch. Sincroniza a barra de luz RGB do DualSense com o tema e pisca dourado ao ganhar troféus.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🏆</div>
+          <h3>RetroAchievements Nativo</h3>
+          <p>Faça login na sua conta RetroAchievements direto nas Configurações, acompanhe suas conquistas por jogo e receba pop-ups animados com som de troféu do PS5 ao vivo.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🎬</div>
+          <h3>Clipes 30s &amp; Cartões de Atividade</h3>
+          <p>Pressione <code>F8</code> para salvar os últimos 30 segundos em <code>.mp4</code> (H.264 nativo) ou salve fases favoritas como Cartões de Atividade PS5 no Game Hub.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🗜</div>
+          <h3>Conversor .ISO → .CHD Embutido</h3>
+          <p>Compacte jogos de 4,3 GB para ~1,8 GB direto pelas Opções do Jogo sem perder qualidade nem FPS, liberando dezenas de gigabytes no seu SSD.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">💾</div>
+          <h3>Navegador de Memory Cards &amp; Cloud</h3>
+          <p>Inspecione os saves reais dentro de cada <code>.ps2</code>, faça backup em 1 clique e sincronize automaticamente com Google Drive, OneDrive ou Dropbox.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">✨</div>
+          <h3>Cheats ON/OFF &amp; Texturas HD</h3>
+          <p>Ative patches 60 FPS e códigos GameShark/Action Replay por switch individual sem editar arquivos na mão, além de suporte completo a pacotes de Texturas HD.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🌐</div>
+          <h3>Netplay Co-op &amp; Perfil Discord</h3>
+          <p>Crie uma sala Co-op LAN/Radmin para um amigo entrar como Jogador 2 pelo navegador, personalize seu perfil estilo Discord × PS5 e mostre seu jogo no Discord RPC.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Graphics Scale Showcase -->
+    <section class="section" id="graficos">
+      <div class="sec-head">
+        <div class="eyebrow">QUALIDADE VISUAL SUPERIOR AO PS2 ORIGINAL</div>
+        <h2>Escolha sua Resolução com 1 Clique</h2>
+        <p>Compare os perfis gráficos nativos do PCS5 e veja o que cada nível entrega na sua placa de vídeo.</p>
+      </div>
+
+      <div class="gfx-box">
+        <div class="gfx-pills" id="gfx-pills">
+          <button class="gfx-pill" data-preset="1x">1x Original (480p)</button>
+          <button class="gfx-pill" data-preset="2x">2x HD (720p)</button>
+          <button class="gfx-pill active" data-preset="3x">3x PS5 Remaster (1080p ★)</button>
+          <button class="gfx-pill" data-preset="4x">4x Ultra QHD (1440p)</button>
+          <button class="gfx-pill" data-preset="6x">6x 4K UHD (2160p)</button>
+        </div>
+        <div class="gfx-detail" id="gfx-detail">
+          <div class="gfx-stat"><span>Resolução Interna</span><strong id="gs-res">1920 × 1344 (3x)</strong></div>
+          <div class="gfx-stat"><span>Filtros Ativos</span><strong id="gs-filters">16x AF + FXAA + AMD CAS 50% + Anti-Blur</strong></div>
+          <div class="gfx-stat"><span>Proporção &amp; Patches</span><strong id="gs-wide">16:9 Widescreen + No-Interlacing + GameDB</strong></div>
+          <div class="gfx-stat"><span>GPU Recomendada</span><strong id="gs-gpu">GTX 1050 Ti / GTX 1650 / RX 570 ou superior (60 FPS)</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Center (PCSX2-style) -->
+    <section class="section" id="download">
+      <div class="sec-head">
+        <div class="eyebrow">DOWNLOAD OFICIAL</div>
+        <h2>Baixe o PCS5 para Windows</h2>
+        <p>Instalador moderno em arquivo único com tudo embutido — basta abrir, clicar em Instalar e jogar.</p>
+      </div>
+
+      <div class="dl-grid">
+        <div class="dl-card dl-card-main">
+          <div class="dl-badge">RECOMENDADO • WINDOWS 10 / 11 (64-BIT)</div>
+          <h3>Instalador Moderno PCS5</h3>
+          <p class="dl-desc">Inclui o aplicativo PCS5 Console OS, runtime .NET 10 self-contained, motor Vulkan 1.3 / DX12, atalhos automáticos e Auto-Updater embutido.</p>
+          <div class="dl-meta-row">
+            <span>Versão: <strong id="dl-version">v1.0.0</strong></span>
+            <span>Tamanho: <strong id="dl-size">144,8 MB</strong></span>
+            <span>Formato: <strong>PCS5-Setup.exe</strong></span>
+          </div>
+          <a class="btn-primary btn-lg" id="main-download-btn" href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe" style="width:100%; justify-content:center;">
+            ⬇ Baixar PCS5-Setup.exe
+          </a>
+        </div>
+
+        <div class="dl-card">
+          <div class="dl-badge dl-badge-sec">DESENVOLVEDORES &amp; RELEASES</div>
+          <h3>Código-Fonte &amp; Histórico</h3>
+          <p class="dl-desc">Acesse todas as versões anteriores, notas de lançamento ou compile o PCS5 diretamente do código-fonte com o .NET 10 SDK.</p>
+          <div class="req-box">
+            <div><strong>Requisitos Mínimos:</strong> Windows 10 64-bit, CPU 4 núcleos, GPU com Vulkan 1.2 / DX12, 4 GB RAM.</div>
+            <div><strong>Recomendado (1080p/4K 60 FPS):</strong> Windows 11 64-bit, GTX 1650 / RX 580 ou superior, 8 GB RAM, controle Xbox/DualSense.</div>
+          </div>
+          <a class="btn-ghost" href="https://github.com/Silxyst/PCS5/releases" target="_blank" rel="noopener" style="width:100%; justify-content:center;">
+            Ver Todas as Releases no GitHub →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Install Guide -->
+    <section class="section" id="instalar">
+      <div class="sec-head">
+        <div class="eyebrow">PRONTO EM 2 MINUTOS</div>
+        <h2>Como Instalar e Começar a Jogar</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <h3>Execute o PCS5-Setup.exe</h3>
+          <p>Clique em <strong>Instalar Agora</strong> no instalador moderno. Ele configura o PCS5 em <code>%LocalAppData%\PCS5</code> sem exigir senha de administrador e cria o atalho na Área de Trabalho.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <h3>Selecione sua BIOS de PS2</h3>
+          <p>Abra o PCS5, vá em <strong>Configurações → BIOS PS2</strong> e importe seu arquivo <code>.bin</code> (4 MB). O emulador detecta automaticamente a região e exibe a bandeira correta.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <h3>Adicione seus Jogos e Jogue!</h3>
+          <p>Coloque seus arquivos <code>.iso</code> ou <code>.chd</code> na pasta <code>Games\</code> (ou adicione outra pasta em Lista de Jogos). As capas 3D são baixadas automaticamente.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive FAQ -->
+    <section class="section" id="faq">
+      <div class="sec-head">
+        <div class="eyebrow">DÚVIDAS FREQUENTES</div>
+        <h2>Perguntas Comuns</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>O PCS5 já vem com jogos ou BIOS de PlayStation 2?</summary>
+          <p>Não. Por questões de direitos autorais (assim como PCSX2, DuckStation e RPCS3), você deve usar sua própria BIOS extraída do seu console PS2 e seus próprios arquivos de jogos (<code>.iso</code> / <code>.chd</code>).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso instalar o .NET ou algum driver extra para funcionar?</summary>
+          <p>Não! O <code>PCS5-Setup.exe</code> já é <em>self-contained</em> (inclui o .NET 10) e usa o WebView2 nativo do Windows 10/11. Basta ter o driver da sua placa de vídeo atualizado para rodar em Vulkan 1.3.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Qual controle funciona melhor no PCS5?</summary>
+          <p>Controles <strong>DualSense (PS5)</strong>, <strong>DualShock 4</strong>, <strong>Xbox One / Series</strong>, <strong>Switch Pro</strong> e controles USB genéricos funcionam automaticamente. O botão central (Guide / PS) abre o Menu Rápido tanto na Home quanto durante o jogo.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Meus saves são perdidos se eu atualizar ou desinstalar o PCS5?</summary>
+          <p>Não. Tanto o atualizador quanto o desinstalador do PCS5 preservam integralmente suas pastas <code>Games\</code> e <code>data\</code> (Memory Cards, Save States, capas, clipes e perfil).</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="assets/pcs5-icon.png" alt="PCS5" width="28" height="28" />
+        <span>PCS5 Project</span>
+      </div>
+      <p class="legal">
+        O PCS5 não é afiliado à Sony Interactive Entertainment Inc. PlayStation, PS2 e PS5 são marcas registradas da Sony.
+        Este software não distribui BIOS nem jogos protegidos por direitos autorais.
+      </p>
+    </div>
+  </footer>
+
+  <script src="site.js"></script>
+</body>
+</html>
