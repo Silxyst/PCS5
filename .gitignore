@@ -32,3 +32,13 @@ Thumbs.db
 *.user
 *.suo
 .vs/
+
+# Internal dev notes & engineering plans (kept local only, not published to GitHub)
+GPU_BACKENDS_STATUS.md
+GPU_BACKEND_IMPLEMENTATION_PLAN.md
+GRAPHICS_BACKEND_REPORT.md
+PROJECT_CONTINUATION_PLAN.md
+docs/LRPS2_ENGINE.md
+docs/LRPS2_INTEGRATION.md
+docs/specs/
+docs/superpowers/

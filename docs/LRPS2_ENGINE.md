@@ -1,3 +1,0 @@
-# LRPS2 Engine
-
-Canonical doc: [LRPS2_INTEGRATION.md](LRPS2_INTEGRATION.md)
