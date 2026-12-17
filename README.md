@@ -18,6 +18,9 @@
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
   <img src="https://img.shields.io/badge/.NET-10.0%20SELF--CONTAINED-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/RETROACHIEVEMENTS-NATIVO-F5C451?style=for-the-badge&logo=trophy&logoColor=000000" alt="RetroAchievements Nativo" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/LICENSE-MIT-22C55E?style=for-the-badge" alt="MIT License" />
+  </a>
 </p>
 
 <p>
@@ -31,8 +34,9 @@
   <a href="#-recursos-principais">Recursos</a> •
   <a href="#-ps2-original-vs-pcs5-remaster">Comparativo 4K</a> •
   <a href="#-instala%C3%A7%C3%A3o-r%C3%A1pida">Instalação</a> •
+  <a href="#-estrutura-de-pastas">Pastas</a> •
   <a href="#-arquitetura-do-sistema">Arquitetura</a> •
-  <a href="#-compilar-do-c%C3%B3digo-fonte">Compilar</a> •
+  <a href="#-solu%C3%A7%C3%A3o-de-problemas">Troubleshooting</a> •
   <a href="#-roadmap">Roadmap</a>
 </p>
 
@@ -50,26 +54,26 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-settings.jpg" alt="Configurações Nativas PS5" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-home.jpg" alt="Tela Inicial PS5 & Pop-up de Troféus" width="100%" />
       <br />
-      <sub><b>Central de Configurações Completa</b> — Todas as opções gráficas, OSD, BIOS com bandeiras, áudio e controles em interface PS5.</sub>
+      <sub><b>Tela Inicial PS5 & Game Hub</b> — Carrossel de jogos PS2, progresso de troféus, pop-up dourado ao vivo e navegação 100% pelo controle.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-profile.jpg" alt="Perfil Personalizável" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-profile.jpg" alt="Perfil Personalizável Discord x PS5" width="100%" />
       <br />
-      <sub><b>Perfil Personalizável (Discord × PS5)</b> — Banner, decorações animadas, estilos de nome, mural de atividades e jogo favorito.</sub>
+      <sub><b>Perfil Personalizável (Discord × PS5)</b> — Estúdio em 3 colunas com molduras de avatar, estilos de nome, paleta de cores, jogo favorito e atividade recente.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-store.png" alt="Catálogo & Loja Integrada" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-settings.jpg" alt="Central de Configurações Nativas PS5" width="100%" />
       <br />
-      <sub><b>Catálogo & Loja PCS5</b> — Capas 3D automáticas, patches 60 FPS oficiais, pacotes HD, temas e mídia do Game Hub.</sub>
+      <sub><b>Central de Configurações Completa</b> — Gráficos Vulkan até 8x (5K), OSD, BIOS com bandeiras de região, Memory Cards e controles.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/pcs5-hero-banner.jpg" alt="Experiência 4K Vulkan & Troféus" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-store.png" alt="Catálogo & Loja Integrada" width="100%" />
       <br />
-      <sub><b>Experiência 4K 60 FPS + Troféus PS5</b> — Pop-ups ao vivo do RetroAchievements, LED RGB no DualSense e Cartões de Atividade.</sub>
+      <sub><b>Catálogo & Loja Integrada</b> — Capas 3D automáticas, patches 60 FPS oficiais, pacotes de texturas HD, temas e mídia do Game Hub.</sub>
     </td>
   </tr>
 </table>
@@ -244,6 +248,74 @@ powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 
 ---
 
-## ⚖️ Aviso Legal
+## 📁 Estrutura de Pastas
+
+Após instalar via `PCS5-Setup.exe` (padrão: `%LocalAppData%\PCS5`), sua instalação fica organizada de forma limpa e portátil:
+
+```text
+PCS5/
+├── PCS5.exe                 # Executável principal (Console OS PS5)
+├── Games/                   # Coloque seus jogos .ISO / .CHD / .ELF aqui
+├── data/
+│   ├── bios/                # Coloque sua BIOS de PS2 (.bin 4 MB) aqui
+│   ├── covers/              # Capas 3D baixadas automaticamente
+│   ├── sstates/             # Save States (Slots 1–5)
+│   ├── snaps/               # Capturas de tela e miniaturas de Cartões de Atividade
+│   ├── videos/              # Clipes .MP4 de 30 segundos (F8)
+│   ├── media/<SERIAL>/      # Música tema (.mp3) e vídeo de fundo (.mp4) por jogo
+│   ├── logs/                # Logs de diagnóstico (crash.log)
+│   └── pcs5-config.json     # Configurações, perfis e preferências
+├── runtime/pcsx2/           # Motor gráfico Vulkan 1.3 / DX12 portátil
+└── web-ps5-ui/public/       # Interface completa do Console OS PS5
+```
+
+---
+
+## 🛠️ Solução de Problemas
+
+<details>
+<summary><b>O botão central do controle Xbox abre a Game Bar do Windows em vez do Menu do PCS5</b></summary>
+
+Vá em **Configurações do Windows → Jogos → Game Bar** e desative **"Permitir que o controle abra a Game Bar"**. Depois disso, o botão central do Xbox passa a abrir e fechar o Centro de Controle do PCS5 instantaneamente tanto na Home quanto dentro dos jogos.
+
+</details>
+
+<details>
+<summary><b>Onde encontro os logs se algum jogo ou recurso apresentar erro?</b></summary>
+
+Qualquer exceção inesperada do PCS5 é registrada automaticamente em `data\logs\crash.log`. Você pode anexar esse log ao abrir uma [Issue de Bug](https://github.com/Silxyst/PCS5/issues/new?template=bug_report.md).
+
+</details>
+
+<details>
+<summary><b>Como instalar Pacotes de Texturas HD ou Patches 60 FPS?</b></summary>
+
+1. Na Home do PCS5, abra **Opções do Jogo** no título desejado.
+2. Clique em **📦 Instalar Pack HD (.zip)** para extrair automaticamente para `runtime\pcsx2\textures\<SERIAL>\replacements\`.
+3. Clique em **⚡ Baixar & Ativar 60 FPS** ou use os switches em **Biblioteca de Cheats** para ligar/desligar códigos sem editar `.pnach` manualmente.
+
+</details>
+
+---
+
+## 🤝 Como Contribuir & Tecnologias
+
+Contribuições, reportes de bugs e sugestões de recursos são bem-vindos! Use os templates oficiais em **[Issues](https://github.com/Silxyst/PCS5/issues)** ou envie um **Pull Request** seguindo a estrutura limpa do projeto.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/C%23-13-239120?style=flat-square&logo=csharp&logoColor=white" />
+  <img src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet&logoColor=white" />
+  <img src="https://img.shields.io/badge/WebView2-Edge%20Chromium-0078D7?style=flat-square&logo=microsoftedge&logoColor=white" />
+  <img src="https://img.shields.io/badge/Vulkan-1.3-AC162C?style=flat-square&logo=vulkan&logoColor=white" />
+  <img src="https://img.shields.io/badge/DirectX-12-107C10?style=flat-square&logo=xbox&logoColor=white" />
+  <img src="https://img.shields.io/badge/SDL2-Gamepads-17365D?style=flat-square" />
+  <img src="https://img.shields.io/badge/Windows%20Media%20Foundation-H.264%20MP4-0078D6?style=flat-square" />
+</p>
+
+---
+
+## ⚖️ Licença & Aviso Legal
+
+Distribuído sob a licença **[MIT](LICENSE)**.
 
 Este projeto **não inclui** arquivos de BIOS do PlayStation 2 nem imagens de jogos (`.iso` / `.chd`). Utilize sua própria BIOS extraída legalmente do seu console PlayStation 2 e cópias dos seus próprios jogos. *PlayStation, PS2, PS5 e DualSense são marcas registradas da Sony Interactive Entertainment Inc. Este projeto não possui afiliação com a Sony.*
