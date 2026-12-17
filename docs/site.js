@@ -136,3 +136,25 @@
   };
   requestAnimationFrame(loop);
 })();
+
+
+// 5. Interactive Fullscreen Gallery Lightbox
+(() => {
+  const lb = document.getElementById('site-lightbox');
+  const lbImg = document.getElementById('lb-img');
+  const lbCap = document.getElementById('lb-cap');
+  const lbClose = document.getElementById('lb-close');
+  if (!lb || !lbImg) return;
+
+  const closeLb = () => lb.classList.add('hidden');
+  document.querySelectorAll('[data-lightbox]').forEach((el) => {
+    el.addEventListener('click', () => {
+      lbImg.src = el.getAttribute('data-lightbox') || '';
+      if (lbCap) lbCap.textContent = el.getAttribute('data-caption') || '';
+      lb.classList.remove('hidden');
+    });
+  });
+  lbClose?.addEventListener('click', closeLb);
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+})();

@@ -21,6 +21,7 @@
         <span class="ver-pill" id="nav-ver">v1.0.0</span>
       </a>
       <div class="nav-links">
+        <a href="#galeria">Galeria</a>
         <a href="#recursos">Recursos</a>
         <a href="#graficos">Gráficos 4K</a>
         <a href="#download">Download</a>
@@ -61,56 +62,40 @@
         </div>
       </div>
 
-      <!-- Interactive PS5 Console Showcase Preview -->
+      <!-- AAA Visual Showcase Preview -->
       <div class="hero-visual">
-        <div class="console-frame">
-          <div class="cf-topbar">
-            <div class="cf-tabs">
-              <span class="active">Jogos</span>
-              <span>Mídia</span>
-            </div>
-            <div class="cf-right">
-              <span class="cf-badge-live">● VULKAN 1.3 • 60 FPS</span>
-              <span class="cf-clock" id="mock-clock">21:00</span>
-            </div>
-          </div>
-
-          <div class="cf-strip">
-            <div class="cf-tile cf-tile-home"><img src="assets/pcs5-icon.png" alt="PCS5" /></div>
-            <div class="cf-tile active">
-              <span class="cf-tile-tag">PS2</span>
-              <strong>GTA San Andreas</strong>
-              <small>1080p • 16:9 • 60 FPS</small>
-            </div>
-            <div class="cf-tile">
-              <span class="cf-tile-tag">PS2</span>
-              <strong>NFS Underground 2</strong>
-              <small>1440p • HD Pack</small>
-            </div>
-            <div class="cf-tile">
-              <span class="cf-tile-tag">PS2</span>
-              <strong>God of War II</strong>
-              <small>4K UHD • Vulkan</small>
-            </div>
-          </div>
-
-          <div class="cf-hero-bar">
-            <div>
-              <div class="cf-game-eyebrow">SLUS-20946 • NTSC-U • PERFIL REMASTER</div>
-              <div class="cf-game-title">Grand Theft Auto: San Andreas</div>
-            </div>
-            <div class="cf-play-pill">▶ Jogar</div>
-          </div>
-
-          <!-- Floating PS5 Trophy Pop-up -->
-          <div class="cf-trophy-toast">
-            <div class="cf-trophy-ico">🏆</div>
-            <div>
-              <div class="cf-trophy-eyebrow">TROFÉU DESBLOQUEADO • OURO</div>
-              <div class="cf-trophy-name">Rei de Los Santos • +50 pts</div>
-            </div>
-          </div>
+        <div class="hero-showcase-card" data-lightbox="assets/screenshots/pcs5-home.jpg" data-caption="Tela Inicial PS5 & Pop-up de Troféu RetroAchievements ao vivo">
+          <img src="assets/screenshots/pcs5-home.jpg" alt="PCS5 — Tela Inicial PS5" class="hero-shot" />
+          <div class="hero-shot-badge">● VULKAN 1.3 • 4K 60 FPS</div>
+          <div class="hero-shot-caption">Clique para ampliar a interface real do PCS5 ↗</div>
         </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase Gallery with Lightbox -->
+    <section class="section" id="galeria">
+      <div class="sec-head">
+        <div class="eyebrow">POR DENTRO DO CONSOLE</div>
+        <h2>Galeria Oficial do PCS5</h2>
+        <p>Clique em qualquer tela para visualizar em tamanho completo.</p>
+      </div>
+      <div class="gallery-grid">
+        <figure class="gal-card" data-lightbox="assets/screenshots/pcs5-home.jpg" data-caption="Tela Inicial PS5 & Game Hub — Carrossel de jogos PS2, troféus ao vivo e navegação 100% pelo controle.">
+          <img src="assets/screenshots/pcs5-home.jpg" alt="Tela Inicial PS5" loading="lazy" />
+          <figcaption><strong>Tela Inicial PS5 &amp; Game Hub</strong><span>Carrossel 3D, progresso de troféus e pop-ups ao vivo.</span></figcaption>
+        </figure>
+        <figure class="gal-card" data-lightbox="assets/screenshots/pcs5-profile.jpg" data-caption="Perfil Personalizável (Discord × PS5) — Estúdio de 3 colunas com molduras, estilos de nome, paleta e jogo favorito.">
+          <img src="assets/screenshots/pcs5-profile.jpg" alt="Perfil Personalizável" loading="lazy" />
+          <figcaption><strong>Perfil Personalizável (Discord × PS5)</strong><span>Molduras de avatar, efeitos animados, mural e favoritos.</span></figcaption>
+        </figure>
+        <figure class="gal-card" data-lightbox="assets/screenshots/pcs5-settings.jpg" data-caption="Central de Configurações — Gráficos Vulkan até 8x (5K), OSD, BIOS com bandeiras de região e controles.">
+          <img src="assets/screenshots/pcs5-settings.jpg" alt="Configurações do PCS5" loading="lazy" />
+          <figcaption><strong>Central de Configurações Completa</strong><span>Vulkan até 8x (5K), OSD, BIOS com bandeiras e Memory Cards.</span></figcaption>
+        </figure>
+        <figure class="gal-card" data-lightbox="assets/screenshots/pcs5-store.png" data-caption="Catálogo & Loja Integrada — Capas 3D automáticas, patches 60 FPS, pacotes HD e trilhas do Game Hub.">
+          <img src="assets/screenshots/pcs5-store.png" alt="Catálogo e Loja PCS5" loading="lazy" />
+          <figcaption><strong>Catálogo &amp; Loja PCS5</strong><span>Capas 3D, patches 60 FPS, pacotes HD e temas PS5.</span></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -293,6 +278,13 @@
       </p>
     </div>
   </footer>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox hidden" id="site-lightbox" role="dialog" aria-modal="true">
+    <button class="lb-close" id="lb-close" aria-label="Fechar">✕</button>
+    <img id="lb-img" src="" alt="" />
+    <p id="lb-cap"></p>
+  </div>
 
   <script src="site.js"></script>
 </body>
