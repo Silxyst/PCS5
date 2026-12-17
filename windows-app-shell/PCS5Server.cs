@@ -53,13 +53,26 @@ public sealed class PCS5Server : IDisposable
         _enhancements = new GameEnhancementsService(_pcsx2);
         _clipRecorder = new ClipRecorderService(captureRectProvider ?? (() => null));
         _chd = new ChdConverterService(repoRoot);
-        _netplay = new NetplayService(captureRectProvider ?? (() => null), (mask, lx, ly, rx, ry) =>
-        {
-            lock (_engineGate)
+        _netplay = new NetplayService(
+            captureRectProvider ?? (() => null),
+            (mask, lx, ly, rx, ry) =>
             {
-                if (_active is Lrps2Engine le) le.SetPadStateForPort(1, mask, lx, ly, rx, ry);
-            }
-        });
+                lock (_engineGate)
+                {
+                    if (_pcsx2.IsRunning)
+                        _pcsx2.ApplyRemotePad2State(mask, lx, ly, rx, ry);
+                    else if (_active is Lrps2Engine le)
+                        le.SetPadStateForPort(1, mask, lx, ly, rx, ry);
+                }
+            },
+            () =>
+            {
+                lock (_engineGate)
+                {
+                    _pcsx2.ReleaseAllRemotePad2Keys();
+                    if (_active is Lrps2Engine le) le.SetPadStateForPort(1, 0, 128, 128, 128, 128);
+                }
+            });
 
         _pcsx2.GameStopped += () =>
         {
@@ -435,6 +448,139 @@ public sealed class PCS5Server : IDisposable
                 return;
             }
 
+            if (path == "/api/online/local-2p" && req.HttpMethod == "GET")
+            {
+                object cfg2p;
+                lock (_engineGate) cfg2p = _pcsx2.GetLocalMultiplayerConfig();
+                await SendJsonAsync(res, 200, cfg2p);
+                return;
+            }
+
+            if (path == "/api/online/local-2p" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                var r = doc.RootElement;
+                string p1 = r.TryGetProperty("pad1", out var p1P) ? (p1P.GetString() ?? "sdl0") : "sdl0";
+                string p2 = r.TryGetProperty("pad2", out var p2P) ? (p2P.GetString() ?? "sdl1") : "sdl1";
+                bool mt1 = r.TryGetProperty("multitapPort1", out var m1P) && m1P.GetBoolean();
+                bool mt2 = r.TryGetProperty("multitapPort2", out var m2P) && m2P.GetBoolean();
+                object saved;
+                lock (_engineGate) saved = _pcsx2.ConfigureLocalMultiplayer(p1, p2, mt1, mt2);
+                await SendJsonAsync(res, 200, saved);
+                return;
+            }
+
+            if (path == "/api/online/dev9" && req.HttpMethod == "GET")
+            {
+                var allIni = _pcsx2.ReadAllIniSettings();
+                allIni.TryGetValue("DEV9/Eth", out var eth);
+                string G(string k, string def) => eth != null && eth.TryGetValue(k, out var v) ? v : def;
+
+                bool npcapInstalled = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Npcap", "wpcap.dll"))
+                    || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wpcap.dll"));
+
+                var adapters = new List<object>();
+                string radminIp = "";
+                string radminDevice = "";
+                try
+                {
+                    foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                    {
+                        if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                        if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
+                        var ipv4 = ni.GetIPProperties().UnicastAddresses
+                            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.Address.ToString() ?? "";
+                        if (string.IsNullOrEmpty(ipv4) || ipv4.StartsWith("169.254.")) continue;
+                        bool isRadmin = ipv4.StartsWith("26.") ||
+                                        ni.Name.Contains("radmin", StringComparison.OrdinalIgnoreCase) ||
+                                        ni.Description.Contains("radmin", StringComparison.OrdinalIgnoreCase);
+                        if (isRadmin && string.IsNullOrEmpty(radminIp))
+                        {
+                            radminIp = ipv4;
+                            radminDevice = ni.Description;
+                        }
+                        adapters.Add(new { name = ni.Name, description = ni.Description, ip = ipv4, isRadmin });
+                    }
+                }
+                catch { }
+
+                await SendJsonAsync(res, 200, new
+                {
+                    ok = true,
+                    ethEnable = G("EthEnable", "false").Equals("true", StringComparison.OrdinalIgnoreCase),
+                    ethApi = G("EthApi", npcapInstalled ? "PCAP Switched" : "Sockets"),
+                    ethDevice = G("EthDevice", string.IsNullOrEmpty(radminDevice) ? "Auto" : radminDevice),
+                    npcapInstalled,
+                    radminDetected = !string.IsNullOrEmpty(radminIp),
+                    radminIp,
+                    radminDevice,
+                    adapters,
+                });
+                return;
+            }
+
+            if (path == "/api/online/dev9" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                var r = doc.RootElement;
+                bool ethEnable = !r.TryGetProperty("ethEnable", out var eP) || eP.GetBoolean();
+                string ethApi = r.TryGetProperty("ethApi", out var aP) ? (aP.GetString() ?? "Sockets") : "Sockets";
+                if (ethApi is not ("Sockets" or "PCAP Switched" or "PCAP Bridged")) ethApi = "Sockets";
+                string ethDevice = r.TryGetProperty("ethDevice", out var dP) ? (dP.GetString() ?? "Auto") : "Auto";
+                string modeDns1 = r.TryGetProperty("modeDns1", out var m1P) ? (m1P.GetString() ?? "Manual") : "Manual";
+                if (modeDns1 is not ("Auto" or "Manual" or "Internal")) modeDns1 = "Auto";
+                string dns1 = r.TryGetProperty("dns1", out var dns1P) ? (dns1P.GetString()?.Trim() ?? "0.0.0.0") : "0.0.0.0";
+                string dns2 = r.TryGetProperty("dns2", out var dns2P) ? (dns2P.GetString()?.Trim() ?? "8.8.8.8") : "8.8.8.8";
+                bool interceptDhcp = r.TryGetProperty("interceptDhcp", out var dhP) ? dhP.GetBoolean() : (modeDns1 == "Manual");
+
+                var batch = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["EthEnable"] = ethEnable ? "true" : "false",
+                    ["EthApi"] = ethApi,
+                    ["EthDevice"] = string.IsNullOrWhiteSpace(ethDevice) ? "Auto" : ethDevice,
+                    ["InterceptDHCP"] = interceptDhcp ? "true" : "false",
+                    ["AutoMask"] = "true",
+                    ["AutoGateway"] = "true",
+                    ["ModeDNS1"] = modeDns1,
+                    ["DNS1"] = string.IsNullOrWhiteSpace(dns1) ? "0.0.0.0" : dns1,
+                    ["ModeDNS2"] = modeDns1 == "Manual" && !string.IsNullOrWhiteSpace(dns2) && dns2 != "0.0.0.0" ? "Manual" : "Auto",
+                    ["DNS2"] = string.IsNullOrWhiteSpace(dns2) ? "0.0.0.0" : dns2,
+                };
+
+                lock (_engineGate) _pcsx2.ApplyIniBatch("DEV9/Eth", batch);
+                await SendJsonAsync(res, 200, new { ok = true, saved = batch });
+                return;
+            }
+
+            if (path == "/api/online/test-dns" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string host = doc.RootElement.TryGetProperty("host", out var hP) ? (hP.GetString()?.Trim() ?? "") : "";
+                if (string.IsNullOrWhiteSpace(host) || host == "0.0.0.0")
+                {
+                    await SendJsonAsync(res, 200, new { ok = true, reachable = true, pingMs = 0, message = "Modo LAN/Auto ativo (sem DNS externo)." });
+                    return;
+                }
+                try
+                {
+                    using var ping = new System.Net.NetworkInformation.Ping();
+                    var reply = await ping.SendPingAsync(host, 2500);
+                    bool ok = reply.Status == System.Net.NetworkInformation.IPStatus.Success;
+                    await SendJsonAsync(res, 200, new
+                    {
+                        ok = true,
+                        reachable = ok,
+                        pingMs = ok ? (int)reply.RoundtripTime : -1,
+                        message = ok ? $"Servidor {host} online ({reply.RoundtripTime} ms)!" : $"Sem resposta ICMP de {host} ({reply.Status}) — servidor pode bloquear ping, mas DNS ainda funciona."
+                    });
+                }
+                catch (Exception ex)
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, reachable = false, pingMs = -1, message = ex.Message });
+                }
+                return;
+            }
+
             if (path == "/api/netplay/status" && req.HttpMethod == "GET")
             {
                 await SendJsonAsync(res, 200, _netplay.GetStatus());
@@ -444,14 +590,95 @@ public sealed class PCS5Server : IDisposable
             if (path == "/api/netplay/host" && req.HttpMethod == "POST")
             {
                 using var doc = await ReadJsonDocAsync(req);
-                int npPort = doc.RootElement.TryGetProperty("port", out var pP) && pP.ValueKind == JsonValueKind.Number ? pP.GetInt32() : 5255;
-                await SendJsonAsync(res, 200, _netplay.StartHost(npPort));
+                var r = doc.RootElement;
+                int npPort = r.TryGetProperty("port", out var pP) && pP.ValueKind == JsonValueKind.Number ? pP.GetInt32() : 5255;
+                string pin = r.TryGetProperty("pin", out var pinP) ? (pinP.GetString() ?? "") : "";
+                string quality = r.TryGetProperty("quality", out var qP) ? (qP.GetString() ?? "low") : "low";
+                bool streamVideo = r.TryGetProperty("streamVideo", out var svP) && svP.GetBoolean();
+                var cfg = _storage.LoadConfig();
+                string hostName = cfg.Profile?.DisplayName ?? "Host";
+                lock (_engineGate) _pcsx2.SetNetplayPad2Mode(true);
+                await SendJsonAsync(res, 200, _netplay.StartHost(npPort, pin, quality, hostName, streamVideo));
+                return;
+            }
+
+            if (path == "/api/netplay/stream" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                bool enabled = doc.RootElement.TryGetProperty("enabled", out var eP) && eP.GetBoolean();
+                await SendJsonAsync(res, 200, _netplay.SetStreamVideo(enabled));
                 return;
             }
 
             if (path == "/api/netplay/stop" && req.HttpMethod == "POST")
             {
+                lock (_engineGate) _pcsx2.SetNetplayPad2Mode(false);
                 await SendJsonAsync(res, 200, _netplay.StopHost());
+                return;
+            }
+
+            if (path == "/api/netplay/quality" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string quality = doc.RootElement.TryGetProperty("quality", out var qP) ? (qP.GetString() ?? "medium") : "medium";
+                await SendJsonAsync(res, 200, _netplay.SetQuality(quality));
+                return;
+            }
+
+            if (path == "/api/netplay/kick" && req.HttpMethod == "POST")
+            {
+                await SendJsonAsync(res, 200, _netplay.KickPeer());
+                return;
+            }
+
+            if (path == "/api/netplay/chat" && req.HttpMethod == "GET")
+            {
+                int since = int.TryParse(req.QueryString["since"], out int s) ? s : 0;
+                await SendJsonAsync(res, 200, new { ok = true, messages = _netplay.GetChatMessages(since) });
+                return;
+            }
+
+            if (path == "/api/netplay/chat" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string text = doc.RootElement.TryGetProperty("text", out var txP) ? (txP.GetString() ?? "") : "";
+                var cfg = _storage.LoadConfig();
+                string hostName = cfg.Profile?.DisplayName ?? "Host";
+                var msg = _netplay.SendHostChat(text, hostName);
+                await SendJsonAsync(res, 200, new { ok = true, message = msg });
+                return;
+            }
+
+            if (path == "/api/netplay/firewall" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                int npPort = doc.RootElement.TryGetProperty("port", out var pP) && pP.ValueKind == JsonValueKind.Number ? pP.GetInt32() : 5255;
+                npPort = Math.Clamp(npPort, 1024, 65000);
+                try
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo("netsh",
+                        $"advfirewall firewall add rule name=\"PCS5 Netplay Co-op ({npPort})\" dir=in action=allow protocol=TCP localport={npPort}")
+                    {
+                        UseShellExecute = true,
+                        Verb = "runas",
+                        WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                    };
+                    using var p = System.Diagnostics.Process.Start(psi);
+                    if (p != null) await p.WaitForExitAsync();
+                    bool ok = p != null && p.ExitCode == 0;
+                    await SendJsonAsync(res, 200, new
+                    {
+                        ok,
+                        port = npPort,
+                        message = ok
+                            ? $"Porta TCP {npPort} liberada no Firewall do Windows!"
+                            : "Permissão negada ou cancelada pelo usuário."
+                    });
+                }
+                catch (Exception ex)
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, port = npPort, message = ex.Message });
+                }
                 return;
             }
 

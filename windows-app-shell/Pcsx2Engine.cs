@@ -411,9 +411,249 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
         Set("InputSources", "SDLControllerEnhancedMode", "true");
 
         BindDefaultSdlPad(sections, "Pad1", "SDL-0");
-        BindDefaultSdlPad(sections, "Pad2", "SDL-1");
+        if (NetplayPad2KeyboardMode)
+            BindNetplayKeyboardPad2(sections);
+        else
+            BindDefaultSdlPad(sections, "Pad2", "SDL-1");
 
         WriteIni(iniPath, sections);
+    }
+
+    public bool NetplayPad2KeyboardMode { get; private set; }
+    private uint _prevPad2Keys;
+    private readonly object _pad2Lock = new();
+
+    private static readonly (int Bit, int Vk, string KeyName, string PadKey)[] NetplayPad2Map =
+    {
+        (0,  0x4E, "N", "Select"),
+        (1,  0x32, "2", "L3"),
+        (2,  0x34, "4", "R3"),
+        (3,  0x42, "B", "Start"),
+        (4,  0x54, "T", "Up"),
+        (5,  0x48, "H", "Right"),
+        (6,  0x47, "G", "Down"),
+        (7,  0x46, "F", "Left"),
+        (8,  0x31, "1", "L2"),
+        (9,  0x33, "3", "R2"),
+        (10, 0x51, "Q", "L1"),
+        (11, 0x45, "E", "R1"),
+        (12, 0x56, "V", "Triangle"),
+        (13, 0x58, "X", "Circle"),
+        (14, 0x5A, "Z", "Cross"),
+        (15, 0x43, "C", "Square"),
+        // Analog sticks (bits 16..23)
+        (16, 0x49, "I", "LUp"),
+        (17, 0x4B, "K", "LDown"),
+        (18, 0x4A, "J", "LLeft"),
+        (19, 0x4C, "L", "LRight"),
+        (20, 0x35, "5", "RUp"),
+        (21, 0x36, "6", "RDown"),
+        (22, 0x37, "7", "RLeft"),
+        (23, 0x38, "8", "RRight"),
+    };
+
+    private static void BindNetplayKeyboardPad2(Dictionary<string, Dictionary<string, string>> sections)
+    {
+        if (!sections.TryGetValue("Pad2", out var pad))
+        {
+            pad = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            sections["Pad2"] = pad;
+        }
+        pad["Type"] = "DualShock2";
+        foreach (var item in NetplayPad2Map)
+            pad[item.PadKey] = $"Keyboard/{item.KeyName}";
+        pad["Deadzone"] = "0.150000";
+        pad["AxisScale"] = "1.330000";
+    }
+
+    public void SetNetplayPad2Mode(bool enabled)
+    {
+        NetplayPad2KeyboardMode = enabled;
+        if (!enabled) ReleaseAllRemotePad2Keys();
+        try
+        {
+            string iniPath = GetIniPath();
+            var sections = ParseIni(iniPath);
+            if (enabled)
+            {
+                BindNetplayKeyboardPad2(sections);
+            }
+            else
+            {
+                if (sections.TryGetValue("Pad2", out var pad)) pad.Clear();
+                BindDefaultSdlPad(sections, "Pad2", "SDL-1");
+            }
+            WriteIni(iniPath, sections);
+        }
+        catch { }
+    }
+
+    public object GetLocalMultiplayerConfig()
+    {
+        var sections = ParseIni(GetIniPath());
+        string DetectMode(string padSec, string defaultSdl)
+        {
+            if (!sections.TryGetValue(padSec, out var pad)) return defaultSdl;
+            string type = pad.TryGetValue("Type", out var t) ? t : "DualShock2";
+            if (type.Equals("None", StringComparison.OrdinalIgnoreCase)) return "none";
+            string cross = pad.TryGetValue("Cross", out var c) ? c : "";
+            if (cross.StartsWith("Keyboard/", StringComparison.OrdinalIgnoreCase)) return "keyboard";
+            if (cross.StartsWith("SDL-0/", StringComparison.OrdinalIgnoreCase)) return "sdl0";
+            if (cross.StartsWith("SDL-1/", StringComparison.OrdinalIgnoreCase)) return "sdl1";
+            return defaultSdl;
+        }
+        bool mt1 = sections.TryGetValue("Pad", out var pSec) && pSec.TryGetValue("MultitapPort1", out var m1) && m1.Equals("true", StringComparison.OrdinalIgnoreCase);
+        bool mt2 = sections.TryGetValue("Pad", out var pSec2) && pSec2.TryGetValue("MultitapPort2", out var m2) && m2.Equals("true", StringComparison.OrdinalIgnoreCase);
+        return new
+        {
+            ok = true,
+            pad1 = DetectMode("Pad1", "sdl0"),
+            pad2 = DetectMode("Pad2", "sdl1"),
+            multitapPort1 = mt1,
+            multitapPort2 = mt2,
+        };
+    }
+
+    public object ConfigureLocalMultiplayer(string pad1Mode, string pad2Mode, bool multitapPort1, bool multitapPort2)
+    {
+        string iniPath = GetIniPath();
+        var sections = ParseIni(iniPath);
+
+        void ApplyPadMode(string padSec, string mode, string fallbackDev)
+        {
+            if (!sections.TryGetValue(padSec, out var pad))
+            {
+                pad = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                sections[padSec] = pad;
+            }
+            pad.Clear();
+            switch ((mode ?? "").Trim().ToLowerInvariant())
+            {
+                case "none":
+                    pad["Type"] = "None";
+                    break;
+                case "keyboard":
+                    if (padSec == "Pad1")
+                    {
+                        pad["Type"] = "DualShock2";
+                        pad["Up"] = "Keyboard/W"; pad["Down"] = "Keyboard/S"; pad["Left"] = "Keyboard/A"; pad["Right"] = "Keyboard/D";
+                        pad["LUp"] = "Keyboard/W"; pad["LDown"] = "Keyboard/S"; pad["LLeft"] = "Keyboard/A"; pad["LRight"] = "Keyboard/D";
+                        pad["Cross"] = "Keyboard/K"; pad["Circle"] = "Keyboard/L"; pad["Square"] = "Keyboard/J"; pad["Triangle"] = "Keyboard/I";
+                        pad["L1"] = "Keyboard/Q"; pad["R1"] = "Keyboard/E"; pad["L2"] = "Keyboard/1"; pad["R2"] = "Keyboard/3";
+                        pad["Start"] = "Keyboard/Return"; pad["Select"] = "Keyboard/Backspace";
+                        pad["Deadzone"] = "0.150000"; pad["AxisScale"] = "1.330000";
+                    }
+                    else
+                    {
+                        BindNetplayKeyboardPad2(sections);
+                    }
+                    break;
+                case "sdl0":
+                    BindDefaultSdlPad(sections, padSec, "SDL-0");
+                    break;
+                case "sdl1":
+                    BindDefaultSdlPad(sections, padSec, "SDL-1");
+                    break;
+                default:
+                    BindDefaultSdlPad(sections, padSec, fallbackDev);
+                    break;
+            }
+        }
+
+        ApplyPadMode("Pad1", pad1Mode, "SDL-0");
+        ApplyPadMode("Pad2", pad2Mode, "SDL-1");
+
+        if (!sections.TryGetValue("Pad", out var padGlobal))
+        {
+            padGlobal = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            sections["Pad"] = padGlobal;
+        }
+        padGlobal["MultitapPort1"] = multitapPort1 ? "true" : "false";
+        padGlobal["MultitapPort2"] = multitapPort2 ? "true" : "false";
+
+        if (multitapPort1 || multitapPort2)
+        {
+            BindDefaultSdlPad(sections, "Pad3", "SDL-2");
+            BindDefaultSdlPad(sections, "Pad4", "SDL-3");
+        }
+
+        WriteIni(iniPath, sections);
+        return GetLocalMultiplayerConfig();
+    }
+
+    public void ApplyRemotePad2State(ushort mask, byte lx, byte ly, byte rx, byte ry)
+    {
+        if (!IsRunning) return;
+        IntPtr target = ResolveGameInputHwnd();
+        if (target == IntPtr.Zero) return;
+
+        uint next = mask;
+        if (ly < 84) next |= 1u << 16;
+        if (ly > 172) next |= 1u << 17;
+        if (lx < 84) next |= 1u << 18;
+        if (lx > 172) next |= 1u << 19;
+        if (ry < 84) next |= 1u << 20;
+        if (ry > 172) next |= 1u << 21;
+        if (rx < 84) next |= 1u << 22;
+        if (rx > 172) next |= 1u << 23;
+
+        lock (_pad2Lock)
+        {
+            uint diff = next ^ _prevPad2Keys;
+            if (diff == 0) return;
+            for (int i = 0; i < NetplayPad2Map.Length; i++)
+            {
+                uint bit = 1u << NetplayPad2Map[i].Bit;
+                if ((diff & bit) == 0) continue;
+                bool down = (next & bit) != 0;
+                PostKeyTransition(target, NetplayPad2Map[i].Vk, down);
+            }
+            _prevPad2Keys = next;
+        }
+    }
+
+    public void ReleaseAllRemotePad2Keys()
+    {
+        lock (_pad2Lock)
+        {
+            if (_prevPad2Keys == 0) return;
+            IntPtr target = ResolveGameInputHwnd();
+            if (target != IntPtr.Zero)
+            {
+                for (int i = 0; i < NetplayPad2Map.Length; i++)
+                {
+                    uint bit = 1u << NetplayPad2Map[i].Bit;
+                    if ((_prevPad2Keys & bit) != 0)
+                        PostKeyTransition(target, NetplayPad2Map[i].Vk, false);
+                }
+            }
+            _prevPad2Keys = 0;
+        }
+    }
+
+    private IntPtr ResolveGameInputHwnd()
+    {
+        IntPtr target = _embeddedHwnd;
+        if (target == IntPtr.Zero)
+        {
+            lock (_procLock)
+            {
+                if (_proc != null && !_proc.HasExited)
+                {
+                    try { _proc.Refresh(); target = _proc.MainWindowHandle; } catch { }
+                }
+            }
+        }
+        return target;
+    }
+
+    private static void PostKeyTransition(IntPtr target, int vk, bool down)
+    {
+        uint scan = MapVirtualKey((uint)vk, 0 /* MAPVK_VK_TO_VSC */);
+        IntPtr lParam = down
+            ? (IntPtr)((scan << 16) | 1u)
+            : (IntPtr)((scan << 16) | 0xC0000001u);
+        PostMessage(target, down ? WM_KEYDOWN : WM_KEYUP, (IntPtr)vk, lParam);
     }
 
     private static void BindDefaultSdlPad(Dictionary<string, Dictionary<string, string>> sections, string padSec, string dev)

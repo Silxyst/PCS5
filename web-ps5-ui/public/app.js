@@ -4455,21 +4455,127 @@ onEl('store-media-download', 'click', async () => {
 });
 
 // ==========================================================================
-// 11. Netplay Online Co-op Lobby
+// 11. PS2 Online LAN via Radmin VPN (Native DEV9 Ethernet — Zero Lag 60 FPS)
 // ==========================================================================
-async function refreshNetplayStatus() {
+let _radminIpCached = '';
+
+async function loadDev9Settings() {
   try {
-    const st = await api('/api/netplay/status');
-    setElText('np-status-badge', st.hosting ? `Online • ${st.roomCode}` : 'Offline');
-    $('np-start-host')?.classList.toggle('hidden', Boolean(st.hosting));
-    $('np-stop-host')?.classList.toggle('hidden', !st.hosting);
-    $('np-invite-box')?.classList.toggle('hidden', !st.hosting);
-    if (st.hosting) {
-      setElText('np-room-code', `Sala ${st.roomCode}`);
-      setElVal('np-invite-url', st.inviteUrl || '');
-      setElText('np-peer-status', st.peerConnected ? `🎮 Conectado: ${st.peerName}` : 'Aguardando Jogador 2 abrir o link...');
+    const d = await api('/api/online/dev9');
+    if (!d || !d.ok) return;
+    _radminIpCached = d.radminIp || '';
+
+    if ($('dev9-enable')) $('dev9-enable').checked = Boolean(d.ethEnable);
+    if ($('dev9-api')) $('dev9-api').value = d.ethApi || (d.npcapInstalled ? 'PCAP Switched' : 'Sockets');
+
+    const devSel = $('dev9-device');
+    if (devSel) {
+      devSel.innerHTML = '<option value="Auto">Automático</option>';
+      for (const a of (d.adapters || [])) {
+        const opt = document.createElement('option');
+        opt.value = a.description || a.name;
+        opt.textContent = a.isRadmin ? `⭐ ${a.name} (${a.ip})` : `${a.name} (${a.ip})`;
+        devSel.appendChild(opt);
+      }
+      const preferred = (d.ethDevice && d.ethDevice !== 'Auto') ? d.ethDevice : (d.radminDevice || 'Auto');
+      if (Array.from(devSel.options).some(o => o.value === preferred)) {
+        devSel.value = preferred;
+      }
     }
+
+    if (d.radminDetected) {
+      setElText('radmin-status-title', `✅ Radmin VPN Conectado • IP ${d.radminIp}`);
+      setElText('radmin-status-sub', d.npcapInstalled
+        ? 'Npcap instalado • Pronto para LAN com PCAP Switched!'
+        : 'Npcap não detectado — usando Sockets (instale Npcap para melhor descoberta LAN).');
+      $('radmin-copy-ip')?.classList.remove('hidden');
+    } else {
+      setElText('radmin-status-title', '⚠️ Radmin VPN não detectado');
+      setElText('radmin-status-sub', 'Abra o Radmin VPN, entre na rede com seus amigos e clique em Atualizar.');
+      $('radmin-copy-ip')?.classList.add('hidden');
+    }
+
+    setElText('np-status-badge', d.ethEnable ? `LAN Ativa • ${d.ethApi}` : 'LAN Desligada');
+    setElText('dev9-ping-result', d.ethEnable
+      ? `Adaptador PS2 ativo (${d.ethApi}) • Placa: ${devSel?.value || 'Auto'}`
+      : 'Clique em "Ativar & Salvar LAN" para ligar a placa de rede do PS2.');
   } catch {}
+}
+
+async function saveDev9Settings() {
+  const payload = {
+    ethEnable: Boolean($('dev9-enable')?.checked),
+    ethApi: $('dev9-api')?.value || 'Sockets',
+    ethDevice: $('dev9-device')?.value || 'Auto',
+    modeDns1: 'Auto',
+    dns1: '0.0.0.0',
+    dns2: '0.0.0.0',
+    interceptDhcp: false,
+  };
+  const res = await api('/api/online/dev9', { method: 'POST', body: JSON.stringify(payload) }).catch(() => ({ ok: false }));
+  if (res.ok) {
+    setElText('np-status-badge', payload.ethEnable ? `LAN Ativa • ${payload.ethApi}` : 'LAN Desligada');
+    setElText('dev9-ping-result', payload.ethEnable
+      ? `✅ Modo LAN salvo no PCSX2.ini (${payload.ethApi} • ${payload.ethDevice})! Pode abrir o jogo PS2.`
+      : 'Modo LAN desativado.');
+    window.ps5Audio.playConfirm();
+    showToast('🌐 Modo LAN (Radmin VPN) salvo com sucesso!');
+  }
+}
+
+function setMultiplayerTab(tab) {
+  const isLan = tab === 'lan';
+  $('np-pane-lan')?.classList.toggle('hidden', !isLan);
+  $('np-pane-local2p')?.classList.toggle('hidden', isLan);
+  const t1 = $('np-tab-lan');
+  const t2 = $('np-tab-local2p');
+  if (t1) {
+    t1.style.background = isLan ? 'rgba(0,112,209,0.28)' : '';
+    t1.style.borderColor = isLan ? 'rgba(88,196,255,0.55)' : '';
+  }
+  if (t2) {
+    t2.style.background = !isLan ? 'rgba(0,112,209,0.28)' : '';
+    t2.style.borderColor = !isLan ? 'rgba(88,196,255,0.55)' : '';
+  }
+}
+
+function scanConnectedLocalPads() {
+  const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+  if (pads.length === 0) {
+    setElText('l2p-pads-detected', '⚠️ Nenhum controle USB/Bluetooth detectado ainda (aperte um botão no controle)');
+  } else {
+    const names = pads.map((p, i) => `P${i + 1}: ${p.id.slice(0, 26)}`).join(' • ');
+    setElText('l2p-pads-detected', `🎮 ${pads.length} controle(s) pronto(s): ${names}`);
+  }
+}
+
+async function loadLocal2pSettings() {
+  scanConnectedLocalPads();
+  try {
+    const c = await api('/api/online/local-2p');
+    if (!c || !c.ok) return;
+    if ($('l2p-pad1')) $('l2p-pad1').value = c.pad1 || 'sdl0';
+    if ($('l2p-pad2')) $('l2p-pad2').value = c.pad2 || 'sdl1';
+    if ($('l2p-multitap1')) $('l2p-multitap1').checked = Boolean(c.multitapPort1);
+  } catch {}
+}
+
+async function saveLocal2pSettings(overridePayload = null) {
+  const payload = overridePayload || {
+    pad1: $('l2p-pad1')?.value || 'sdl0',
+    pad2: $('l2p-pad2')?.value || 'sdl1',
+    multitapPort1: Boolean($('l2p-multitap1')?.checked),
+    multitapPort2: false,
+  };
+  const res = await api('/api/online/local-2p', { method: 'POST', body: JSON.stringify(payload) }).catch(() => ({ ok: false }));
+  if (res.ok) {
+    if ($('l2p-pad1')) $('l2p-pad1').value = res.pad1 || payload.pad1;
+    if ($('l2p-pad2')) $('l2p-pad2').value = res.pad2 || payload.pad2;
+    if ($('l2p-multitap1')) $('l2p-multitap1').checked = Boolean(res.multitapPort1);
+    setElText('l2p-status-msg', `✅ Controles salvos no PCSX2.ini! (P1: ${payload.pad1.toUpperCase()} • P2: ${payload.pad2.toUpperCase()}${payload.multitapPort1 ? ' • Multitap 4P' : ''})`);
+    window.ps5Audio.playConfirm();
+    showToast('🎮 Modo 2 Jogadores (Tela Dividida) configurado!');
+  }
 }
 
 function openNetplayModal() {
@@ -4477,30 +4583,37 @@ function openNetplayModal() {
   state.netplayOpen = true;
   $('modal-netplay')?.classList.add('open');
   $('overlay-backdrop')?.classList.add('open');
-  refreshNetplayStatus();
+  setMultiplayerTab('lan');
+  loadDev9Settings();
+  loadLocal2pSettings();
   window.ps5Audio.playConfirm();
   setTimeout(() => ensureScopeFocus($('modal-netplay')), 50);
 }
 
 onEl('btn-netplay', 'click', openNetplayModal);
 onEl('close-netplay', 'click', () => closeAllModals());
-onEl('np-start-host', 'click', async () => {
-  await api('/api/netplay/host', { method: 'POST', body: JSON.stringify({ port: 5255 }) });
-  await refreshNetplayStatus();
-  window.ps5Audio.playConfirm();
-  showToast('🌐 Sala Co-op aberta! Copie o link e envie para seu amigo.');
+onEl('np-tab-lan', 'click', () => setMultiplayerTab('lan'));
+onEl('np-tab-local2p', 'click', () => { setMultiplayerTab('local2p'); scanConnectedLocalPads(); });
+onEl('dev9-save-btn', 'click', saveDev9Settings);
+onEl('l2p-scan-pads', 'click', () => { scanConnectedLocalPads(); showToast('🎮 Controles verificados'); });
+onEl('l2p-save-btn', 'click', () => saveLocal2pSettings());
+onEl('l2p-preset-2pads', 'click', () => saveLocal2pSettings({ pad1: 'sdl0', pad2: 'sdl1', multitapPort1: false, multitapPort2: false }));
+onEl('l2p-preset-padkb', 'click', () => saveLocal2pSettings({ pad1: 'sdl0', pad2: 'keyboard', multitapPort1: false, multitapPort2: false }));
+onEl('l2p-preset-4p', 'click', () => saveLocal2pSettings({ pad1: 'sdl0', pad2: 'sdl1', multitapPort1: true, multitapPort2: false }));
+onEl('dev9-refresh-btn', 'click', async () => {
+  await loadDev9Settings();
+  showToast('🔄 Placas de rede atualizadas');
 });
-onEl('np-stop-host', 'click', async () => {
-  await api('/api/netplay/stop', { method: 'POST' });
-  await refreshNetplayStatus();
-  showToast('Sala Co-op encerrada');
-});
-onEl('np-copy-invite', 'click', async () => {
-  const url = $('np-invite-url')?.value || '';
-  if (url && navigator.clipboard) {
-    await navigator.clipboard.writeText(url).catch(() => {});
-    showToast('📋 Link da sala copiado!');
+onEl('radmin-copy-ip', 'click', async () => {
+  if (_radminIpCached && navigator.clipboard) {
+    await navigator.clipboard.writeText(_radminIpCached).catch(() => {});
+    showToast(`📋 IP Radmin (${_radminIpCached}) copiado!`);
   }
+});
+onEl('np-firewall-btn', 'click', async () => {
+  showToast('🛡️ Solicitando permissão do Firewall do Windows...');
+  const res = await api('/api/netplay/firewall', { method: 'POST', body: JSON.stringify({ port: 5255 }) }).catch(() => ({ ok: false }));
+  showToast(res.message || (res.ok ? 'Firewall liberado!' : 'Não foi possível liberar.'));
 });
 
 // ==========================================================================
