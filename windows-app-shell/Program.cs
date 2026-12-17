@@ -39,9 +39,11 @@ internal static class Program
         }
 
         int port = 5252;
+        string? captureShotsDir = null;
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--port" && int.TryParse(args[i + 1], out int p)) port = p;
+            if (args[i] == "--capture-shots") captureShotsDir = args[i + 1];
         }
 
         string? repoRoot = FindRepoRoot();
@@ -97,7 +99,7 @@ internal static class Program
         };
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new PS5ConsoleWindow(repoRoot, port));
+        Application.Run(new PS5ConsoleWindow(repoRoot, port, captureShotsDir));
         return 0;
     }
 
@@ -458,17 +460,26 @@ internal sealed class PS5ConsoleWindow : Form
     private IntPtr _embeddedGameHwnd;
     private bool _showingGameView;
     private bool _isFullscreen = true;
+    private readonly string? _captureShotsDir;
 
-    public PS5ConsoleWindow(string repoRoot, int port)
+    public PS5ConsoleWindow(string repoRoot, int port, string? captureShotsDir = null)
     {
+        _captureShotsDir = captureShotsDir;
         Text = "PCS5 — PlayStation 2 Emulator";
         BackColor = Color.FromArgb(4, 7, 16);
         var initialCfg = new PCS5Storage(repoRoot).LoadConfig();
-        _isFullscreen = initialCfg.Fullscreen;
+        _isFullscreen = string.IsNullOrWhiteSpace(_captureShotsDir) && initialCfg.Fullscreen;
         if (_isFullscreen)
         {
             FormBorderStyle = FormBorderStyle.None;
             WindowState = FormWindowState.Maximized;
+        }
+        else if (!string.IsNullOrWhiteSpace(_captureShotsDir))
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Normal;
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1600, 900);
         }
         else
         {
@@ -656,6 +667,65 @@ internal sealed class PS5ConsoleWindow : Form
 
         _webView.CoreWebView2.Navigate(_server.BaseUrl);
         _webView.Focus();
+
+        if (!string.IsNullOrWhiteSpace(_captureShotsDir))
+        {
+            _webView.CoreWebView2.NavigationCompleted += async (_, _) =>
+            {
+                await RunShowcaseCaptureAsync(_captureShotsDir);
+            };
+        }
+    }
+
+    private bool _captureRan;
+    private async Task RunShowcaseCaptureAsync(string outDir)
+    {
+        if (_captureRan) return;
+        _captureRan = true;
+        try
+        {
+            Directory.CreateDirectory(outDir);
+            async Task Snap(string name)
+            {
+                string path = Path.Combine(outDir, name);
+                using var fs = File.Create(path);
+                await _webView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, fs);
+            }
+
+            await Task.Delay(2200);
+            // 1. Dismiss boot & select first real PS2 game tile on Home
+            await _webView.CoreWebView2.ExecuteScriptAsync("if (typeof dismissBoot === 'function') dismissBoot();");
+            await Task.Delay(1100);
+            await _webView.CoreWebView2.ExecuteScriptAsync("const t = document.querySelectorAll('.game-tile'); if (t.length > 2) t[2].click(); else if (t.length > 1) t[1].click();");
+            await Task.Delay(900);
+            await Snap("pcs5-home.png");
+
+            // 2. Open 3-column Discord x PS5 Profile Studio
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.getElementById('avatar-btn')?.click();");
+            await Task.Delay(900);
+            await Snap("pcs5-profile.png");
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.getElementById('close-profile')?.click();");
+            await Task.Delay(400);
+
+            // 3. Open Settings -> Gráficos
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.getElementById('btn-settings')?.click();");
+            await Task.Delay(500);
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.querySelector('#settings-nav button[data-sec=\"graphics\"]')?.click();");
+            await Task.Delay(700);
+            await Snap("pcs5-settings.png");
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.getElementById('close-settings')?.click();");
+            await Task.Delay(400);
+
+            // 4. Open Catálogo & Loja PS5
+            await _webView.CoreWebView2.ExecuteScriptAsync("document.getElementById('btn-store')?.click();");
+            await Task.Delay(1500);
+            await Snap("pcs5-store.png");
+        }
+        catch { }
+        finally
+        {
+            BeginInvoke(Close);
+        }
     }
 
     private void OnExternalGameStarted(System.Diagnostics.Process proc)

@@ -57,19 +57,19 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-home.jpg" alt="Tela Inicial PS5 & Pop-up de Troféus" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-home.png" alt="Tela Inicial PS5 & Cartões de Atividade" width="100%" />
       <br />
       <sub><b>Tela Inicial PS5 & Game Hub</b> — Carrossel de jogos PS2, progresso de troféus, pop-up dourado ao vivo e navegação 100% pelo controle.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-profile.jpg" alt="Perfil Personalizável Discord x PS5" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-profile.png" alt="Perfil Personalizável Discord x PS5" width="100%" />
       <br />
       <sub><b>Perfil Personalizável (Discord × PS5)</b> — Estúdio em 3 colunas com molduras de avatar, estilos de nome, paleta de cores, jogo favorito e atividade recente.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/screenshots/pcs5-settings.jpg" alt="Central de Configurações Nativas PS5" width="100%" />
+      <img src="docs/assets/screenshots/pcs5-settings.png" alt="Central de Configurações Nativas PS5" width="100%" />
       <br />
       <sub><b>Central de Configurações Completa</b> — Gráficos Vulkan até 8x (5K), OSD, BIOS com bandeiras de região, Memory Cards e controles.</sub>
     </td>
