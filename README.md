@@ -24,6 +24,9 @@
 </p>
 
 <p>
+  <a href="https://silxyst.github.io/PCS5/">
+    <img src="https://img.shields.io/badge/%F0%9F%8C%90%20SITE%20OFICIAL%20PCS5-0070D1?style=for-the-badge" alt="Site Oficial PCS5" />
+  </a>
   <a href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe">
     <img src="https://img.shields.io/badge/%E2%AC%87%20BAIXAR%20PCS5--SETUP.EXE%20(WINDOWS)-00A8E8?style=for-the-badge" alt="Baixar PCS5-Setup.exe" />
   </a>
@@ -242,7 +245,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 - [x] Gravação de Clipes 30s (`.mp4`), Cartões de Atividade, Conversor `.ISO → .CHD` e Navegador de Memory Cards `.ps2`
 - [x] Biblioteca de Cheats ON/OFF, Perfis Individuais por Jogo, Netplay Co-op, Cloud Sync e Discord RPC
 - [x] Instalador Moderno próprio estilo PS5 (`PCS5-Setup.exe`) + Auto-Updater + Site Oficial (`docs/`)
-- [ ] Publicação oficial no GitHub Pages (`silxyst.github.io/PCS5`)
+- [x] Publicação oficial no GitHub Pages ([silxyst.github.io/PCS5](https://silxyst.github.io/PCS5/))
 - [ ] Gatilhos adaptativos (Adaptive Triggers) por perfil no DualSense
 - [ ] Exportação/importação individual de saves `.psu` dentro do Navegador de Memory Cards
 
