@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace PCS5.Core.Libretro;
 
@@ -24,6 +25,48 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     private int _upscale = 1;
     private bool _frameLimiter = true;
     private double _speedMultiplier = 1.0;
+    private string _renderer = "Software";
+    private bool _widescreen = true;
+    private bool _noInterlacing;
+    private bool _fastBoot = true;
+    private bool _cheatsEnabled;
+    private bool _sharedMemoryCards = true;
+    private int _anisotropy = 16;
+    private float _audioVolume = 1.0f;
+    private volatile bool _turbo;
+
+    public bool IsTurbo => _turbo;
+    public void SetTurbo(bool enabled)
+    {
+        _turbo = enabled;
+        _audio.TurboMode = enabled;
+    }
+
+    // Audio & GPU HW render helpers (created/used on emu thread).
+    private readonly WaveOutAudioPlayer _audio = new();
+    private OpenGlHwContext? _hwGl;
+    private bool _hwRenderActive;
+    private bool _hwBottomLeftOrigin = true;
+    private IntPtr _hwContextResetPtr;
+    private IntPtr _hwContextDestroyPtr;
+    private retro_hw_get_current_framebuffer_t? _hwGetFboCb;
+    private retro_hw_get_proc_address_t? _hwGetProcCb;
+    private retro_set_rumble_state_t? _rumbleCb;
+    private string _activeRendererLabel = "Software (SW)";
+
+    // Dual-player input state (ports 0 and 1).
+    private readonly int[] _padMasks = new int[2];
+    private readonly int[] _padLxs = [128, 128];
+    private readonly int[] _padLys = [128, 128];
+    private readonly int[] _padRxs = [128, 128];
+    private readonly int[] _padRys = [128, 128];
+
+    // Rumble feedback from core (Port 0 strong/weak 0..65535).
+    private volatile int _rumbleStrong;
+    private volatile int _rumbleWeak;
+
+    // Pinned core option values for RETRO_ENVIRONMENT_GET_VARIABLE.
+    private readonly Dictionary<string, (GCHandle Handle, IntPtr Ptr)> _pinnedVars = new(StringComparer.Ordinal);
 
     // BIOS source: real BIOS files are copied from here into systemDir/pcsx2/bios before load.
     public string? BiosSourceDirectory { get; set; }
@@ -38,8 +81,11 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     private readonly object _frameLock = new();
     private byte[] _frameRgba = Array.Empty<byte>();
+    private byte[] _backFrameRgba = Array.Empty<byte>();
+    private long _frameSeq;
     private int _width = 640;
     private int _height = 480;
+    public long FrameSequence => Interlocked.Read(ref _frameSeq);
     private double _fps;
     private double _targetFps = 60.0;
     private long _frameCount;
@@ -50,12 +96,15 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     private string _path = "";
     private string _mode = "lrps2";
 
-    // Input state (written by server thread, read by emu thread via callback).
-    private volatile int _padMask;
-    private volatile int _padLx = 128;
-    private volatile int _padLy = 128;
-    private volatile int _padRx = 128;
-    private volatile int _padRy = 128;
+    // Debug counters (input pipeline diagnostics): server POSTs vs core callback reads.
+    // Static so the debug endpoint can read them without an instance reference.
+    public static long DebugSetPadCalls;
+    public static long DebugInputStateCalls;
+    public static long DebugInputStateNonZero;
+    public static long DebugInputStateJoypadCalls;
+    public static string DebugLastInputInfo = "";
+    // Rolling sample of distinct (port,device,index,id) tuples the core asks about.
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> DebugInputTuples = new();
 
     // Keep delegates alive (GC must not collect them while native core holds pointers).
     private retro_environment_t? _envCb;
@@ -76,6 +125,14 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     private GCHandle _saveDirHandle;
     private IntPtr _systemDirPtr;
     private IntPtr _saveDirPtr;
+
+    // BIOS filename returned to the core via RETRO_ENVIRONMENT_GET_VARIABLE ("pcsx2_bios").
+    // LRPS2's retro_load_game rejects boot when this variable is unset, even though
+    // retro_init discovers the BIOS by content scan. Set from EnsureBiosPresent() before
+    // the emu thread starts, then pinned as ANSI for the environment callback.
+    private string _biosFileName = "";
+    private GCHandle _biosNameHandle;
+    private IntPtr _biosNamePtr;
 
     // Boot result handoff (per-boot attempt; do not reuse across boots).
 
@@ -106,7 +163,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
     public string ActiveSerial => _serial;
     public string ActivePath => _path;
 
-    public void Configure(string saveStatesDir, int upscale, bool frameLimiter, double speedMultiplier = 1.0)
+    public void Configure(string saveStatesDir, int upscale, bool frameLimiter, double speedMultiplier = 1.0, string? renderer = "Software")
     {
         if (!string.IsNullOrWhiteSpace(saveStatesDir))
         {
@@ -116,6 +173,20 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         _upscale = Math.Clamp(upscale, 1, 4);
         _frameLimiter = frameLimiter;
         _speedMultiplier = Math.Clamp(speedMultiplier, 0.1, 10.0);
+        if (!string.IsNullOrWhiteSpace(renderer))
+            _renderer = renderer.Trim();
+    }
+
+    public void ConfigureAdvanced(bool widescreen, bool noInterlacing, bool fastBoot, int anisotropy, int emuVolume, bool cheats = false, bool sharedMemoryCards = true)
+    {
+        _widescreen = widescreen;
+        _noInterlacing = noInterlacing;
+        _fastBoot = fastBoot;
+        _anisotropy = anisotropy;
+        _cheatsEnabled = cheats;
+        _sharedMemoryCards = sharedMemoryCards;
+        _audioVolume = Math.Clamp(emuVolume / 100f, 0f, 1f);
+        _audio.Volume = _audioVolume;
     }
 
     public (bool ok, string error) BootBuiltinDemo()
@@ -299,6 +370,15 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             _gameLoaded = true;
             _core.retro_get_system_av_info(out var av);
             ApplyAvInfo(av);
+
+            // If the core negotiated an OpenGL HW render context, notify it now that GL context is current.
+            if (_hwRenderActive && _hwGl != null && _hwContextResetPtr != IntPtr.Zero)
+            {
+                _hwGl.MakeCurrent();
+                _hwGl.EnsureFbo(_width, _height);
+                var resetCb = Marshal.GetDelegateForFunctionPointer<retro_hw_context_reset_t>(_hwContextResetPtr);
+                resetCb();
+            }
         }
         finally
         {
@@ -320,66 +400,105 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 _frameRgba = new byte[w * h * 4];
         }
         _targetFps = av.timing.fps > 1 ? av.timing.fps : 60.0;
+        int sr = av.timing.sample_rate > 8000 ? (int)Math.Round(av.timing.sample_rate) : 48000;
+        _audio.Volume = _audioVolume;
+        _audio.Muted = _paused;
+        _audio.Open(sr);
+        if (_hwRenderActive && _hwGl != null)
+        {
+            _hwGl.MaxReadbackWidth = _upscale >= 3 ? 1600 : 1280;
+            int fboW = Math.Clamp(Math.Max(w, (int)av.geometry.max_width), 640, 2560);
+            int fboH = Math.Clamp(Math.Max(h, (int)av.geometry.max_height), 448, 1920);
+            _hwGl.EnsureFbo(fboW, fboH);
+        }
     }
+
+    [DllImport("winmm.dll")]
+    private static extern uint timeBeginPeriod(uint uPeriod);
+
+    [DllImport("winmm.dll")]
+    private static extern uint timeEndPeriod(uint uPeriod);
 
     private void RunLoop()
     {
         _startedAt = DateTimeOffset.UtcNow;
         var fpsTimer = Stopwatch.StartNew();
         long fpsFrames = 0;
-        var frameTimer = Stopwatch.StartNew();
-        double frameBudgetMs = 1000.0 / Math.Max(1.0, _targetFps);
 
-        while (_running && !_stopRequested)
+        // Request 1 ms Windows timer resolution so Thread.Sleep(1) is accurate instead of 15.6 ms.
+        bool timerBoosted = timeBeginPeriod(1) == 0;
+        try
         {
-            DrainActionsOnEmuThread();
+            double ticksPerSec = Stopwatch.Frequency;
+            long frameTicks = (long)Math.Round(ticksPerSec / Math.Max(1.0, _targetFps * _speedMultiplier));
+            long nextFrameTicks = Stopwatch.GetTimestamp() + frameTicks;
 
-            if (_paused)
+            while (_running && !_stopRequested)
             {
-                Thread.Sleep(16);
-                continue;
-            }
+                DrainActionsOnEmuThread();
 
-            if (_resetRequested)
-            {
-                _resetRequested = false;
-                try { _core?.retro_reset(); }
-                catch { /* keep running; reset failure is non-fatal */ }
-            }
+                if (_paused)
+                {
+                    Thread.Sleep(16);
+                    nextFrameTicks = Stopwatch.GetTimestamp() + frameTicks;
+                    continue;
+                }
 
-            frameTimer.Restart();
-            try
-            {
-                _core?.retro_run();
-            }
-            catch
-            {
-                // A core fault should stop the session cleanly rather than killing the process.
-                _running = false;
-                break;
-            }
+                if (_resetRequested)
+                {
+                    _resetRequested = false;
+                    try { _core?.retro_reset(); }
+                    catch { /* keep running; reset failure is non-fatal */ }
+                    nextFrameTicks = Stopwatch.GetTimestamp() + frameTicks;
+                }
 
-            _frameCount++;
-            fpsFrames++;
+                try
+                {
+                    _core?.retro_run();
+                }
+                catch
+                {
+                    _running = false;
+                    break;
+                }
 
-            if (fpsTimer.ElapsedMilliseconds >= 1000)
-            {
-                _fps = fpsFrames * 1000.0 / fpsTimer.ElapsedMilliseconds;
-                fpsFrames = 0;
-                fpsTimer.Restart();
-                frameBudgetMs = 1000.0 / Math.Max(1.0, _targetFps * _speedMultiplier);
-            }
+                _frameCount++;
+                fpsFrames++;
 
-            if (_frameLimiter)
-            {
-                double elapsed = frameTimer.Elapsed.TotalMilliseconds;
-                int sleepMs = (int)(frameBudgetMs - elapsed);
-                if (sleepMs > 0)
-                    Thread.Sleep(sleepMs);
+                if (fpsTimer.ElapsedMilliseconds >= 1000)
+                {
+                    _fps = fpsFrames * 1000.0 / fpsTimer.ElapsedMilliseconds;
+                    fpsFrames = 0;
+                    fpsTimer.Restart();
+                    frameTicks = (long)Math.Round(ticksPerSec / Math.Max(1.0, _targetFps * _speedMultiplier));
+                }
+
+                if (_frameLimiter && !_turbo)
+                {
+                    long now = Stopwatch.GetTimestamp();
+                    long remainingTicks = nextFrameTicks - now;
+                    if (remainingTicks > 0)
+                    {
+                        double remainingMs = remainingTicks * 1000.0 / ticksPerSec;
+                        if (remainingMs > 2.5)
+                            Thread.Sleep((int)(remainingMs - 2.0));
+                        while (Stopwatch.GetTimestamp() < nextFrameTicks)
+                            Thread.SpinWait(64);
+                    }
+                    else if (remainingTicks < -frameTicks * 4)
+                    {
+                        // Resync deadline after long stall (e.g. shader compilation / loading).
+                        nextFrameTicks = now;
+                    }
+                    nextFrameTicks += frameTicks;
+                }
             }
         }
-
-        _running = false;
+        finally
+        {
+            if (timerBoosted) timeEndPeriod(1);
+            _running = false;
+        }
     }
     public string CoreLogFilePath => _coreLogFilePath;
     public IReadOnlyList<string> CoreLogLines { get { lock (_logLock) return _coreLogLines.ToArray(); } }
@@ -497,14 +616,18 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                     _coreLogLines.RemoveRange(0, _coreLogLines.Count - 2000);
             }
 
-            try
+            // Keep in-memory ring only on emu thread; avoid synchronous disk I/O per log line during gameplay.
+            if (level >= LibretroNative.RETRO_LOG_WARN)
             {
-                if (!string.IsNullOrEmpty(_coreLogFilePath))
-                    File.AppendAllText(_coreLogFilePath, line + Environment.NewLine);
+                string logPath = _coreLogFilePath;
+                if (!string.IsNullOrEmpty(logPath))
+                {
+                    _ = Task.Run(() =>
+                    {
+                        try { File.AppendAllText(logPath, line + Environment.NewLine); } catch { }
+                    });
+                }
             }
-            catch { /* log capture must never break emulation */ }
-
-            Console.Error.WriteLine($"[LRPS2-CORE] {line}");
         }
         catch
         {
@@ -578,6 +701,89 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 Marshal.WriteIntPtr(data, _saveDirPtr);
                 return true;
 
+            case LibretroNative.RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+            {
+                if (data == IntPtr.Zero) return false;
+                bool wantHw = !string.Equals(_renderer, "Software", StringComparison.OrdinalIgnoreCase);
+                uint preferred = wantHw ? LibretroNative.RETRO_HW_CONTEXT_OPENGL_CORE : LibretroNative.RETRO_HW_CONTEXT_NONE;
+                Marshal.WriteInt32(data, (int)preferred);
+                return wantHw;
+            }
+
+            case LibretroNative.RETRO_ENVIRONMENT_SET_HW_RENDER:
+            {
+                if (data == IntPtr.Zero) return false;
+                if (string.Equals(_renderer, "Software", StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                var cb = Marshal.PtrToStructure<retro_hw_render_callback>(data);
+                bool isGl = cb.context_type == LibretroNative.RETRO_HW_CONTEXT_OPENGL_CORE ||
+                            cb.context_type == LibretroNative.RETRO_HW_CONTEXT_OPENGL;
+                if (!isGl) return false;
+
+                int major = cb.version_major >= 3 ? (int)cb.version_major : 4;
+                int minor = cb.version_major >= 3 ? (int)cb.version_minor : 3;
+                bool coreProfile = cb.context_type == LibretroNative.RETRO_HW_CONTEXT_OPENGL_CORE;
+
+                _hwGl?.Dispose();
+                _hwGl = new OpenGlHwContext();
+                if (!_hwGl.Initialize(major, minor, coreProfile))
+                {
+                    _hwGl = null;
+                    _hwRenderActive = false;
+                    return false;
+                }
+
+                _hwRenderActive = true;
+                _hwBottomLeftOrigin = cb.bottom_left_origin;
+                _hwContextResetPtr = cb.context_reset;
+                _hwContextDestroyPtr = cb.context_destroy;
+                _hwGetFboCb = () => (nuint)(_hwGl?.FboId ?? 0);
+                _hwGetProcCb = sym => _hwGl?.GetProcAddress(sym) ?? IntPtr.Zero;
+
+                cb.get_current_framebuffer = Marshal.GetFunctionPointerForDelegate(_hwGetFboCb);
+                cb.get_proc_address = Marshal.GetFunctionPointerForDelegate(_hwGetProcCb);
+                Marshal.StructureToPtr(cb, data, false);
+
+                _activeRendererLabel = $"OpenGL HW ({_hwGl.GlRenderer})";
+                return true;
+            }
+
+            case LibretroNative.RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
+            {
+                if (data == IntPtr.Zero) return false;
+                _rumbleCb ??= SetRumbleStateCallback;
+                var ri = new retro_rumble_interface
+                {
+                    set_rumble_state = Marshal.GetFunctionPointerForDelegate(_rumbleCb)
+                };
+                Marshal.StructureToPtr(ri, data, false);
+                return true;
+            }
+
+            case LibretroNative.RETRO_ENVIRONMENT_GET_VARIABLE:
+            {
+                if (data == IntPtr.Zero) return false;
+                var variable = Marshal.PtrToStructure<retro_variable>(data);
+                string? key = Marshal.PtrToStringAnsi(variable.key);
+                if (key == null) return false;
+
+                if (key == "pcsx2_bios" && _biosNamePtr != IntPtr.Zero)
+                {
+                    variable.value = _biosNamePtr;
+                    Marshal.StructureToPtr(variable, data, false);
+                    return true;
+                }
+
+                if (_pinnedVars.TryGetValue(key, out var entry) && entry.Ptr != IntPtr.Zero)
+                {
+                    variable.value = entry.Ptr;
+                    Marshal.StructureToPtr(variable, data, false);
+                    return true;
+                }
+                return false;
+            }
+
             case LibretroNative.RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
             {
                 if (data == IntPtr.Zero) return false;
@@ -598,6 +804,24 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
         int w = (int)width;
         int h = (int)height;
+
+        // Hardware-rendered frame in OpenGL FBO (RETRO_HW_FRAME_BUFFER_VALID == (IntPtr)(-1)).
+        if (data == LibretroNative.RETRO_HW_FRAME_BUFFER_VALID)
+        {
+            if (!_hwRenderActive || _hwGl == null) return;
+            var (outW, outH, hasFrame) = _hwGl.ReadFramebufferAsync(w, h, ref _backFrameRgba, _hwBottomLeftOrigin);
+            if (!hasFrame || outW <= 0 || outH <= 0) return;
+
+            lock (_frameLock)
+            {
+                (_frameRgba, _backFrameRgba) = (_backFrameRgba, _frameRgba);
+                _width = outW;
+                _height = outH;
+            }
+            Interlocked.Increment(ref _frameSeq);
+            return;
+        }
+
         int pitchBytes = (int)pitch;
         int minPitch = w * 4;
         if (pitchBytes < minPitch)
@@ -605,46 +829,67 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         int rowPixels = w;
         int needed = w * h * 4;
 
-        lock (_frameLock)
-        {
-            if (_frameRgba.Length != needed)
-                _frameRgba = new byte[needed];
+        if (_backFrameRgba.Length != needed)
+            _backFrameRgba = new byte[needed];
 
-            // XRGB8888 in little-endian memory is bytes [B, G, R, X].
-            // Convert to RGBA [R, G, B, 255].
-            for (int y = 0; y < h; y++)
+        // XRGB8888 in little-endian memory is bytes [B, G, R, X].
+        // Convert into back buffer outside _frameLock so HTTP polling never blocks the emu thread.
+        unsafe
+        {
+            byte* srcBase = (byte*)data;
+            fixed (byte* dstBase = _backFrameRgba)
             {
-                IntPtr row = data + (y * pitchBytes);
-                int dstRow = y * w * 4;
-                for (int x = 0; x < rowPixels; x++)
+                for (int y = 0; y < h; y++)
                 {
-                    int src = x * 4;
-                    byte b = Marshal.ReadByte(row, src + 0);
-                    byte g = Marshal.ReadByte(row, src + 1);
-                    byte r = Marshal.ReadByte(row, src + 2);
-                    // src+3 is X (unused)
-                    int dst = dstRow + x * 4;
-                    _frameRgba[dst + 0] = r;
-                    _frameRgba[dst + 1] = g;
-                    _frameRgba[dst + 2] = b;
-                    _frameRgba[dst + 3] = 255;
+                    uint* srcRow = (uint*)(srcBase + y * pitchBytes);
+                    uint* dstRow = (uint*)(dstBase + y * w * 4);
+                    for (int x = 0; x < rowPixels; x++)
+                    {
+                        uint xrgb = srcRow[x];
+                        uint b = xrgb & 0xFFu;
+                        uint g = (xrgb >> 8) & 0xFFu;
+                        uint r = (xrgb >> 16) & 0xFFu;
+                        dstRow[x] = r | (g << 8) | (b << 16) | 0xFF000000u;
+                    }
                 }
             }
+        }
 
+        lock (_frameLock)
+        {
+            (_frameRgba, _backFrameRgba) = (_backFrameRgba, _frameRgba);
             _width = w;
             _height = h;
         }
+        Interlocked.Increment(ref _frameSeq);
     }
 
-    private static void AudioSampleCallback(short left, short right)
+    private unsafe void AudioSampleCallback(short left, short right)
     {
-        // Audio not wired in this task; no-op keeps core running.
+        if (!_audio.IsOpened || _paused) return;
+        short* pair = stackalloc short[2];
+        pair[0] = left;
+        pair[1] = right;
+        _audio.WriteFrames((IntPtr)pair, 1);
     }
 
-    private static nuint AudioSampleBatchCallback(IntPtr data, nuint frames)
+    private nuint AudioSampleBatchCallback(IntPtr data, nuint frames)
     {
-        // Return frames to indicate they were consumed.
+        if (_audio.IsOpened && !_paused && data != IntPtr.Zero && frames > 0)
+        {
+            _audio.WriteFrames(data, (int)frames);
+        }
         return frames;
+    }
+
+    private bool SetRumbleStateCallback(uint port, int effect, ushort strength)
+    {
+        if (port == 0)
+        {
+            if (effect == LibretroNative.RETRO_RUMBLE_STRONG) _rumbleStrong = strength;
+            else if (effect == LibretroNative.RETRO_RUMBLE_WEAK) _rumbleWeak = strength;
+        }
+        return true;
     }
 
     private static void InputPollCallback()
@@ -654,36 +899,125 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     private short InputStateCallback(uint port, uint device, uint index, uint id)
     {
-        if (port != 0 || device != LibretroNative.RETRO_DEVICE_JOYPAD)
+        long calls = Interlocked.Increment(ref DebugInputStateCalls);
+        if (calls <= 200 || (calls & 0x3FF) == 0)
+        {
+            string tuple = $"p{port}/d{device}/i{index}/id{id}";
+            DebugInputTuples.AddOrUpdate(tuple, 1, (_, v) => v + 1);
+        }
+
+        if (port > 1)
             return 0;
 
-        int mask = _padMask;
-        return id switch
+        int p = (int)port;
+        int mask = Volatile.Read(ref _padMasks[p]);
+
+        if (device == LibretroNative.RETRO_DEVICE_ANALOG)
         {
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_B      => IsPressed(mask, 14) ? (short)1 : (short)0, // Cross
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_Y      => IsPressed(mask, 15) ? (short)1 : (short)0, // Square
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_SELECT => IsPressed(mask, 0)  ? (short)1 : (short)0, // Select
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_START  => IsPressed(mask, 3)  ? (short)1 : (short)0, // Start
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_UP     => IsPressed(mask, 4)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_DOWN   => IsPressed(mask, 6)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_LEFT   => IsPressed(mask, 7)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_RIGHT  => IsPressed(mask, 5)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_A      => IsPressed(mask, 13) ? (short)1 : (short)0, // Circle
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_X      => IsPressed(mask, 12) ? (short)1 : (short)0, // Triangle
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_L      => IsPressed(mask, 10) ? (short)1 : (short)0, // L1
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_R      => IsPressed(mask, 11) ? (short)1 : (short)0, // R1
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_L2     => IsPressed(mask, 8)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_R2     => IsPressed(mask, 9)  ? (short)1 : (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_L3     => (short)0,
-            LibretroNative.RETRO_DEVICE_ID_JOYPAD_R3     => (short)0,
-            _ => 0,
-        };
+            if (index == LibretroNative.RETRO_DEVICE_INDEX_ANALOG_LEFT)
+            {
+                int raw = id switch
+                {
+                    LibretroNative.RETRO_DEVICE_ID_ANALOG_X => Volatile.Read(ref _padLxs[p]),
+                    LibretroNative.RETRO_DEVICE_ID_ANALOG_Y => Volatile.Read(ref _padLys[p]),
+                    _ => 128
+                };
+                short axis = ScaleStickAxis(raw);
+                if (axis != 0)
+                {
+                    Interlocked.Increment(ref DebugInputStateNonZero);
+                    DebugLastInputInfo = $"port={port} device=ANALOG idx=LEFT id={id} val={axis} mask={mask}";
+                }
+                return axis;
+            }
+
+            if (index == LibretroNative.RETRO_DEVICE_INDEX_ANALOG_RIGHT)
+            {
+                int raw = id switch
+                {
+                    LibretroNative.RETRO_DEVICE_ID_ANALOG_X => Volatile.Read(ref _padRxs[p]),
+                    LibretroNative.RETRO_DEVICE_ID_ANALOG_Y => Volatile.Read(ref _padRys[p]),
+                    _ => 128
+                };
+                short axis = ScaleStickAxis(raw);
+                if (axis != 0)
+                {
+                    Interlocked.Increment(ref DebugInputStateNonZero);
+                    DebugLastInputInfo = $"port={port} device=ANALOG idx=RIGHT id={id} val={axis} mask={mask}";
+                }
+                return axis;
+            }
+
+            if (index == LibretroNative.RETRO_DEVICE_INDEX_ANALOG_BUTTON)
+            {
+                // Libretro analog button pressure range is 0..32767 (0x7FFF = fully pressed).
+                short pressure = IsJoypadIdPressed(mask, id) ? short.MaxValue : (short)0;
+                if (pressure != 0)
+                {
+                    Interlocked.Increment(ref DebugInputStateNonZero);
+                    DebugLastInputInfo = $"port={port} device=ANALOG idx=BTN id={id} val={pressure} mask={mask}";
+                }
+                return pressure;
+            }
+
+            return 0;
+        }
+
+        if (device != LibretroNative.RETRO_DEVICE_JOYPAD)
+            return 0;
+
+        Interlocked.Increment(ref DebugInputStateJoypadCalls);
+        short result = IsJoypadIdPressed(mask, id) ? (short)1 : (short)0;
+        if (result != 0)
+        {
+            Interlocked.Increment(ref DebugInputStateNonZero);
+            DebugLastInputInfo = $"port={port} device=JOYPAD id={id} val={result} mask={mask}";
+        }
+        return result;
     }
+
+    private static short ScaleStickAxis(int raw)
+    {
+        if (raw == 128) return 0;
+        if (raw >= 255) return short.MaxValue;
+        if (raw <= 0) return short.MinValue;
+        return (short)Math.Clamp((raw - 128) * 256, short.MinValue, short.MaxValue);
+    }
+
+    private static bool IsJoypadIdPressed(int mask, uint id) => id switch
+    {
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_B      => IsPressed(mask, 14), // Cross
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_Y      => IsPressed(mask, 15), // Square
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_SELECT => IsPressed(mask, 0),  // Select
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_START  => IsPressed(mask, 3),  // Start
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_UP     => IsPressed(mask, 4),  // D-Pad Up
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_DOWN   => IsPressed(mask, 6),  // D-Pad Down
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_LEFT   => IsPressed(mask, 7),  // D-Pad Left
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_RIGHT  => IsPressed(mask, 5),  // D-Pad Right
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_A      => IsPressed(mask, 13), // Circle
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_X      => IsPressed(mask, 12), // Triangle
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_L      => IsPressed(mask, 10), // L1
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_R      => IsPressed(mask, 11), // R1
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_L2     => IsPressed(mask, 8),  // L2
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_R2     => IsPressed(mask, 9),  // R2
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_L3     => IsPressed(mask, 1),  // L3
+        LibretroNative.RETRO_DEVICE_ID_JOYPAD_R3     => IsPressed(mask, 2),  // R3
+        _ => false,
+    };
 
     private static bool IsPressed(int mask, int bit) => (mask & (1 << bit)) != 0;
 
-    public void Pause() => _paused = true;
-    public void Resume() => _paused = false;
+    public void Pause()
+    {
+        _paused = true;
+        _audio.Muted = true;
+    }
+
+    public void Resume()
+    {
+        _paused = false;
+        _audio.Muted = false;
+    }
 
     public void Reset()
     {
@@ -730,6 +1064,9 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     public TelemetrySnapshot GetTelemetrySnapshot()
     {
+        string[] logTail;
+        lock (_logLock) { logTail = _coreLogLines.TakeLast(30).ToArray(); }
+
         lock (_frameLock)
         {
             return new TelemetrySnapshot
@@ -755,7 +1092,12 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 Upscale = _upscale,
                 ElapsedSeconds = _running ? (int)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds : 0,
                 GprPreview = Array.Empty<uint>(),
-                KernelLog = Array.Empty<string>(),
+                KernelLog = logTail,
+                ActiveRenderer = _activeRendererLabel,
+                RumbleStrong = (ushort)_rumbleStrong,
+                RumbleWeak = (ushort)_rumbleWeak,
+                AudioFramesPlayed = _audio.FramesPlayed,
+                Turbo = _turbo,
             };
         }
     }
@@ -805,13 +1147,20 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         return ms.ToArray();
     }
 
+    public int GetPadMaskForDebug() => Volatile.Read(ref _padMasks[0]);
+
     public void SetPadState(ushort mask, byte lx, byte ly, byte rx, byte ry)
+        => SetPadStateForPort(0, mask, lx, ly, rx, ry);
+
+    public void SetPadStateForPort(int port, ushort mask, byte lx, byte ly, byte rx, byte ry)
     {
-        _padMask = mask;
-        _padLx = lx;
-        _padLy = ly;
-        _padRx = rx;
-        _padRy = ry;
+        if (port < 0 || port > 1) return;
+        Interlocked.Increment(ref DebugSetPadCalls);
+        Volatile.Write(ref _padMasks[port], mask);
+        Volatile.Write(ref _padLxs[port], lx);
+        Volatile.Write(ref _padLys[port], ly);
+        Volatile.Write(ref _padRxs[port], rx);
+        Volatile.Write(ref _padRys[port], ry);
     }
 
     public string GetSaveStatePath(int slot, string? serialOverride = null)
@@ -968,14 +1317,83 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         byte[] saveBytes = System.Text.Encoding.UTF8.GetBytes(_saveDir + "\0");
         _saveDirHandle = GCHandle.Alloc(saveBytes, GCHandleType.Pinned);
         _saveDirPtr = _saveDirHandle.AddrOfPinnedObject();
+
+        // Pin the BIOS filename as a null-terminated ANSI string for the
+        // "pcsx2_bios" GET_VARIABLE response during retro_load_game.
+        if (!string.IsNullOrEmpty(_biosFileName))
+        {
+            byte[] biosNameBytes = System.Text.Encoding.ASCII.GetBytes(_biosFileName + "\0");
+            _biosNameHandle = GCHandle.Alloc(biosNameBytes, GCHandleType.Pinned);
+            _biosNamePtr = _biosNameHandle.AddrOfPinnedObject();
+        }
+        else
+        {
+            _biosNamePtr = IntPtr.Zero;
+        }
+
+        // Pin core option variables (video, renderer, upscale, fastboot, rumble, threads).
+        string lrps2Renderer = _renderer.Trim() switch
+        {
+            "Software" or "SW" => "Software (SW)",
+            "OpenGL" or "OGL" => "OpenGL",
+            "Vulkan" or "VK" => "OpenGL", // In-process HW render uses OpenGL Core offscreen context
+            _ => "OpenGL",
+        };
+        _activeRendererLabel = lrps2Renderer;
+
+        string anisoVal = _anisotropy switch
+        {
+            >= 16 => "16x",
+            >= 8 => "8x",
+            >= 4 => "4x",
+            >= 2 => "2x",
+            _ => "0",
+        };
+        string blendingVal = _upscale >= 3 ? "High" : "Medium";
+
+        PinCoreVar("pcsx2_renderer", lrps2Renderer);
+        PinCoreVar("pcsx2_upscale_multiplier", Math.Clamp(_upscale, 1, 4).ToString());
+        PinCoreVar("pcsx2_anisotropic_filtering", anisoVal);
+        PinCoreVar("pcsx2_texture_filtering", "Bilinear (PS2)");
+        PinCoreVar("pcsx2_trilinear_filtering", "Trilinear (PS2)");
+        PinCoreVar("pcsx2_blending_accuracy", blendingVal);
+        PinCoreVar("pcsx2_dithering", "Unscaled");
+        PinCoreVar("pcsx2_pcrtc_antiblur", "enabled");
+        PinCoreVar("pcsx2_gpu_palette_conversion", "enabled");
+        PinCoreVar("pcsx2_enable_hw_hacks", "enabled");
+        PinCoreVar("pcsx2_widescreen_hint", _widescreen ? "enabled" : "disabled");
+        PinCoreVar("pcsx2_nointerlacing_hint", _noInterlacing ? "enabled" : "disabled");
+        PinCoreVar("pcsx2_fastboot", _fastBoot ? "enabled" : "disabled");
+        PinCoreVar("pcsx2_enable_cheats", _cheatsEnabled ? "enabled" : "disabled");
+        PinCoreVar("pcsx2_shared_memory_cards", _sharedMemoryCards ? "enabled" : "disabled");
+        PinCoreVar("pcsx2_disable_shader_cache", "disabled"); // Keep persistent shader cache ON
+        PinCoreVar("pcsx2_fastcdvd", "enabled");
+        PinCoreVar("pcsx2_sw_renderer_threads", Math.Clamp(Environment.ProcessorCount / 2, 2, 6).ToString());
+        PinCoreVar("pcsx2_enable_rumble", "enabled");
+        PinCoreVar("pcsx2_enable_rumble1", "enabled");
+        PinCoreVar("pcsx2_enable_rumble2", "enabled");
+    }
+
+    private void PinCoreVar(string key, string value)
+    {
+        byte[] bytes = System.Text.Encoding.ASCII.GetBytes(value + "\0");
+        var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+        _pinnedVars[key] = (handle, handle.AddrOfPinnedObject());
     }
 
     private void FreePinnedDirectoryStrings()
     {
         if (_systemDirHandle.IsAllocated) _systemDirHandle.Free();
         if (_saveDirHandle.IsAllocated) _saveDirHandle.Free();
+        if (_biosNameHandle.IsAllocated) _biosNameHandle.Free();
         _systemDirPtr = IntPtr.Zero;
         _saveDirPtr = IntPtr.Zero;
+        _biosNamePtr = IntPtr.Zero;
+        foreach (var kv in _pinnedVars.Values)
+        {
+            if (kv.Handle.IsAllocated) kv.Handle.Free();
+        }
+        _pinnedVars.Clear();
     }
 
     private void EnsureBiosPresent()
@@ -986,9 +1404,41 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         string targetBiosDir = Path.Combine(_systemDir, "pcsx2", "bios");
         Directory.CreateDirectory(targetBiosDir);
 
-        if (Directory.EnumerateFiles(targetBiosDir, "*.bin").Any())
-            return;
+        // LRPS2 requires BIOS files to have standard PCSX2 names (e.g., SCPH-70012_USA_200.BIN).
+        // Pre-defined standard BIOS names that LRPS2 core recognizes.
+        var standardNames = new[]
+        {
+            "SCPH-70012_USA_200.BIN", "SCPH-50004_EUR_200.BIN",
+            "SCPH-39001_JPN_200.BIN", "SCPH-30004_USA_120.BIN"
+        };
 
+        // Clean up any incorrectly-named .bin files that could confuse LRPS2.
+        // The core uses content scanning to find BIOS but requires standard name for load phase.
+        foreach (string existingBin in Directory.EnumerateFiles(targetBiosDir, "*.bin"))
+        {
+            if (!standardNames.Contains(Path.GetFileName(existingBin)))
+            {
+                try { File.Delete(existingBin); }
+                catch { /* best-effort */ }
+            }
+        }
+
+        // Check if we already have a correctly-named BIOS file present.
+        foreach (string stdName in standardNames)
+        {
+            string stdPath = Path.Combine(targetBiosDir, stdName);
+            if (File.Exists(stdPath))
+            {
+                long len = new FileInfo(stdPath).Length;
+                if (len is 4 * 1024 * 1024 or 2 * 1024 * 1024)
+                {
+                    _biosFileName = stdName;
+                    return; // Valid standard BIOS already present.
+                }
+            }
+        }
+
+        // No valid standard BIOS found - look for source to copy.
         string? source = ResolveBiosSourceDirectory();
         if (source == null || !Directory.Exists(source))
         {
@@ -997,19 +1447,77 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
                 $"'{targetBiosDir}' ou configure a pasta de BIOS (ex.: C:\\Users\\fabya\\Downloads\\BIOS PS2).");
         }
 
-        var bins = Directory.GetFiles(source, "*.bin", SearchOption.TopDirectoryOnly);
-        if (bins.Length == 0)
+        var bins = Directory.GetFiles(source, "*.bin", SearchOption.AllDirectories)
+            .Where(f => new FileInfo(f).Length is 4 * 1024 * 1024 or 2 * 1024 * 1024);
+
+        // Also check adjacent data/bios folder for pre-configured files.
+        string? parentDir = Directory.GetParent(_systemDir)?.Parent?.Parent?.FullName;
+        if (parentDir != null)
         {
-            throw new FileNotFoundException(
-                $"Nenhum arquivo .bin de BIOS encontrado em '{source}'. " +
-                $"Copie a BIOS para '{targetBiosDir}'.");
+            string dataBiosDir = Path.Combine(parentDir, "data", "bios");
+            if (Directory.Exists(dataBiosDir))
+            {
+                var dataBins = Directory.GetFiles(dataBiosDir, "*.bin", SearchOption.TopDirectoryOnly)
+                    .Where(f => new FileInfo(f).Length is 4 * 1024 * 1024 or 2 * 1024 * 1024);
+                bins = bins.Concat(dataBins);
+            }
         }
 
         foreach (string bin in bins)
         {
-            string dest = Path.Combine(targetBiosDir, Path.GetFileName(bin));
-            if (!File.Exists(dest))
-                File.Copy(bin, dest, overwrite: false);
+            // Rename BIOS to standard PCSX2 name required by LRPS2 core.
+            string standardName = Lrps2BiosSetup.GetStandardBiosName(bin);
+            string dest = Path.Combine(targetBiosDir, standardName);
+
+            // Use CopyIfMissingOrDifferentSize logic.
+            bool needsCopy = !File.Exists(dest);
+            if (!needsCopy)
+            {
+                var srcInfo = new FileInfo(bin);
+                var dstInfo = new FileInfo(dest);
+                needsCopy = srcInfo.Length != dstInfo.Length;
+            }
+
+            if (needsCopy)
+            {
+                File.Copy(bin, dest, overwrite: true);
+                // Also copy sidecars (.nvm, .mec) if present.
+                CopySidecarIfExists(bin, dest);
+            }
+        }
+
+        // Final validation: ensure we have at least one correctly-named standard BIOS.
+        bool hasValidStandardBios = standardNames.Select(name => Path.Combine(targetBiosDir, name))
+            .Any(p => File.Exists(p) && new FileInfo(p).Length is 4 * 1024 * 1024 or 2 * 1024 * 1024);
+
+        if (!hasValidStandardBios)
+        {
+            throw new FileNotFoundException(
+                $"Nenhum arquivo de BIOS válido copiado para '{targetBiosDir}'. " +
+                "O arquivo .bin deve ter 4MB ou 2MB e ser nomeado com padrão PCSX2.");
+        }
+
+        // Remember the filename so the host can answer the core's "pcsx2_bios"
+        // GET_VARIABLE query during retro_load_game.
+        _biosFileName = standardNames.First(name =>
+        {
+            string p = Path.Combine(targetBiosDir, name);
+            return File.Exists(p) && new FileInfo(p).Length is 4 * 1024 * 1024 or 2 * 1024 * 1024;
+        });
+    }
+
+    private static void CopySidecarIfExists(string sourceBios, string destBios)
+    {
+        foreach (string ext in new[] { ".nvm", ".mec" })
+        {
+            string sourceSidecar = Path.ChangeExtension(sourceBios, ext);
+            if (!File.Exists(sourceSidecar)) continue;
+            string destSidecar = Path.ChangeExtension(destBios, ext);
+            if (!File.Exists(destSidecar))
+            {
+                try { File.Copy(sourceSidecar, destSidecar, overwrite: true); }
+                catch { /* best-effort */ }
+            }
         }
     }
 
@@ -1018,9 +1526,21 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
         if (!string.IsNullOrWhiteSpace(BiosSourceDirectory) && Directory.Exists(BiosSourceDirectory))
             return BiosSourceDirectory;
 
-        // Known local path per project constraints.
-        string known = @"C:\Users\fabya\Downloads\BIOS PS2";
-        if (Directory.Exists(known)) return known;
+        // Known local paths per project constraints.
+        var knownPaths = new[]
+        {
+            @"C:\Users\fabya\Downloads\BIOS PS2",
+            @"C:\Users\fabya\Documents\PS5-UI-Kit\PS2 BIOS USA",
+            @"C:\Users\fabya\Documents\PS5-UI-Kit\ps2-bios-all-bios",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "BIOS PS2"),
+            // Also check project's data/bios folder for test BIOS files
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "data", "bios")
+        };
+
+        foreach (string path in knownPaths)
+        {
+            if (Directory.Exists(path)) return path;
+        }
 
         return null;
     }
@@ -1035,6 +1555,21 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
 
     private void SafeUnloadAndDeinitOnEmuThread()
     {
+        _rumbleStrong = 0;
+        _rumbleWeak = 0;
+        try { _audio.Reset(); } catch { }
+
+        try
+        {
+            if (_hwRenderActive && _hwGl != null && _hwContextDestroyPtr != IntPtr.Zero)
+            {
+                _hwGl.MakeCurrent();
+                var destroyCb = Marshal.GetDelegateForFunctionPointer<retro_hw_context_reset_t>(_hwContextDestroyPtr);
+                destroyCb();
+            }
+        }
+        catch { /* best-effort */ }
+
         try
         {
             if (_core != null && _gameLoaded)
@@ -1053,6 +1588,19 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             }
         }
         catch { /* best-effort cleanup */ }
+
+        try
+        {
+            _hwGl?.Dispose();
+        }
+        catch { /* best-effort cleanup */ }
+        finally
+        {
+            _hwGl = null;
+            _hwRenderActive = false;
+            _hwContextResetPtr = IntPtr.Zero;
+            _hwContextDestroyPtr = IntPtr.Zero;
+        }
 
         try
         {
@@ -1078,6 +1626,7 @@ public sealed class Lrps2Engine : IEmulatorEngine, IDisposable
             return;
         }
 
+        _audio.Dispose();
         FreePinnedDirectoryStrings();
     }
 }

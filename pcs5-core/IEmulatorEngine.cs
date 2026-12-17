@@ -2,7 +2,7 @@
 
 public interface IEmulatorEngine
 {
-    void Configure(string saveStatesDir, int upscale, bool frameLimiter, double speedMultiplier = 1.0);
+    void Configure(string saveStatesDir, int upscale, bool frameLimiter, double speedMultiplier = 1.0, string? renderer = "Software");
     (bool ok, string error) BootBuiltinDemo();
     (bool ok, string error) BootElf(string path, string? title = null, string? serial = null);
     (bool ok, string error) BootIso(string path, string? forcedSerial = null, string? title = null);

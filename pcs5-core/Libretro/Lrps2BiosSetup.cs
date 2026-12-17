@@ -24,7 +24,11 @@ public static class Lrps2BiosSetup
             string destDir = Path.Combine(systemDir, "pcsx2", "bios");
             Directory.CreateDirectory(destDir);
 
-            string destBios = Path.Combine(destDir, Path.GetFileName(source));
+            // PCSX2/LRPS2 expects BIOS with a specific name.
+            // For SCPH-0200A v2.00 (USA), use the standard name expected by the core.
+            // The core scanner recognizes the content (USA v02.00)... but requires exact filename.
+            string destBiosName = GetStandardBiosName(source);
+            string destBios = Path.Combine(destDir, destBiosName);
             CopyIfMissingOrDifferentSize(source, destBios);
 
             CopySidecarIfPresent(source, destBios, ".nvm");
@@ -82,6 +86,56 @@ public static class Lrps2BiosSetup
         if (!File.Exists(sourceSidecar)) return;
         string destSidecar = Path.ChangeExtension(destBios, extension);
         CopyIfMissingOrDifferentSize(sourceSidecar, destSidecar);
+    }
+
+    // PCSX2/LRPS2 expects BIOS with specific naming conventions.
+    // This method determines the standard BIOS filename based on common PS2 BIOS dumps.
+    // The core's internal scanner recognizes the BIOS by content (e.g., "USA v02.00"),
+    // but the load phase requires the exact filename to match PCSX2's expectations.
+    public static string GetStandardBiosName(string sourcePath)
+    {
+        string lowerSource = Path.GetFileName(sourcePath).ToLowerInvariant();
+
+        // Map common BIOS file patterns to standard PCSX2 names
+        // Format: <console>-<region>_<version>_<date>.bin (e.g., SCPH-70012_USA_200.BIN)
+        
+        if (lowerSource.Contains("scph-700") || lowerSource.Contains("scph700"))
+        {
+            return "SCPH-70012_USA_200.BIN";
+        }
+        if (lowerSource.Contains("scph-500") || lowerSource.Contains("scph500"))
+        {
+            return "SCPH-50004_EUR_200.BIN";
+        }
+        if (lowerSource.Contains("scph-300") || lowerSource.Contains("scph300"))
+        {
+            return "SCPH-39001_JPN_200.BIN";
+        }
+        if (lowerSource.Contains("scph-200") || lowerSource.Contains("scph200"))
+        {
+            return "SCPH-70012_USA_200.BIN"; // Default to USA for 0200
+        }
+
+        // If we can detect version from filename patterns like "ps2-0200a" (SCPH-0200A v2.00)
+        if (lowerSource.Contains("0200") || lowerSource.Contains("-0200"))
+        {
+            return "SCPH-70012_USA_200.BIN"; // USA v2.00 variant
+        }
+        if (lowerSource.Contains("-2004") || lowerSource.Contains("200406"))
+        {
+            // June 2004 dumps are typically USA/EUR v2.00
+            return "SCPH-70012_USA_200.BIN";
+        }
+
+        // For files containing "ps2" and version/date patterns (e.g., ps2-0200a-20040614)
+        // this indicates a USA v2.00 BIOS dump from 2004
+        if (lowerSource.Contains("ps2-0200") || (lowerSource.Contains("ps2") && lowerSource.Contains("2004")))
+        {
+            return "SCPH-70012_USA_200.BIN";
+        }
+
+        // Fallback: use the standard USA name
+        return "SCPH-70012_USA_200.BIN";
     }
 }
 

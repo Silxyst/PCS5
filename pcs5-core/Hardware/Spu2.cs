@@ -84,7 +84,9 @@ public sealed class Spu2 : IDisposable
     // Mixing
     private float[] _leftBuffer;
     private float[] _rightBuffer;
+#pragma warning disable CS0414
     private int _writePos;
+#pragma warning restore CS0414
 
     // Reverb state
     private float[] _reverbBufferL;
@@ -386,7 +388,9 @@ public sealed class Spu2 : IDisposable
         public float VolumeLeft;
         public float VolumeRight;
         public float Pitch;
+#pragma warning disable CS0649
         public float Pan; // 0=left, 65535=right
+#pragma warning restore CS0649
         public int CurrentPhase; // 0=attack, 1=decay, 2=sustain, 3=release
         public float AdsrTarget;
         public float AdsrSustainLevel;
@@ -478,10 +482,10 @@ public sealed class Spu2 : IDisposable
 
     public void Dispose()
     {
-        // Clean up audio resources
-        _leftBuffer = null;
-        _rightBuffer = null;
-        _reverbBufferL = null;
-        _reverbBufferR = null;
+        // Clean up audio resources safely without nulling non-nullable buffers
+        Array.Clear(_leftBuffer, 0, _leftBuffer.Length);
+        Array.Clear(_rightBuffer, 0, _rightBuffer.Length);
+        Array.Clear(_reverbBufferL, 0, _reverbBufferL.Length);
+        Array.Clear(_reverbBufferR, 0, _reverbBufferR.Length);
     }
 }

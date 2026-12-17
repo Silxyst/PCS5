@@ -5,6 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>PCS5</AssemblyName>
     <RootNamespace>PCS5</RootNamespace>
+    <ApplicationIcon>pcs5.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

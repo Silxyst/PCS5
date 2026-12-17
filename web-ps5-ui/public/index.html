@@ -7,21 +7,67 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- Authentic PS5 Welcome Boot -->
-  <div id="boot-splash" title="Clique ou pressione qualquer botão">
-    <div class="boot-ring" aria-hidden="true"></div>
-    <div class="boot-ps-mark">PLAYSTATION®2 EMULATOR</div>
-    <div class="boot-logo">PCS5</div>
-    <div class="boot-hint" id="boot-prompt-text">
-      Pressione qualquer botão do controle ou <span class="ps-glyph">Enter</span> para iniciar
+  <!-- Original PCS5 Console Intro (PS5-Inspired Atmosphere) -->
+  <div id="boot-splash" class="boot-phase-intro" title="Clique ou pressione qualquer botão para iniciar">
+    <canvas id="boot-canvas" aria-hidden="true"></canvas>
+    <div class="boot-ambient-glow" aria-hidden="true"></div>
+
+    <!-- Stage 1: Original PCS5 Emblem Reveal (absolutely centered, zero layout shift) -->
+    <div class="boot-stage boot-stage-emblem" id="boot-emblem-stage">
+      <div class="boot-monogram" aria-hidden="true">
+        <svg viewBox="0 0 88 88" width="76" height="76" fill="none">
+          <defs>
+            <linearGradient id="pcs5MarkGrad" x1="10" y1="8" x2="78" y2="80" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#7dd3fc"/>
+              <stop offset="100%" stop-color="#f5c451"/>
+            </linearGradient>
+          </defs>
+          <polygon points="44,6 76,24 76,64 44,82 12,64 12,24" stroke="url(#pcs5MarkGrad)" stroke-width="2.4" fill="rgba(56,189,248,0.08)"/>
+          <polygon points="44,18 65,30 65,58 44,70 23,58 23,30" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" fill="none"/>
+          <path d="M34 55V33h12c5.5 0 9 3 9 7.8 0 4.8-3.5 7.8-9 7.8h-7.5V55H34Zm4.5-10.4h7.2c3 0 4.8-1.4 4.8-3.8s-1.8-3.8-4.8-3.8h-7.2v7.6Z" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="boot-brand-title">PCS5</div>
+      <div class="boot-brand-sub">NEXT-GEN PS2 CONSOLE</div>
+    </div>
+
+    <!-- Stage 2: Clean Press-to-Start Welcome Screen (absolutely centered) -->
+    <div class="boot-stage boot-stage-welcome" id="boot-welcome-stage">
+      <div class="boot-welcome-wordmark">PCS5</div>
+      <div class="boot-controller-pulse" aria-hidden="true">
+        <div class="boot-btn-ring"></div>
+        <div class="boot-btn-core">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2.5" y="7.5" width="19" height="10" rx="5"/>
+            <path d="M7.5 12.5h3M9 11v3M15.2 11.7h.01M17.2 13.3h.01"/>
+          </svg>
+        </div>
+      </div>
+      <div class="boot-prompt" id="boot-prompt-text">
+        Pressione qualquer botão do controle ou <span class="ps-glyph">Enter</span> para iniciar
+      </div>
     </div>
   </div>
 
-  <!-- Full-Bleed Dynamic Game Art + PS5 Silk Wave Canvas -->
+  <!-- Full-Bleed Dynamic Game Art + Game Hub Video Preview + PS5 Silk Wave Canvas -->
   <div id="backdrop-layer"></div>
   <div id="backdrop-image"></div>
+  <video id="backdrop-video" muted loop playsinline preload="none"></video>
+  <audio id="game-theme-audio" loop preload="none"></audio>
   <div id="backdrop-vignette"></div>
   <canvas id="ambient-canvas"></canvas>
+  <div id="cc-live-game-bg" class="cc-live-game-bg"></div>
+
+  <!-- Live PS5 Trophy Pop-up (RetroAchievements) -->
+  <div id="ps5-trophy-popup" class="ps5-trophy-popup" aria-live="polite">
+    <div class="trophy-pop-icon" id="trophy-pop-icon">🏆</div>
+    <div class="trophy-pop-body">
+      <div class="trophy-pop-eyebrow" id="trophy-pop-eyebrow">TROFÉU DESBLOQUEADO • OURO</div>
+      <div class="trophy-pop-title" id="trophy-pop-title">Campeão das Ruas</div>
+      <div class="trophy-pop-sub" id="trophy-pop-sub">PCS5 • +50 pts RetroAchievements</div>
+    </div>
+  </div>
 
   <!-- Main PS5 OS Shell -->
   <div id="os-shell">
@@ -32,6 +78,12 @@
       </div>
 
       <div class="top-status">
+        <button class="top-icon-btn" id="btn-store" title="Catálogo PS5: Capas 3D, Temas &amp; Músicas">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </button>
+        <button class="top-icon-btn" id="btn-netplay" title="Multiplayer Online / Co-op Netplay">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
         <button class="top-icon-btn" id="btn-gallery" title="Galeria de Mídia (F5)">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
         </button>
@@ -325,80 +377,122 @@
   <section id="control-center" aria-label="PS5 Control Center">
     <div class="cc-ingame-banner hidden" id="cc-ingame-card">
       <div class="cc-ingame-top">
-        <div>
-          <div class="cc-card-eyebrow" style="margin-bottom:4px;">Em Execução Agora • Núcleo PCS5 Próprio</div>
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:19px;" id="cc-ingame-title">Jogo PS2</strong>
+        <div class="cc-ingame-meta">
+          <div class="cc-card-eyebrow" style="margin-bottom:6px;">Em Execução Agora • Motor Gráfico PCS5</div>
+          <div class="cc-ingame-title-row">
+            <strong class="cc-ingame-title" id="cc-ingame-title">Jogo PS2</strong>
             <span class="ps2-tag" id="cc-ingame-serial">PS2</span>
             <span class="bios-badge" id="cc-pine-badge">PCS5.Core Ativo</span>
           </div>
         </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button class="btn-play" style="height:40px; min-width:140px; padding:0 18px; font-size:14px;" id="cc-btn-resume">▶ Retomar</button>
-          <button class="btn-pill" style="height:40px;" id="cc-btn-pause">⏸ Pausar</button>
-          <button class="btn-pill" style="height:40px;" id="cc-btn-reset">↻ Reiniciar</button>
-          <button class="btn-pill" style="height:40px;" id="cc-btn-shot">📷 Captura (F8)</button>
-          <button class="btn-pill" style="height:40px;" id="cc-btn-hwmon">📊 Monitor EE/GS</button>
-          <button class="btn-pill" style="height:40px; border-color:rgba(248,113,113,0.45); color:#fca5a5;" id="cc-btn-stop-game">✕ Fechar Jogo</button>
+        <div class="cc-ingame-primary">
+          <button class="btn-play cc-btn-resume-main" id="cc-btn-resume">▶ Retomar</button>
+          <span class="bios-badge cc-pause-chip" id="cc-btn-pause">⏸ Jogo Pausado</span>
+          <button class="btn-pill cc-btn-danger" id="cc-btn-stop-game">✕ Fechar Jogo</button>
+        </div>
+      </div>
+
+      <div class="cc-ingame-actions-grid">
+        <div class="cc-action-tray">
+          <div class="cc-tray-label">Controle do Jogo</div>
+          <div class="cc-tray-btns">
+            <button class="btn-pill cc-act-btn" id="cc-btn-reset">↻ Reiniciar</button>
+            <button class="btn-pill cc-act-btn cc-act-violet" id="cc-btn-rewind">⏪ Voltar 6s</button>
+            <button class="btn-pill cc-act-btn" id="cc-btn-slowmo">🐢 Câmera Lenta</button>
+            <button class="btn-pill cc-act-btn" id="cc-btn-turbo">⚡ Turbo</button>
+          </div>
+        </div>
+        <div class="cc-action-tray">
+          <div class="cc-tray-label">Tela &amp; Mídia</div>
+          <div class="cc-tray-btns">
+            <button class="btn-pill cc-act-btn" id="cc-btn-fullscreen">⛶ Tela Cheia</button>
+            <button class="btn-pill cc-act-btn" id="cc-btn-shot">📷 Captura</button>
+            <button class="btn-pill cc-act-btn cc-act-cyan" id="cc-btn-save-clip">🎬 Clipe 30s</button>
+            <button class="btn-pill cc-act-btn" id="cc-btn-hwmon">📊 Monitor</button>
+            <button class="btn-pill cc-act-btn cc-act-cyan" id="cc-btn-create-activity">🔖 Cartão de Atividade</button>
+          </div>
         </div>
       </div>
 
       <div class="cc-slots-grid">
         <div class="cc-slot-group" id="cc-save-slots">
-          <span>Salvar Estado:</span>
-          <button class="glyph-pill-btn" data-save-slot="0">Slot 1</button>
-          <button class="glyph-pill-btn" data-save-slot="1">Slot 2</button>
-          <button class="glyph-pill-btn" data-save-slot="2">Slot 3</button>
-          <button class="glyph-pill-btn" data-save-slot="3">Slot 4</button>
-          <button class="glyph-pill-btn" data-save-slot="4">Slot 5</button>
+          <span>Salvar Estado</span>
+          <div class="cc-slot-pills">
+            <button class="glyph-pill-btn" data-save-slot="0">Slot 1</button>
+            <button class="glyph-pill-btn" data-save-slot="1">Slot 2</button>
+            <button class="glyph-pill-btn" data-save-slot="2">Slot 3</button>
+            <button class="glyph-pill-btn" data-save-slot="3">Slot 4</button>
+            <button class="glyph-pill-btn" data-save-slot="4">Slot 5</button>
+          </div>
         </div>
         <div class="cc-slot-group" id="cc-load-slots">
-          <span>Carregar Estado:</span>
-          <button class="glyph-pill-btn" data-load-slot="0">Slot 1</button>
-          <button class="glyph-pill-btn" data-load-slot="1">Slot 2</button>
-          <button class="glyph-pill-btn" data-load-slot="2">Slot 3</button>
-          <button class="glyph-pill-btn" data-load-slot="3">Slot 4</button>
-          <button class="glyph-pill-btn" data-load-slot="4">Slot 5</button>
+          <span>Carregar Estado</span>
+          <div class="cc-slot-pills">
+            <button class="glyph-pill-btn" data-load-slot="0">Slot 1</button>
+            <button class="glyph-pill-btn" data-load-slot="1">Slot 2</button>
+            <button class="glyph-pill-btn" data-load-slot="2">Slot 3</button>
+            <button class="glyph-pill-btn" data-load-slot="3">Slot 4</button>
+            <button class="glyph-pill-btn" data-load-slot="4">Slot 5</button>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="cc-cards">
-      <div class="cc-card">
-        <div class="cc-card-eyebrow">Modo de Desempenho &amp; Escala PCS5</div>
-        <div class="profile-pill-grid" id="cc-profile-group" style="margin-top:8px;">
-          <button class="glyph-pill-btn" data-profile="fidelity">Fidelidade 4K</button>
-          <button class="glyph-pill-btn active" data-profile="balanced">Equilibrado</button>
-          <button class="glyph-pill-btn" data-profile="performance">Desempenho</button>
-          <button class="glyph-pill-btn" data-profile="classic">Clássico 4:3</button>
+      <div class="cc-card cc-card-video">
+        <div class="cc-card-eyebrow">Vídeo &amp; Desempenho</div>
+        <div class="cc-section-block">
+          <div class="cc-sub-label">Perfil Gráfico</div>
+          <div class="cc-grid-2" id="cc-profile-group">
+            <button class="glyph-pill-btn" data-profile="fidelity">Fidelidade 4K</button>
+            <button class="glyph-pill-btn active" data-profile="balanced">Equilibrado</button>
+            <button class="glyph-pill-btn" data-profile="performance">Desempenho</button>
+            <button class="glyph-pill-btn" data-profile="classic">Clássico 4:3</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;" id="cc-upscale-group">
-          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="1">1x</button>
-          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="2">2x</button>
-          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="3">3x</button>
-          <button class="btn-pill" style="height:30px; padding:0 11px; font-size:12px;" data-scale="4">4x</button>
+        <div class="cc-section-block">
+          <div class="cc-sub-label">Resolução Interna</div>
+          <div class="cc-grid-4" id="cc-upscale-group">
+            <button class="btn-pill cc-scale-btn" data-scale="1">1x</button>
+            <button class="btn-pill cc-scale-btn" data-scale="2">2x</button>
+            <button class="btn-pill cc-scale-btn" data-scale="3">3x</button>
+            <button class="btn-pill cc-scale-btn" data-scale="4">4x</button>
+          </div>
+        </div>
+        <div class="cc-section-block">
+          <div class="cc-sub-label">Filtro Visual</div>
+          <div class="cc-grid-2" id="cc-shader-group">
+            <button class="glyph-pill-btn active" data-shader="none">Original</button>
+            <button class="glyph-pill-btn" data-shader="hd">Nitidez HD</button>
+            <button class="glyph-pill-btn" data-shader="hdr">HDR Vibrante</button>
+            <button class="glyph-pill-btn" data-shader="crt">CRT Retro</button>
+          </div>
         </div>
       </div>
 
-      <div class="cc-card">
+      <div class="cc-card cc-card-pad">
         <div class="cc-card-eyebrow">Acessórios &amp; Controle</div>
-        <div style="font-size:13.5px; margin-top:4px;" id="cc-gamepad-detail">DualSense / Xbox / Switch / USB pronto</div>
-        <div class="glyph-pill-group" id="cc-layout-group">
-          <button class="glyph-pill-btn active" data-layout="auto">Auto</button>
-          <button class="glyph-pill-btn" data-layout="playstation">PS5</button>
-          <button class="glyph-pill-btn" data-layout="xbox">Xbox</button>
-          <button class="glyph-pill-btn" data-layout="nintendo">Switch</button>
-          <button class="glyph-pill-btn" data-layout="generic">USB</button>
+        <div class="cc-pad-summary" id="cc-gamepad-detail">DualSense / Xbox / Switch / USB pronto</div>
+        <div class="cc-section-block">
+          <div class="cc-sub-label">Ícones dos Botões</div>
+          <div class="cc-layout-pills" id="cc-layout-group">
+            <button class="glyph-pill-btn active" data-layout="auto">Auto</button>
+            <button class="glyph-pill-btn" data-layout="playstation">PS5</button>
+            <button class="glyph-pill-btn" data-layout="xbox">Xbox</button>
+            <button class="glyph-pill-btn" data-layout="nintendo">Switch</button>
+            <button class="glyph-pill-btn" data-layout="generic">USB</button>
+          </div>
         </div>
-        <div style="font-size:11.5px; color:var(--ps5-muted); margin-top:8px;" id="cc-pcsx2-status">Verificando núcleo PS2...</div>
+        <div class="cc-status-footer" id="cc-pcsx2-status">Verificando núcleo PS2...</div>
       </div>
 
-      <div class="cc-card">
+      <div class="cc-card cc-card-audio">
         <div class="cc-card-eyebrow">Áudio do Sistema PS5</div>
-        <div style="display:flex; gap:8px; margin-top:10px;">
-          <button class="btn-pill" style="height:34px; font-size:12.5px;" id="cc-toggle-ambient">Música Ambiente: ON</button>
-          <button class="btn-pill" style="height:34px; font-size:12.5px;" id="cc-toggle-sfx">Efeitos UI: ON</button>
+        <div class="cc-audio-stack">
+          <button class="btn-pill cc-audio-btn" id="cc-toggle-ambient">Música Ambiente: ON</button>
+          <button class="btn-pill cc-audio-btn" id="cc-toggle-sfx">Efeitos UI: ON</button>
         </div>
+        <div class="cc-audio-hint">Use o botão central do controle ou F9 para alternar o menu rápido.</div>
       </div>
     </div>
 
@@ -423,6 +517,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
         <span class="tip">BIOS PS2</span>
       </button>
+      <span class="cc-dock-sep" aria-hidden="true"></span>
       <button class="cc-dock-btn" id="dock-music">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span class="tip">Música PS5</span>
@@ -435,11 +530,12 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
         <span class="tip">Ajustes</span>
       </button>
+      <span class="cc-dock-sep" aria-hidden="true"></span>
       <button class="cc-dock-btn" id="dock-close-cc">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         <span class="tip">Fechar Barra</span>
       </button>
-      <button class="cc-dock-btn" id="dock-power" title="Sair do Console PS5">
+      <button class="cc-dock-btn cc-dock-power" id="dock-power" title="Sair do Console PS5">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
         <span class="tip">Desligar</span>
       </button>
@@ -689,8 +785,70 @@
             </div>
             <div class="setting-row">
               <div>
-                <label>Núcleo de Emulação Nativo</label>
-                <small>PCS5.Core v1.0 (Clean-Room C# .NET 10 — MIPS R5900 + DMAC + GIF + GS Software Rasterizer).</small>
+                <label>Discord Rich Presence</label>
+                <small id="discord-rpc-status">Mostra no Discord "Jogando &lt;Jogo&gt; no PCS5 (Vulkan 3x)" com tempo de sessão.</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-discord-rpc" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Gravação de Clipes 30s (Botão Create / F8)</label>
+                <small>Mantém buffer leve dos últimos 30 segundos para salvar vídeo .MP4 direto na Galeria de Mídia.</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-clip-recorder" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Modo "Voltar no Tempo" (Rewind • L2 + Select)</label>
+                <small>Desativado por padrão para evitar salvamentos automáticos constantes nos slots 7–9. Ative se quiser rebobinar erros (L2+Select).</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-rewind-enabled" /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Tela "Quem está jogando?" ao Iniciar (Perfis Múltiplos)</label>
+                <small>Exibe seletor de usuário estilo PS5 no boot com saves, favoritos e perfil separados.</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-user-select-boot" /><span></span></label>
+            </div>
+            <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <label>☁ Cloud Sync de Saves &amp; Memory Cards (Google Drive / OneDrive)</label>
+                  <small id="cloud-sync-dir-label">Nenhuma pasta de nuvem configurada ainda.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="ps5-check-item"><input type="checkbox" id="cfg-cloud-autosync" /> Auto-Sync ao Fechar</label>
+                  <button class="btn-pill" id="btn-cloud-pick">Escolher Pasta</button>
+                  <button class="btn-play" style="height:34px; min-width:130px; font-size:12.5px;" id="btn-cloud-sync-now">☁ Sincronizar Agora</button>
+                </div>
+              </div>
+              <div id="cloud-detected-pills" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>🔄 Atualização de Software do Sistema PCS5 (Auto-Updater)</label>
+                <small id="sys-update-status">Versão atual: PCS5 v1.0.0 — verifique novas versões oficiais com 1 clique.</small>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="btn-check-system-update">Verificar Atualização</button>
+                <button class="btn-play hidden" style="height:34px; min-width:140px; font-size:12.5px;" id="btn-install-system-update">⬇ Instalar Nova Versão</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>🎮 Barra de Luz RGB do DualSense (LED PS5)</label>
+                <small>Sincroniza automaticamente o LED do DualSense (USB) com o tema PS5 e pisca dourado ao ganhar Troféus.</small>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-pill" id="btn-dualsense-sync-led">Sincronizar LED com Tema</button>
+                <button class="btn-pill" id="btn-dualsense-test-gold">🏆 Testar Flash Dourado</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>Motor de Emulação PCS5</label>
+                <small>Motor Gráfico Vulkan 1.3 / DX12 integrado + Núcleo MIPS R5900 nativo (.NET 10).</small>
               </div>
               <span class="bios-badge">100% Próprio</span>
             </div>
@@ -884,15 +1042,30 @@
 
           <!-- 6. Gráficos (1:1 com todas as 5 sub-abas do PCSX2) -->
           <div class="settings-panel hidden" data-panel="graphics">
+            <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px; background:linear-gradient(135deg, rgba(0,112,209,0.14), rgba(56,189,248,0.06)); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:14px 16px;">
+              <div>
+                <label style="font-size:14px;">✨ Perfis Gráficos PS5 Remaster (1 Clique)</label>
+                <small>Configura automaticamente resolução interna, 16:9, MSAA, Anisotrópico 16x, AMD CAS, Anti-Blur e cache de texturas.</small>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;" id="gfx-preset-bar">
+                <button class="btn-secondary" data-gfx-preset="original">PS2 Original (1x)</button>
+                <button class="btn-secondary" data-gfx-preset="hd">HD Fluido (2x 720p)</button>
+                <button class="btn-primary" data-gfx-preset="remaster">PS5 Remaster 1080p (3x ★)</button>
+                <button class="btn-secondary" data-gfx-preset="qhd">Ultra QHD (4x 1440p)</button>
+                <button class="btn-secondary" data-gfx-preset="4k">4K UHD Máximo (6x)</button>
+              </div>
+            </div>
             <div class="setting-row">
               <div>
-                <label>Renderizador do GS (Em desenvolvimento)</label>
-                <small>OpenGL e Vulkan implementados. Software como fallback.</small>
+                <label>Renderizador Gráfico (Vulkan / DX12 / OpenGL)</label>
+                <small>Vulkan 1.3 oferece o melhor desempenho e qualidade em GPUs NVIDIA/AMD.</small>
               </div>
               <select class="ps5-select" id="cfg-renderer">
+                <option value="Vulkan">Vulkan 1.3 (Recomendado — GTX 1650)</option>
+                <option value="Direct3D 12">Direct3D 12 (GPU Windows)</option>
+                <option value="Direct3D 11">Direct3D 11 (GPU)</option>
+                <option value="OpenGL">OpenGL 4.6 (GPU)</option>
                 <option value="Software">Software (CPU Preciso)</option>
-                <option value="OpenGL">OpenGL 4.5+ (GPU)</option>
-                <option value="Vulkan">Vulkan 1.3 (GPU - Em desenvolvimento)</option>
               </select>
             </div>
             <div class="setting-row">
@@ -1005,10 +1178,33 @@
                 <select class="ps5-select" id="cfg-upscale">
                   <option value="1">1x Nativo (480p)</option>
                   <option value="2">2x (720p HD)</option>
-                  <option value="3">3x (1080p Full HD)</option>
+                  <option value="3">3x (1080p Full HD — Recomendado)</option>
                   <option value="4">4x (1440p QHD)</option>
-                  <option value="6">6x (2160p 4K)</option>
-                  <option value="8">8x (2880p Ultra 5K)</option>
+                  <option value="6">6x (2160p 4K UHD)</option>
+                  <option value="8">8x (2880p 5K Ultra)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Anti-Aliasing MSAA (Hardware GPU)</label>
+                  <small>Suaviza bordas 3D nativamente na GPU sem borrar texturas (2x recomendado na GTX 1650).</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.HWAA">
+                  <option value="0">Desligado</option>
+                  <option value="2">2x MSAA (Recomendado)</option>
+                  <option value="4">4x MSAA (Alto)</option>
+                  <option value="8">8x MSAA (Máximo)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Pré-Carregamento de Texturas (Texture Preloading)</label>
+                  <small>Hash Cache Completo elimina engasgos ao carregar texturas pesadas.</small>
+                </div>
+                <select class="ps5-select" data-ini="EmuCore/GS.texture_preloading">
+                  <option value="0">Desligado</option>
+                  <option value="1">Parcial</option>
+                  <option value="2">Completo — Hash Cache (Recomendado)</option>
                 </select>
               </div>
               <div class="setting-row">
@@ -1061,8 +1257,19 @@
                     <option value="1">Dithering: Sem Escala</option>
                     <option value="2">Dithering: Escala Ativa</option>
                   </select>
-                  <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.hw_mipmap" /> Mipmapping HW</label>
+                  <select class="ps5-select" style="min-width:165px;" data-ini="EmuCore/GS.TriFilter">
+                    <option value="-1">Trilinear: Automático</option>
+                    <option value="0">Trilinear: Desligado</option>
+                    <option value="1">Trilinear: PS2</option>
+                    <option value="2">Trilinear: Forçado</option>
+                  </select>
                 </div>
+              </div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.hw_mipmap" /> Mipmapping HW</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.aa1" /> Anti-Aliasing AA1 (GS)</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.UserHacks_AutoFlush" /> Auto-Flush de Sombras/Efeitos (GS)</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore/GS.UserHacks_align_sprite_X" /> Alinhar Sprites 2D (Remove linhas em Upscale)</label>
               </div>
             </div>
 
@@ -1177,11 +1384,11 @@
           <div class="settings-panel hidden" data-panel="osd">
             <div class="setting-row">
               <div><label>Escala do OSD</label><small>Tamanho do texto sobreposto na tela.</small></div>
-              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdScale" min="50" max="300" step="10" /><span data-range-val="EmuCore/GS.OsdScale">100%</span></div>
+              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdScale" min="50" max="300" step="10" value="100" /><span data-range-val="EmuCore/GS.OsdScale">100%</span></div>
             </div>
             <div class="setting-row">
               <div><label>Margem do OSD</label><small>Espaçamento em pixels da borda da tela.</small></div>
-              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdMargin" min="0" max="50" step="2" /><span data-range-val="EmuCore/GS.OsdMargin">10px</span></div>
+              <div class="range-wrap"><input type="range" data-ini-range="EmuCore/GS.OsdMargin" min="0" max="50" step="2" value="10" /><span data-range-val="EmuCore/GS.OsdMargin">10px</span></div>
             </div>
             <div class="setting-row">
               <div><label>Posição das Mensagens e Desempenho</label><small>Onde avisos e FPS aparecem durante o jogo.</small></div>
@@ -1315,6 +1522,8 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn-pill" id="mc-create-btn">+ Criar 8MB PS2</button>
+                <button class="btn-pill" id="mc-inspect-slot1">🔍 Explorar Saves (Slot 1)</button>
+                <button class="btn-pill" id="mc-backup-slot1">💾 Backup Slot 1</button>
                 <button class="btn-pill" id="mc-open-dir">Abrir Pasta</button>
                 <button class="btn-pill" id="mc-refresh-btn">↻ Atualizar</button>
               </div>
@@ -1324,6 +1533,16 @@
                 <thead><tr><th>Nome do Cartão</th><th>Tipo / Tamanho</th><th>Slots</th><th style="width:220px;">Ações</th></tr></thead>
                 <tbody id="mc-table-body"></tbody>
               </table>
+            </div>
+            <div class="setting-row hidden" id="mc-inspector-panel" style="flex-direction:column; align-items:stretch; gap:10px; margin-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <label id="mc-inspector-title">🔍 Saves dentro do Cartão de Memória</label>
+                  <small id="mc-inspector-sub">Leitura direta do sistema de arquivos PS2 (.ps2)</small>
+                </div>
+                <button class="btn-pill" id="mc-inspector-close" style="height:30px; padding:0 12px; font-size:12px;">Fechar</button>
+              </div>
+              <div id="mc-inspector-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;"></div>
             </div>
           </div>
 
@@ -1376,18 +1595,72 @@
             <div id="folders-rows-list"></div>
           </div>
 
-          <!-- 12. Conquistas / RetroAchievements (1:1 com Conquistas do PCSX2) -->
+          <!-- 12. Conquistas / RetroAchievements (Nativo 1:1 com PCSX2 rcheevos) -->
           <div class="settings-panel hidden" data-panel="achievements">
-            <div class="settings-group-title">RetroAchievements.org</div>
+            <div class="settings-group-title">Conta RetroAchievements.org (Login Nativo igual ao PCSX2)</div>
+
+            <!-- Logged-in Account Card -->
+            <div class="setting-row hidden" id="ra-logged-card" style="background:rgba(34,197,94,0.08); border-color:rgba(34,197,94,0.35);">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <div id="ra-avatar-pic" style="width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg,#0070d1,#38bdf8); background-size:cover; background-position:center; flex-shrink:0;"></div>
+                <div>
+                  <label id="ra-logged-name" style="color:#86efac;">Conectado</label>
+                  <small id="ra-logged-meta">Token rcheevos sincronizado no motor PS2 — conquistas serão desbloqueadas automaticamente nos jogos.</small>
+                </div>
+              </div>
+              <button class="btn-pill" id="btn-ra-logout" style="height:34px; padding:0 14px; border-color:rgba(248,113,113,0.45); color:#fca5a5;">Desconectar</button>
+            </div>
+
+            <!-- Native Username + Password Login (same as PCSX2 Login dialog) -->
+            <div class="setting-row" id="ra-login-form-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <label>Entrar com sua conta RetroAchievements</label>
+                  <small id="ra-account-status">Não conectado. Entre com usuário e senha para ativar conquistas nativas (rcheevos) igual ao PCSX2.</small>
+                </div>
+                <button class="btn-pill" id="btn-ra-register" style="height:30px; padding:0 12px; font-size:11.5px;">🌐 Criar Conta Grátis</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input class="ps5-input" id="cfg-ra-user" type="text" placeholder="Usuário RetroAchievements" style="flex:1; min-width:160px;" />
+                <input class="ps5-input" id="cfg-ra-pass" type="password" placeholder="Senha RetroAchievements" style="flex:1; min-width:160px;" />
+                <button class="btn-play" id="btn-ra-login" style="height:36px; min-width:140px; font-size:13px;">🔐 Entrar no RA</button>
+              </div>
+            </div>
+
+            <!-- Optional Web API Key for Live Trophy Drawer & Pop-up Poller -->
+            <div class="setting-row">
+              <div>
+                <label>Web API Key (Opcional — Lista Detalhada de Troféus no Menu PS5)</label>
+                <small>Permite listar conquistas bloqueadas/desbloqueadas direto no Painel de Troféus do PCS5.</small>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input class="ps5-input" id="cfg-ra-key" type="password" placeholder="Web API Key (opcional)" style="width:185px;" />
+                <button class="btn-pill" id="btn-ra-sync" style="height:34px; padding:0 14px;">Salvar Key</button>
+              </div>
+            </div>
+
+            <div class="settings-group-title">Configurações das Conquistas (Nativo rcheevos)</div>
             <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.Enabled" /> Ativar Conquistas (RetroAchievements)</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.ChallengeMode" /> Ativar Modo Hardcore (Sem Savestates/Cheats)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.RichPresence" /> Ativar Rich Presence (Progresso no Perfil RA)</label>
+              <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.LeaderboardNotifications" /> Notificações de Placar (Leaderboards)</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.SpectatorMode" /> Ativar Modo Espectador</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.EncoreMode" /> Ativar Modo Encore</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.UnofficialTestMode" /> Testar Conquistas Não Oficiais</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="Achievements.SoundEffects" /> Ativar Efeitos de Som das Conquistas</label>
             </div>
 
+            <div class="setting-row">
+              <div>
+                <label>Pop-ups de Troféu Estilo PS5 ao Vivo</label>
+                <small>Exibe notificação animada no canto superior direito com som oficial PS5 ao desbloquear conquistas.</small>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <label class="ps5-switch"><input type="checkbox" id="cfg-trophy-popups" checked /><span></span></label>
+                <button class="btn-pill" id="btn-test-trophy" style="height:34px; padding:0 14px;">🏆 Testar Troféu PS5</button>
+              </div>
+            </div>
             <div class="settings-group-title">Notificações &amp; Sobreposição</div>
             <div class="setting-row">
               <div><label>Mostrar Notificações &amp; Duração</label><small>Tempo em segundos que o troféu fica na tela.</small></div>
@@ -1416,8 +1689,9 @@
           <!-- 13. Controles & Teclas de Atalho -->
           <div class="settings-panel hidden" data-panel="controllers">
             <div class="subtab-bar" id="pad-subtabs">
-              <button class="subtab-btn active" data-subtab="pad-overview">Portas &amp; Símbolos PS5</button>
-              <button class="subtab-btn" data-subtab="pad-mapping">Mapeamento DualShock 2</button>
+              <button class="subtab-btn active" data-subtab="pad-overview">Configurações Globais</button>
+              <button class="subtab-btn" data-subtab="pad-mapping">Portas 1 &amp; 2 (DualShock 2)</button>
+              <button class="subtab-btn" data-subtab="pad-usb">Portas USB 1 &amp; 2</button>
               <button class="subtab-btn" data-subtab="pad-hotkeys">Teclas de Atalho</button>
             </div>
 
@@ -1443,15 +1717,20 @@
                 </div>
                 <input type="checkbox" id="cfg-swap-confirm" style="width:20px; height:20px;" />
               </div>
-              <div class="setting-row">
+              <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
                 <div>
-                  <label>Fontes de Entrada do PCS5 &amp; LED DualSense</label>
-                  <small>Habilita suporte nativo no emulador para controles PlayStation, Xbox e USB.</small>
+                  <label>Fontes de Entrada, Modo Melhorado &amp; Multitap</label>
+                  <small>Recomendado: SDL ativado + XInput desativado para evitar comandos duplos em GameSir/Xbox/DualSense.</small>
                 </div>
-                <div style="display:flex; gap:12px; flex-wrap:wrap;">
-                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDL" /> SDL3</label>
-                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.XInput" /> XInput</label>
-                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.DInput" /> DInput</label>
+                <div class="osd-check-grid" style="grid-template-columns: repeat(3, 1fr); gap:10px 16px; margin-bottom:0;">
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDL" /> Fonte SDL</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDLControllerEnhancedMode" /> Modo DualSense/DS4</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDLRawInput" /> Entrada Pura SDL</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.XInput" /> Fonte XInput</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.DInput" /> Fonte DInput</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.Mouse" /> Mapeamento Mouse</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="Pad.MultitapPort1" /> Multitap Porta 1</label>
+                  <label class="ps5-check-item"><input type="checkbox" data-ini="Pad.MultitapPort2" /> Multitap Porta 2</label>
                   <label class="ps5-check-item"><input type="checkbox" data-ini="InputSources.SDLPS5PlayerLED" /> LED PS5</label>
                 </div>
               </div>
@@ -1474,19 +1753,79 @@
                   <small>Grava os botões exatos do DualShock 2 para a Porta selecionada.</small>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <select class="ps5-select" style="min-width:130px;" id="pad-edit-port">
+                  <select class="ps5-select" style="min-width:120px;" id="pad-edit-port">
                     <option value="Pad1">Porta 1</option>
                     <option value="Pad2">Porta 2</option>
                   </select>
+                  <select class="ps5-select" style="min-width:140px;" id="pad-port-type">
+                    <option value="DualShock2">DualShock 2</option>
+                    <option value="None">Desconectado</option>
+                    <option value="Guitar">Guitarra</option>
+                    <option value="NeGcon">NeGcon</option>
+                  </select>
                   <button class="btn-pill" id="pad-automap-sdl">🎮 Auto-Mapear Controle (SDL)</button>
                   <button class="btn-pill" id="pad-automap-kbd">⌨ Padrão Teclado</button>
-                  <button class="btn-pill" id="pad-disable-port">Desconectar</button>
+                  <button class="btn-pill" id="pad-disable-port">Limpar</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Zona Morta (Deadzone) &amp; Sensibilidade dos Analógicos</label>
+                  <small>Evita drift nos analógicos e ajusta a resposta da direção.</small>
+                </div>
+                <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+                  <div class="range-wrap" style="min-width:170px;">
+                    <input type="range" id="pad-deadzone" min="0" max="0.45" step="0.01" value="0.15" />
+                    <span id="pad-deadzone-val">15%</span>
+                  </div>
+                  <div class="range-wrap" style="min-width:170px;">
+                    <input type="range" id="pad-axis-scale" min="0.8" max="1.6" step="0.05" value="1.33" />
+                    <span id="pad-axis-scale-val">133%</span>
+                  </div>
                 </div>
               </div>
               <small style="color:var(--ps5-muted); display:block; margin-bottom:8px;">
                 Clique em qualquer botão abaixo e aperte uma tecla no teclado ou botão no seu controle para rebindar:
               </small>
               <div class="pad-bind-grid" id="pad-bind-grid"></div>
+            </div>
+
+            <div class="pad-subpanel hidden" data-subpanel="pad-usb">
+              <div class="settings-group-title">Dispositivos USB Emulados (Portas USB 1 &amp; 2)</div>
+              <div class="setting-row">
+                <div>
+                  <label>Porta USB 1</label>
+                  <small>Volantes (Driving Force / GT Force), Microfone SingStar, Câmera EyeToy, Buzz, GunCon 2.</small>
+                </div>
+                <select class="ps5-select" data-ini="USB1.Type">
+                  <option value="None">Não Está Conectado</option>
+                  <option value="WheelDevice">Volante (Driving Force / GT Force)</option>
+                  <option value="Buzz">Controle Buzz!</option>
+                  <option value="SingStar">Microfone SingStar</option>
+                  <option value="LogitechMic">Microfone Logitech USB</option>
+                  <option value="EyeToy">Câmera EyeToy</option>
+                  <option value="GunCon2">Pistola GunCon 2</option>
+                  <option value="Keyboard">Teclado USB</option>
+                  <option value="Mouse">Mouse USB</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Porta USB 2</label>
+                  <small>Segundo dispositivo USB conectado ao console PS2.</small>
+                </div>
+                <select class="ps5-select" data-ini="USB2.Type">
+                  <option value="None">Não Está Conectado</option>
+                  <option value="WheelDevice">Volante (Driving Force / GT Force)</option>
+                  <option value="Buzz">Controle Buzz!</option>
+                  <option value="SingStar">Microfone SingStar</option>
+                  <option value="LogitechMic">Microfone Logitech USB</option>
+                  <option value="EyeToy">Câmera EyeToy</option>
+                  <option value="GunCon2">Pistola GunCon 2</option>
+                  <option value="Keyboard">Teclado USB</option>
+                  <option value="Mouse">Mouse USB</option>
+                </select>
+              </div>
             </div>
 
             <div class="pad-subpanel hidden" data-subpanel="pad-hotkeys">
@@ -1772,6 +2111,404 @@
     </div>
   </section>
 
+  <!-- Discord × PS5 3-Column Profile Studio Modal -->
+  <section class="modal-sheet dprof-modal" id="modal-profile">
+    <div class="dprof-shell" id="dprof-shell">
+      <!-- LEFT SIDEBAR: Live Customizer (100% Discord-style) -->
+      <aside class="dprof-sidebar">
+        <div class="dprof-sidebar-head">
+          <span>Perfil Principal</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-pill" style="height:30px; padding:0 10px; font-size:11.5px;" id="btn-open-user-switcher" title="Trocar ou criar usuário PS5">⇄ Usuários</button>
+            <button class="btn-play" style="height:30px; min-width:74px; padding:0 12px; font-size:12px;" id="prof-save-btn">Salvar</button>
+          </div>
+        </div>
+
+        <div class="dprof-sidebar-scroll">
+          <div class="dprof-group-label">Avatar &amp; Decoração</div>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button class="btn-pill" style="flex:1; height:32px; font-size:12px;" id="prof-pick-avatar">📷 Trocar Avatar</button>
+          </div>
+          <select class="ps5-select dprof-select" id="prof-edit-deco">
+            <option value="none">Sem Decoração</option>
+            <option value="ps5-ring">🔵 Anel Luminoso PS5</option>
+            <option value="sakura">🌸 Sakura Neon</option>
+            <option value="gold-aura">👑 Aura Dourada</option>
+            <option value="cyber-flame">🔥 Chamas Cyber</option>
+            <option value="glitch">⚡ Glitch Roxo</option>
+          </select>
+
+          <div class="dprof-group-label">Estilo do Nome Exibido</div>
+          <select class="ps5-select dprof-select" id="prof-edit-name-style">
+            <option value="default">Padrão PS5 Clean</option>
+            <option value="cyber">CYBER TECH (Espaçado)</option>
+            <option value="neon">Neon Ciano Brilhante</option>
+            <option value="sakura">Sakura Pink Glow</option>
+            <option value="gold">Gradiente Dourado</option>
+            <option value="bold-tech">Brutal Display</option>
+          </select>
+
+          <div class="dprof-group-label">Tema &amp; Faixa (Banner)</div>
+          <div class="dprof-color-row">
+            <label class="dprof-color-chip">
+              <span>Fundo</span>
+              <input type="color" id="prof-edit-primary" value="#111626" />
+            </label>
+            <label class="dprof-color-chip">
+              <span>Destaque</span>
+              <input type="color" id="prof-edit-accent" value="#58c4ff" />
+            </label>
+          </div>
+          <div class="dprof-preset-row">
+            <button class="dprof-preset-dot" data-prof-preset="ps5" title="PS5 Midnight" style="background:linear-gradient(135deg,#0f172a,#38bdf8);"></button>
+            <button class="dprof-preset-dot" data-prof-preset="sakura" title="Sakura Dark" style="background:linear-gradient(135deg,#2a0f1f,#f472b6);"></button>
+            <button class="dprof-preset-dot" data-prof-preset="crimson" title="Crimson Noir" style="background:linear-gradient(135deg,#260b12,#f43f5e);"></button>
+            <button class="dprof-preset-dot" data-prof-preset="violet" title="Cyber Violet" style="background:linear-gradient(135deg,#1b1033,#a855f7);"></button>
+            <button class="dprof-preset-dot" data-prof-preset="gold" title="Obsidian Gold" style="background:linear-gradient(135deg,#1c160c,#facc15);"></button>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px; padding:0 10px;" id="prof-pick-banner">🖼 Banner</button>
+            <button class="btn-pill" style="height:30px; font-size:11.5px; padding:0 10px;" id="prof-clear-banner">Limpar</button>
+          </div>
+
+          <div class="dprof-group-label">Efeitos de Perfil</div>
+          <select class="ps5-select dprof-select" id="prof-edit-effect">
+            <option value="none">Sem Efeito</option>
+            <option value="sakura">🌸 Pétalas Sakura</option>
+            <option value="ps5-dust">✨ Poeira Dourada PS5</option>
+            <option value="cyber-rain">💠 Chuva Cyber</option>
+            <option value="stars">⭐ Estrelas Brilhantes</option>
+          </select>
+
+          <div class="dprof-group-label">Identidade &amp; Status</div>
+          <input class="ps5-input dprof-input" id="prof-edit-name" type="text" placeholder="Nome de Exibição" />
+          <div style="display:grid; grid-template-columns:1fr 86px; gap:6px; margin-top:6px;">
+            <input class="ps5-input dprof-input" id="prof-edit-handle" type="text" placeholder="@usuario" />
+            <input class="ps5-input dprof-input" id="prof-edit-clan" type="text" placeholder="Clã" maxlength="8" />
+          </div>
+          <input class="ps5-input dprof-input" id="prof-edit-pronouns" type="text" placeholder="Subtítulo / Pronomes (ex: ALT + F4)" style="margin-top:6px;" />
+          <select class="ps5-select dprof-select" id="prof-edit-status-mode" style="margin-top:6px;">
+            <option value="online">🟢 Online</option>
+            <option value="playing">🎮 Jogando</option>
+            <option value="idle">🌙 Ausente</option>
+            <option value="dnd">⛔ Não Perturbe</option>
+          </select>
+          <input class="ps5-input dprof-input" id="prof-edit-custom-status" type="text" placeholder="Balão de status (ex: afk.exe)" style="margin-top:6px;" />
+          <textarea class="ps5-input dprof-input" id="prof-edit-bio" rows="3" placeholder="Sua Bio / Links / Sobre Mim..." style="margin-top:6px; padding:8px; resize:vertical; height:auto;"></textarea>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: Live Discord Profile Card -->
+      <section class="dprof-card-col">
+        <div class="dprof-card" id="dprof-card">
+          <canvas id="prof-effect-canvas" class="dprof-effect-canvas"></canvas>
+          <div class="dprof-card-scroll">
+            <div class="dprof-banner" id="prof-banner"></div>
+
+            <div class="dprof-avatar-row">
+              <div class="dprof-avatar-wrap" id="prof-avatar-wrap" title="Clique para trocar avatar">
+                <div class="dprof-avatar-deco" id="prof-avatar-deco"></div>
+                <div class="dprof-avatar" id="prof-avatar">A</div>
+                <span class="profile-status-dot online" id="prof-status-dot"></span>
+              </div>
+              <div class="dprof-thought-bubble" id="prof-thought-bubble">
+                <span id="prof-custom-status">Jogando no PCS5</span>
+              </div>
+            </div>
+
+            <div class="dprof-card-content">
+              <h2 class="dprof-display-name" id="prof-name">AN0N</h2>
+              <div class="dprof-sub-row">
+                <span id="prof-handle">an0n.ps2</span>
+                <span>•</span>
+                <span id="prof-pronouns">PS2 Legend</span>
+                <span class="dprof-clan-pill" id="prof-clan-pill">💎 PCS5</span>
+              </div>
+
+              <div class="profile-badges-row" id="prof-badges"></div>
+
+              <div class="dprof-section-box">
+                <div class="profile-box-title">BIO</div>
+                <p id="prof-bio" class="dprof-bio-text"></p>
+              </div>
+
+              <div class="dprof-section-box">
+                <div class="profile-box-title">MEMBRO DESDE</div>
+                <div id="prof-member-since" style="font-size:13px; color:rgba(255,255,255,0.88);">dez. 2026</div>
+              </div>
+
+              <div class="dprof-section-box">
+                <div class="profile-box-title">NOTA (VISÍVEL APENAS PARA VOCÊ)</div>
+                <input class="dprof-note-input" id="prof-private-note" type="text" placeholder="Clique para adicionar uma nota pessoal..." />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Mural / Atividade / Favoritos Tabs -->
+      <section class="dprof-right-col">
+        <div class="dprof-right-head">
+          <div class="dprof-tabs">
+            <button class="dprof-tab active" data-prof-tab="mural">Mural</button>
+            <button class="dprof-tab" data-prof-tab="activity">Atividade</button>
+            <button class="dprof-tab" data-prof-tab="favorites">Favoritos</button>
+          </div>
+          <button class="btn-pill" style="height:32px; padding:0 14px; font-size:12px;" id="close-profile">✕ Fechar</button>
+        </div>
+
+        <div class="dprof-right-scroll">
+          <!-- Tab 1: Mural -->
+          <div class="dprof-tab-panel" data-prof-panel="mural">
+            <div class="dprof-widget-card">
+              <div class="dprof-widget-head">
+                <div>
+                  <div class="profile-box-title" style="margin-bottom:2px;">JOGO FAVORITO</div>
+                  <small style="color:var(--ps5-muted); font-size:11.5px;">Escolha 1 jogo da sua biblioteca PS2</small>
+                </div>
+                <select class="ps5-select" id="prof-fav-game-select" style="height:30px; font-size:12px; max-width:190px;"></select>
+              </div>
+              <div class="dprof-fav-game-body" id="prof-fav-game-body">
+                <div class="dprof-fav-cover" id="prof-fav-cover"></div>
+                <div style="flex:1; min-width:0;">
+                  <strong id="prof-fav-title" style="font-size:15px; display:block;">Selecione seu Jogo Favorito</strong>
+                  <input class="dprof-inline-edit" id="prof-fav-note" type="text" placeholder="Escreva um comentário sobre este jogo..." />
+                  <div class="dprof-tags-wrap" id="prof-fav-tags"></div>
+                  <div style="display:flex; gap:6px; margin-top:8px;">
+                    <input class="ps5-input" id="prof-new-tag-input" type="text" placeholder="+ Nova tag (ex: Melhor que você)" style="height:28px; font-size:11.5px; flex:1;" />
+                    <button class="btn-pill" id="prof-add-tag-btn" style="height:28px; padding:0 10px; font-size:11.5px;">+ Tag</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-stats-grid" style="margin-top:14px;">
+              <div class="profile-stat-card"><strong id="prof-stat-hours">0m</strong><span>Tempo de Jogo</span></div>
+              <div class="profile-stat-card"><strong id="prof-stat-games">0</strong><span>Jogos PS2</span></div>
+              <div class="profile-stat-card"><strong id="prof-stat-saves">0</strong><span>Save States</span></div>
+              <div class="profile-stat-card"><strong id="prof-stat-clips">0</strong><span>Clipes / Fotos</span></div>
+            </div>
+
+            <div class="dprof-widget-card" style="margin-top:14px;">
+              <div class="profile-box-title">CONEXÕES DO EMULADOR</div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                <span class="profile-badge-pill" id="prof-conn-discord">💬 Discord Rich Presence</span>
+                <span class="profile-badge-pill" id="prof-conn-ra">🏆 RetroAchievements</span>
+                <span class="profile-badge-pill">🎮 DualSense / Xbox / SDL2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Atividade -->
+          <div class="dprof-tab-panel hidden" data-prof-panel="activity">
+            <div class="dprof-widget-card">
+              <div class="profile-box-title">ATIVIDADE RECENTE NO PCS5</div>
+              <div id="prof-recent-list" class="profile-recent-list"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Favoritos -->
+          <div class="dprof-tab-panel hidden" data-prof-panel="favorites">
+            <div class="dprof-widget-card">
+              <div class="profile-box-title">JOGOS FAVORITADOS NA SUA COLEÇÃO</div>
+              <div id="prof-favs-grid" class="dprof-favs-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- PS5 Per-Game Trophies Progress Sheet -->
+  <section class="modal-sheet" id="modal-trophies">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2 id="trp-header-title">Troféus do Jogo</h2>
+        <span class="bios-badge" id="trp-progress-badge">0%</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="glyph-pill-btn active" data-trp-filter="all">Todos</button>
+        <button class="glyph-pill-btn" data-trp-filter="earned">Desbloqueados</button>
+        <button class="glyph-pill-btn" data-trp-filter="locked">Bloqueados</button>
+        <button class="btn-pill" id="close-trophies">Voltar (○ / Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="trp-summary-bar">
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+            <span id="trp-count-text">0 de 0 troféus desbloqueados</span>
+            <span id="trp-ra-note" style="color:var(--ps5-cyan);">RetroAchievements</span>
+          </div>
+          <div class="compat-meter"><div class="compat-fill" id="trp-meter-fill" style="width:0%;"></div></div>
+        </div>
+      </div>
+      <div id="trp-list" class="trp-list"></div>
+    </div>
+  </section>
+
+  <!-- PS5 Integrated Store / Catalog Hub (6 Organized Categories + Connected Open Repos) -->
+  <section class="modal-sheet" id="modal-store">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>🛍 PlayStation Store • Catálogo PCS5</h2>
+        <span class="bios-badge">Conectado ao GitHub • GBAtemp • RA • KHInsider</span>
+      </div>
+      <button class="btn-pill" id="close-store">Voltar (○ / Esc)</button>
+    </div>
+    <div class="modal-body store-hub-layout">
+      <aside class="store-sidebar">
+        <button class="store-nav-btn active" data-store-tab="featured">✨ Destaques &amp; Portais</button>
+        <button class="store-nav-btn" data-store-tab="covers">🖼 Capas 3D &amp; Boxart</button>
+        <button class="store-nav-btn" data-store-tab="patches">⚡ Patches 60 FPS (GitHub)</button>
+        <button class="store-nav-btn" data-store-tab="textures">📦 Texturas HD 4K</button>
+        <button class="store-nav-btn" data-store-tab="homebrew">🕹 Homebrew PS2 (.ELF)</button>
+        <button class="store-nav-btn" data-store-tab="themes">🎨 Temas PS5 &amp; Mídia Hub</button>
+      </aside>
+
+      <div class="store-content-scroll">
+        <!-- 1. Destaques & Portais -->
+        <div class="store-panel" data-store-panel="featured">
+          <div class="store-hero-banner">
+            <div>
+              <div class="cc-card-eyebrow" style="color:var(--ps5-cyan); margin-bottom:6px;">CENTRAL DE EXPANSÃO PCS5</div>
+              <h3 style="font-size:26px; font-weight:500; margin-bottom:6px;">Capas 3D, Patches 60 FPS, Texturas 4K &amp; Homebrew PS2</h3>
+              <p style="font-size:13.5px; color:var(--ps5-muted); max-width:620px;">Baixe capas oficiais, instale patches 60 FPS direto do repositório oficial do PCSX2, adicione remasters em 4K e jogos homebrew open-source sem sair do emulador.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn-play" style="height:38px; min-width:165px; font-size:13px;" id="store-quick-covers">✨ Baixar Capas 3D</button>
+              <button class="btn-pill" style="height:38px;" id="store-quick-patches">⚡ Ver Patches 60 FPS</button>
+            </div>
+          </div>
+
+          <div class="settings-group-title" style="margin-top:18px;">Sites &amp; Repositórios Conectados ao PCS5</div>
+          <div class="store-grid" id="store-portals-grid"></div>
+        </div>
+
+        <!-- 2. Capas 3D & Boxart -->
+        <div class="store-panel hidden" data-store-panel="covers">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:16px;">Capas 3D &amp; Boxart HD (xlenore/ps2-covers)</strong>
+              <small style="display:block; color:var(--ps5-muted);">Baixa capas 3D (.png) ou Frontais HD (.jpg) direto para sua biblioteca PS2.</small>
+            </div>
+            <button class="btn-play" style="height:36px; min-width:180px; font-size:13px;" id="store-download-all-3d">✨ Baixar Todas em 3D</button>
+          </div>
+          <div id="store-covers-grid" class="store-grid"></div>
+        </div>
+
+        <!-- 3. Patches 60 FPS & Widescreen (GitHub Live) -->
+        <div class="store-panel hidden" data-store-panel="patches">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+            <input class="ps5-input" id="store-patch-search" type="text" placeholder="Buscar por serial (ex: SLUS-21065) ou nome (ex: 60fps, God of War)..." style="flex:1; min-width:240px;" />
+            <button class="btn-play" style="height:36px; min-width:140px; font-size:13px;" id="store-patch-search-btn">🔍 Buscar GitHub</button>
+            <button class="btn-pill" id="store-open-pcsx2-patches">🌐 Repositório Oficial</button>
+          </div>
+          <div id="store-patch-quick-chips" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
+          <div id="store-patches-grid" class="store-grid"></div>
+        </div>
+
+        <!-- 4. Texturas HD 4K -->
+        <div class="store-panel hidden" data-store-panel="textures">
+          <div style="display:flex; gap:10px; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap;">
+            <input class="ps5-input" id="store-tex-search" type="text" placeholder="Filtrar remasters 4K (ex: Underground, God of War, GTA)..." style="flex:1; min-width:220px;" />
+            <div style="display:flex; gap:8px;">
+              <button class="btn-pill" id="store-open-gbatemp">🌐 Hub GBAtemp (Todos)</button>
+              <button class="btn-pill" id="store-open-retroarch-packs">🌐 Wiki Texturas HD</button>
+            </div>
+          </div>
+          <div id="store-textures-grid" class="store-grid"></div>
+        </div>
+
+        <!-- 5. Homebrew PS2 (.ELF Open-Source) -->
+        <div class="store-panel hidden" data-store-panel="homebrew">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:16px;">Homebrew PS2 &amp; Utilitários Open-Source (.ELF)</strong>
+              <small style="display:block; color:var(--ps5-muted);">Conectado ao <strong>ps2homebrew</strong>, <strong>ps2dev</strong> e projetos open-source no GitHub — baixa direto em <code>Games/Homebrew/</code>.</small>
+            </div>
+          </div>
+          <div id="store-homebrew-grid" class="store-grid"></div>
+        </div>
+
+        <!-- 6. Temas PS5 & Mídia Hub -->
+        <div class="store-panel hidden" data-store-panel="themes">
+          <div class="settings-group-title" style="margin-top:0;">Temas Visuais do Console PS5 (10 Temas Prontos)</div>
+          <div id="store-themes-grid" class="store-grid"></div>
+
+          <div class="settings-group-title" style="margin-top:20px;">Música Tema &amp; Vídeo de Fundo do Game Hub</div>
+          <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <label>Baixar Música (.mp3/.ogg) ou Vídeo (.mp4/.webm) direto para um Jogo</label>
+                <small>Salva automaticamente em <code>data/media/&lt;SERIAL&gt;/</code> para tocar ao parar o cursor no jogo na tela inicial.</small>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" id="store-open-khinsider">🎵 Trilhas PS2 (KHInsider)</button>
+                <button class="btn-pill" id="store-open-steamgriddb">🖼 Artes (SteamGridDB)</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:minmax(180px,240px) minmax(150px,175px) 1fr auto; gap:10px; align-items:center;">
+              <select class="ps5-select" id="store-media-game" style="min-width:0; width:100%;"></select>
+              <select class="ps5-select" id="store-media-kind" style="min-width:0; width:100%;">
+                <option value="audio">🎵 Música Tema</option>
+                <option value="video">🎥 Vídeo Fundo</option>
+              </select>
+              <input class="ps5-input" id="store-media-url" type="text" placeholder="Cole a URL direta do .mp3, .ogg ou .mp4..." style="min-width:0; width:100%;" />
+              <button class="btn-play" style="height:36px; min-width:110px; font-size:13px;" id="store-media-download">Baixar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 Online Multiplayer / Co-op Netplay Lobby -->
+  <section class="modal-sheet" id="modal-netplay" style="max-width:760px; inset:56px auto; left:50%; transform:translateX(-50%); width:calc(100% - 80px);">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <h2>🌐 Multiplayer Online / Co-op PCS5</h2>
+        <span class="bios-badge" id="np-status-badge">Offline</span>
+      </div>
+      <button class="btn-pill" id="close-netplay">Voltar (○ / Esc)</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="setting-row">
+        <div>
+          <label>Hospedar Sala Co-op (Jogador 1 + Amigo como Jogador 2)</label>
+          <small>Seu amigo abre o link no navegador com controle Xbox/PS5 conectado — funciona via LAN, Radmin VPN ou ZeroTier!</small>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-play" style="height:38px; min-width:150px; font-size:13.5px;" id="np-start-host">▶ Abrir Sala Co-op</button>
+          <button class="btn-pill hidden" style="height:38px; white-space:nowrap; border-color:rgba(248,113,113,0.45); color:#fca5a5;" id="np-stop-host">✕ Encerrar Sala</button>
+        </div>
+      </div>
+      <div class="setting-row hidden" id="np-invite-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="np-room-code" style="color:var(--ps5-cyan); font-size:15px;">Sala PCS5-0000</strong>
+          <span id="np-peer-status" style="font-size:12.5px; color:var(--ps5-muted);">Aguardando Jogador 2 entrar...</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input class="ps5-input" id="np-invite-url" type="text" readonly style="flex:1;" />
+          <button class="btn-pill" id="np-copy-invite">📋 Copiar Link</button>
+        </div>
+        <small style="color:var(--ps5-muted);">Envie esse link para o seu amigo no Discord (se estiverem em redes diferentes, conectem na mesma rede Radmin VPN / ZeroTier).</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 "Quem está jogando?" Multi-User Boot & Switcher Overlay -->
+  <div id="user-switcher-overlay" class="user-switcher-overlay hidden">
+    <div class="usw-eyebrow">PLAYSTATION®2 • PCS5 CONSOLE OS</div>
+    <h1 class="usw-title">Quem está jogando?</h1>
+    <div id="usw-grid" class="usw-grid"></div>
+    <div style="display:flex; gap:10px; margin-top:24px; align-items:center;">
+      <input class="ps5-input" id="usw-new-name" type="text" placeholder="Nome do novo jogador..." style="width:220px;" />
+      <button class="btn-play" style="height:38px; min-width:150px; font-size:13.5px;" id="usw-create-btn">+ Criar Usuário</button>
+      <button class="btn-pill" style="height:38px;" id="usw-close-btn">Continuar</button>
+    </div>
+  </div>
+
   <!-- PS5 Per-Game Options Sheet -->
   <section class="modal-sheet" id="modal-game-options">
     <div class="modal-header">
@@ -1824,19 +2561,21 @@
             <option value="2">2x (720p)</option>
             <option value="3">3x (1080p Full HD)</option>
             <option value="4">4x (1440p QHD)</option>
-            <option value="6">6x (4K UHD)</option>
+            <option value="6">6x (2160p 4K UHD)</option>
+            <option value="8">8x (2880p 5K Ultra)</option>
           </select>
         </div>
         <div class="setting-row">
           <div>
             <label>Renderizador Exclusivo</label>
-            <small>OpenGL e Vulkan implementados. Software como fallback.</small>
+            <small>Sobrescreve o backend gráfico apenas para este jogo.</small>
           </div>
           <select class="ps5-select" id="gopt-renderer">
             <option value="">Padrão Global</option>
+            <option value="Vulkan">Vulkan 1.3 (GPU — Recomendado)</option>
+            <option value="Direct3D 12">Direct3D 12 (GPU Windows)</option>
+            <option value="OpenGL">OpenGL 4.6 (GPU)</option>
             <option value="Software">Software (CPU Preciso)</option>
-            <option value="OpenGL">OpenGL 4.5+ (GPU)</option>
-            <option value="Vulkan">Vulkan 1.3 (GPU - Em desenvolvimento)</option>
           </select>
         </div>
         <div class="setting-row">
@@ -1849,6 +2588,78 @@
             <option value="true">16:9 Widescreen</option>
             <option value="false">4:3 Clássico</option>
           </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Não-Entrelaçamento &amp; Cheats Exclusivos</label>
+            <small>Ajustes aplicados automaticamente ao abrir apenas este título.</small>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select class="ps5-select" id="gopt-nointerlace" style="min-width:165px;">
+              <option value="">No-Interlace: Global</option>
+              <option value="true">No-Interlace: Ligado</option>
+              <option value="false">No-Interlace: Desligado</option>
+            </select>
+            <select class="ps5-select" id="gopt-cheats-enable" style="min-width:165px;">
+              <option value="">Cheats: Global</option>
+              <option value="true">Cheats: Ligado</option>
+              <option value="false">Cheats: Desligado</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>🗜 Conversor Embutido .ISO → .CHD (Economia de 40%–60%)</label>
+            <small id="gopt-chd-status">Compacta o jogo .ISO em .CHD sem perda de qualidade ou FPS.</small>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label class="ps5-check-item"><input type="checkbox" id="gopt-chd-del-orig" /> Remover .ISO após sucesso</label>
+            <button class="btn-pill" id="gopt-convert-chd" style="border-color:rgba(52,211,153,0.5); color:#a7f3d0;">🗜 Compactar para .CHD</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Música Tema do Game Hub (.mp3 / .ogg / .wav)</label>
+            <small id="gopt-theme-audio-label">Toca automaticamente ao parar o cursor sobre este jogo na tela inicial.</small>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-pill" id="gopt-pick-theme-audio">Escolher Música</button>
+            <button class="btn-pill" id="gopt-clear-theme-audio">Limpar</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Vídeo de Fundo do Game Hub (.mp4 / .webm)</label>
+            <small id="gopt-preview-video-label">Reproduz preview animado em loop atrás do jogo igual ao PS5.</small>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-pill" id="gopt-pick-preview-video">Escolher Vídeo</button>
+            <button class="btn-pill" id="gopt-clear-preview-video">Limpar</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <label>Pacote de Texturas HD (textures/&lt;SERIAL&gt;/)</label>
+            <small id="gopt-textures-status">Instale pacotes .zip de texturas HD e ative automaticamente o carregamento assíncrono.</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-pill" id="gopt-install-textures">📦 Instalar Pack HD (.zip)</button>
+            <button class="btn-pill" id="gopt-open-textures">📁 Abrir Pasta textures/</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <label>Cheats &amp; Patches (.pnach — 60 FPS / Widescreen)</label>
+              <small id="gopt-pnach-status">Salvo automaticamente em pcsx2/cheats/&lt;SERIAL&gt;.pnach (ative Cheats nas Configurações).</small>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-pill" style="height:32px; padding:0 14px; font-size:12px; border-color:rgba(88,196,255,0.5); color:#bae6fd;" id="gopt-download-60fps">⚡ Baixar &amp; Ativar 60 FPS</button>
+              <button class="btn-pill" style="height:32px; padding:0 14px; font-size:12px;" id="gopt-save-pnach">Salvar .pnach</button>
+            </div>
+          </div>
+          <div id="gopt-cheats-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <textarea class="ps5-input" id="gopt-pnach" rows="4" style="width:100%; font-family:Consolas,monospace; font-size:12px; padding:10px; resize:vertical;" placeholder="gametitle=Meu Jogo PS2&#10;// Cole aqui patches 60 FPS ou cheats .pnach (patch=1,EE,...)"></textarea>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;">
           <div style="display:flex; gap:10px;">

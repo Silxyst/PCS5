@@ -43,10 +43,64 @@ public sealed class GameOverrideEntry
 {
     public string? Title { get; set; }
     public string? CustomCover { get; set; }
+    public string? ThemeAudio { get; set; }
+    public string? PreviewVideo { get; set; }
     public string? Profile { get; set; }
     public int? Upscale { get; set; }
     public string? Renderer { get; set; }
     public bool? Widescreen { get; set; }
+    public bool? NoInterlacing { get; set; }
+    public bool? Cheats { get; set; }
+    public int? Anisotropy { get; set; }
+    public string? Shader { get; set; }
+}
+
+public sealed class ActivityCardEntry
+{
+    public string Id { get; set; } = "";
+    public string GamePath { get; set; } = "";
+    public string Serial { get; set; } = "";
+    public string Title { get; set; } = "";
+    public int Slot { get; set; }
+    public string? ThumbnailPath { get; set; }
+    public long CreatedAt { get; set; }
+}
+
+public sealed class ProfileConfig
+{
+    public string DisplayName { get; set; } = "AN0N";
+    public string Handle { get; set; } = "an0n.ps2";
+    public string Tag { get; set; } = "#PCS5";
+    public string Pronouns { get; set; } = "PS2 Legend";
+    public string ClanTag { get; set; } = "PCS5";
+    public string Bio { get; set; } = "Explorando clássicos do PlayStation 2 em 4K no PCS5.";
+    public string PrivateNote { get; set; } = "";
+    public string StatusMode { get; set; } = "online"; // online | playing | idle | dnd
+    public string CustomStatus { get; set; } = "Jogando no PCS5 (Vulkan)";
+    public string BannerImage { get; set; } = "";
+    public string BannerGradient { get; set; } = "linear-gradient(135deg, #003791 0%, #0070d1 50%, #38bdf8 100%)";
+    public string PrimaryColor { get; set; } = "#111626";
+    public string AccentColor { get; set; } = "#58c4ff";
+    public string AvatarDecoration { get; set; } = "ps5-ring"; // none | ps5-ring | sakura | gold-aura | cyber-flame | glitch
+    public string NameStyle { get; set; } = "default"; // default | cyber | neon | gold | sakura | bold-tech
+    public string ProfileEffect { get; set; } = "ps5-dust"; // none | sakura | ps5-dust | cyber-rain | stars
+    public string FavoriteGameId { get; set; } = "";
+    public string FavoriteGameNote { get; set; } = "Obra-prima do PlayStation 2";
+    public List<string> FavoriteGameTags { get; set; } = new() { "Clássico 10/10", "Rodando em 4K", "Nostalgia Pura" };
+    public string JoinedAt { get; set; } = DateTime.Now.ToString("MMM yyyy");
+}
+
+public sealed class UserAccountEntry
+{
+    public string Id { get; set; } = "default";
+    public string DisplayName { get; set; } = "AN0N";
+    public string AvatarImage { get; set; } = "";
+    public string AvatarGradient { get; set; } = "linear-gradient(135deg, #0070d1 0%, #38bdf8 100%)";
+    public string MemcardSlot1 { get; set; } = "Mcd001.ps2";
+    public List<string> Favorites { get; set; } = new();
+    public Dictionary<string, int> PlayTimes { get; set; } = new();
+    public List<RecentGameEntry> RecentGames { get; set; } = new();
+    public ProfileConfig Profile { get; set; } = new();
 }
 
 public sealed class PCS5ConfigData
@@ -67,18 +121,37 @@ public sealed class PCS5ConfigData
     public bool MemcardSlot2Enable { get; set; } = true;
     public bool SetupWizardDone { get; set; } = true;
     public string Language { get; set; } = "pt-BR";
-    public string Renderer { get; set; } = "Software";
-    public int Upscale { get; set; } = 2;
+    public string Renderer { get; set; } = "Vulkan";
+    public int Upscale { get; set; } = 3;
     public bool Widescreen { get; set; } = true;
     public bool LinearFilter { get; set; } = true;
     public bool FrameLimiter { get; set; } = true;
     public double SpeedMultiplier { get; set; } = 1.0;
     public bool Vsync { get; set; } = true;
+    public int Anisotropy { get; set; } = 16;
+    public bool NoInterlacing { get; set; } = false;
     public bool ShowFps { get; set; } = true;
     public bool ShowResolution { get; set; } = true;
     public int EmuVolume { get; set; } = 100;
     public bool Fullscreen { get; set; } = true;
     public bool FastBoot { get; set; } = true;
+    public bool Cheats { get; set; } = false;
+    public bool SharedMemoryCards { get; set; } = true;
+    public string RaUsername { get; set; } = "";
+    public string RaToken { get; set; } = "";
+    public long RaLoginTimestamp { get; set; }
+    public int RaScore { get; set; }
+    public int RaSoftcoreScore { get; set; }
+    public string RaApiKey { get; set; } = "";
+    public bool DiscordRpcEnabled { get; set; } = true;
+    public bool TrophyPopupsEnabled { get; set; } = true;
+    public bool ClipRecorderEnabled { get; set; } = true;
+    public bool RewindEnabled { get; set; } = false;
+    public string CloudSyncDir { get; set; } = "";
+    public bool CloudAutoSync { get; set; } = false;
+    public string ActiveUserId { get; set; } = "default";
+    public bool ShowUserSelectOnBoot { get; set; } = false;
+    public List<UserAccountEntry> Users { get; set; } = new();
     public bool UiAudio { get; set; } = true;
     public bool ShowShowcaseWhenEmpty { get; set; } = true;
     public string ControllerLayout { get; set; } = "auto";
@@ -88,10 +161,39 @@ public sealed class PCS5ConfigData
     public Dictionary<string, int> PlayTimes { get; set; } = new();
     public List<RecentGameEntry> RecentGames { get; set; } = new();
     public Dictionary<string, GameOverrideEntry> GameOverrides { get; set; } = new();
+    public List<ActivityCardEntry> ActivityCards { get; set; } = new();
+    public string UpdateRepo { get; set; } = "Silxyst/PCS5";
     public CustomizationConfig Customization { get; set; } = new();
+    public ProfileConfig Profile { get; set; } = new();
 }
 
-public sealed partial class PCS5Storage
+public sealed class BiosScanResult
+{
+    public string Dir { get; init; } = "";
+    public bool Exists { get; init; }
+    public int Count { get; init; }
+    public int ValidCount { get; init; }
+    public List<object> Files { get; init; } = new();
+}
+
+public sealed class MemcardListResult
+{
+    public string Dir { get; init; } = "";
+    public bool Slot1Enable { get; init; }
+    public string Slot1Filename { get; init; } = "";
+    public bool Slot2Enable { get; init; }
+    public string Slot2Filename { get; init; } = "";
+    public List<object> Cards { get; init; } = new();
+}
+
+public sealed class CaptureListResult
+{
+    public string SnapsDir { get; init; } = "";
+    public string VideosDir { get; init; } = "";
+    public List<Dictionary<string, object>> Items { get; init; } = new();
+}
+
+public sealed partial class PCS5Storage : IDisposable
 {
     public static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -100,13 +202,15 @@ public sealed partial class PCS5Storage
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private static readonly string[] GameExts = [".iso", ".elf", ".bin"];
+    private static readonly string[] GameExts = [".iso", ".elf", ".bin", ".chd", ".cso"];
     private static readonly string[] BiosExts = [".bin", ".rom", ".rom1", ".rom2", ".erom"];
     private static readonly string[] CoverExts = [".jpg", ".jpeg", ".png", ".webp"];
 
     private readonly string _repoRoot;
     private readonly string _dataDir;
     private readonly string _configPath;
+    private readonly object _cfgLock = new();
+    private string? _cachedConfigJson;
     private readonly ConcurrentDictionary<string, string?> _serialCache = new();
     private readonly ConcurrentDictionary<string, bool> _coverAttempted = new();
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
@@ -124,7 +228,7 @@ public sealed partial class PCS5Storage
 
     public void EnsureDirectories()
     {
-        foreach (string sub in new[] { "bios", "covers", "snaps", "sstates", "memcards", "videos", "logs" })
+        foreach (string sub in new[] { "bios", "covers", "snaps", "sstates", "memcards", "videos", "media", "logs" })
         {
             Directory.CreateDirectory(Path.Combine(_dataDir, sub));
         }
@@ -133,47 +237,87 @@ public sealed partial class PCS5Storage
 
     public PCS5ConfigData LoadConfig()
     {
-        PCS5ConfigData cfg;
-        try
+        lock (_cfgLock)
         {
-            if (File.Exists(_configPath))
+            if (_cachedConfigJson != null)
             {
-                string json = File.ReadAllText(_configPath, Encoding.UTF8);
-                cfg = JsonSerializer.Deserialize<PCS5ConfigData>(json, JsonOpts) ?? new PCS5ConfigData();
+                return JsonSerializer.Deserialize<PCS5ConfigData>(_cachedConfigJson, JsonOpts) ?? new PCS5ConfigData();
             }
-            else
+
+            PCS5ConfigData cfg;
+            try
+            {
+                if (File.Exists(_configPath))
+                {
+                    string json = File.ReadAllText(_configPath, Encoding.UTF8);
+                    cfg = JsonSerializer.Deserialize<PCS5ConfigData>(json, JsonOpts) ?? new PCS5ConfigData();
+                }
+                else
+                {
+                    cfg = new PCS5ConfigData();
+                }
+            }
+            catch
             {
                 cfg = new PCS5ConfigData();
             }
-        }
-        catch
-        {
-            cfg = new PCS5ConfigData();
-        }
 
-        bool dirty = false;
-        if (string.IsNullOrWhiteSpace(cfg.BiosDir) || !Directory.Exists(cfg.BiosDir)) { cfg.BiosDir = Path.Combine(_dataDir, "bios"); dirty = true; }
-        if (string.IsNullOrWhiteSpace(cfg.CoversDir) || !Directory.Exists(cfg.CoversDir)) { cfg.CoversDir = Path.Combine(_dataDir, "covers"); dirty = true; }
-        if (string.IsNullOrWhiteSpace(cfg.MemcardsDir) || !Directory.Exists(cfg.MemcardsDir)) { cfg.MemcardsDir = Path.Combine(_dataDir, "memcards"); dirty = true; }
-        if (string.IsNullOrWhiteSpace(cfg.SavestatesDir) || !Directory.Exists(cfg.SavestatesDir)) { cfg.SavestatesDir = Path.Combine(_dataDir, "sstates"); dirty = true; }
-        if (string.IsNullOrWhiteSpace(cfg.SnapshotsDir) || !Directory.Exists(cfg.SnapshotsDir)) { cfg.SnapshotsDir = Path.Combine(_dataDir, "snaps"); dirty = true; }
-        if (string.IsNullOrWhiteSpace(cfg.VideosDir) || !Directory.Exists(cfg.VideosDir)) { cfg.VideosDir = Path.Combine(_dataDir, "videos"); dirty = true; }
+            bool dirty = false;
+            if (string.IsNullOrWhiteSpace(cfg.BiosDir) || !Directory.Exists(cfg.BiosDir)) { cfg.BiosDir = Path.Combine(_dataDir, "bios"); dirty = true; }
+            if (string.IsNullOrWhiteSpace(cfg.CoversDir) || !Directory.Exists(cfg.CoversDir)) { cfg.CoversDir = Path.Combine(_dataDir, "covers"); dirty = true; }
+            string lrps2MemcardsDir = Path.Combine(_dataDir, "libretro", "system", "pcsx2", "memcards");
+            Directory.CreateDirectory(lrps2MemcardsDir);
+            string legacyMemcardsDir = Path.Combine(_dataDir, "memcards");
+            if (string.IsNullOrWhiteSpace(cfg.MemcardsDir) || !Directory.Exists(cfg.MemcardsDir) ||
+                string.Equals(Path.GetFullPath(cfg.MemcardsDir), Path.GetFullPath(legacyMemcardsDir), StringComparison.OrdinalIgnoreCase))
+            {
+                cfg.MemcardsDir = lrps2MemcardsDir;
+                dirty = true;
+            }
+            if (string.IsNullOrWhiteSpace(cfg.SavestatesDir) || !Directory.Exists(cfg.SavestatesDir)) { cfg.SavestatesDir = Path.Combine(_dataDir, "sstates"); dirty = true; }
+            if (string.IsNullOrWhiteSpace(cfg.SnapshotsDir) || !Directory.Exists(cfg.SnapshotsDir)) { cfg.SnapshotsDir = Path.Combine(_dataDir, "snaps"); dirty = true; }
+            if (string.IsNullOrWhiteSpace(cfg.VideosDir) || !Directory.Exists(cfg.VideosDir)) { cfg.VideosDir = Path.Combine(_dataDir, "videos"); dirty = true; }
 
-        string defaultGamesDir = Path.Combine(_repoRoot, "Games");
-        if (cfg.IsoDirs.Count == 0 && Directory.Exists(defaultGamesDir))
-        {
-            cfg.IsoDirs.Add(defaultGamesDir);
-            dirty = true;
+            string defaultGamesDir = Path.Combine(_repoRoot, "Games");
+            if (cfg.IsoDirs.Count == 0 && Directory.Exists(defaultGamesDir))
+            {
+                cfg.IsoDirs.Add(defaultGamesDir);
+                dirty = true;
+            }
+
+            if (dirty || !File.Exists(_configPath))
+            {
+                SaveConfigLocked(cfg);
+            }
+            else
+            {
+                _cachedConfigJson = JsonSerializer.Serialize(cfg, JsonOpts);
+            }
+            return cfg;
         }
-
-        if (dirty || !File.Exists(_configPath)) SaveConfig(cfg);
-        return cfg;
     }
 
     public void SaveConfig(PCS5ConfigData cfg)
     {
+        lock (_cfgLock)
+        {
+            SaveConfigLocked(cfg);
+        }
+    }
+
+    private void SaveConfigLocked(PCS5ConfigData cfg)
+    {
         Directory.CreateDirectory(_dataDir);
-        File.WriteAllText(_configPath, JsonSerializer.Serialize(cfg, JsonOpts), new UTF8Encoding(false));
+        string serialized = JsonSerializer.Serialize(cfg, JsonOpts);
+        string tmpPath = _configPath + ".tmp";
+        File.WriteAllText(tmpPath, serialized, new UTF8Encoding(false));
+        File.Move(tmpPath, _configPath, overwrite: true);
+        _cachedConfigJson = serialized;
+    }
+
+    public void Dispose()
+    {
+        try { _http.Dispose(); } catch { }
     }
 
     public string? FindCoverUrl(string? title, string? serial, string coversDir)
@@ -187,6 +331,19 @@ public sealed partial class PCS5Storage
                 string cand = Path.Combine(coversDir, $"{b}{ext}");
                 if (File.Exists(cand)) return $"/api/cover?file={Uri.EscapeDataString(cand)}";
             }
+        }
+        return null;
+    }
+
+    private string? FindGameMediaUrl(string serial, string[] exts)
+    {
+        if (string.IsNullOrWhiteSpace(serial) || serial is "PS2-DISC" or "PS2-ELF") return null;
+        string mediaDir = Path.Combine(_dataDir, "media", serial);
+        if (!Directory.Exists(mediaDir)) return null;
+        foreach (string f in Directory.EnumerateFiles(mediaDir))
+        {
+            if (exts.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                return $"/api/cover?file={Uri.EscapeDataString(f)}";
         }
         return null;
     }
@@ -222,7 +379,10 @@ public sealed partial class PCS5Storage
         var results = new List<Dictionary<string, object?>>();
         var favSet = new HashSet<string>(cfg.Favorites, StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var excluded = cfg.ExcludedPaths.Select(p => Path.GetFullPath(p).ToLowerInvariant()).ToList();
+        var excluded = cfg.ExcludedPaths
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => Path.GetFullPath(p).ToLowerInvariant())
+            .ToList();
 
         bool IsExcluded(string target)
         {
@@ -270,6 +430,13 @@ public sealed partial class PCS5Storage
                         ? $"/api/cover?file={Uri.EscapeDataString(ov.CustomCover)}"
                         : FindCoverUrl(finalTitle, serial, cfg.CoversDir) ?? FindCoverUrl(cleanTitle, serial, cfg.CoversDir);
 
+                    string? themeAudioUrl = (!string.IsNullOrWhiteSpace(ov?.ThemeAudio) && File.Exists(ov!.ThemeAudio))
+                        ? $"/api/cover?file={Uri.EscapeDataString(ov.ThemeAudio)}"
+                        : FindGameMediaUrl(serial, new[] { ".mp3", ".ogg", ".wav", ".m4a", ".flac" });
+                    string? previewVideoUrl = (!string.IsNullOrWhiteSpace(ov?.PreviewVideo) && File.Exists(ov!.PreviewVideo))
+                        ? $"/api/cover?file={Uri.EscapeDataString(ov.PreviewVideo)}"
+                        : FindGameMediaUrl(serial, new[] { ".mp4", ".webm" });
+
                     int effUpscale = ov?.Upscale ?? cfg.Upscale;
                     results.Add(new Dictionary<string, object?>
                     {
@@ -282,6 +449,8 @@ public sealed partial class PCS5Storage
                         ["genre"] = "PlayStation 2",
                         ["description"] = $"Arquivo local pronto para execução direta no núcleo PCS5 Core v1.0 ({effUpscale}x GS Rasterizer).",
                         ["coverUrl"] = coverUrl,
+                        ["themeAudioUrl"] = themeAudioUrl,
+                        ["previewVideoUrl"] = previewVideoUrl,
                         ["accent"] = "#58c4ff",
                         ["gradient"] = new[] { "#0d2238", "#1f4e5f", "#070d19" },
                         ["favorite"] = favSet.Contains(fullPath),
@@ -326,7 +495,69 @@ public sealed partial class PCS5Storage
         return results.Cast<object>().ToList();
     }
 
-    public object ScanBios(string biosDir)
+    private static (string regionCode, string regionLabel, string version, string date) InspectBiosMetadata(string fullPath, string fileName)
+    {
+        string regionCode = "";
+        string version = "PS2 BIOS";
+        string date = "";
+
+        try
+        {
+            // Read ROMVER signature (e.g. "0160AC20020207" / "0200EC20040614" / "0100JC20000117") from the BIOS ROM
+            using var fs = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            int toRead = (int)Math.Min(fs.Length, 512 * 1024); // ROMVER sits in the first ~512 KB
+            byte[] buf = new byte[toRead];
+            int n = fs.Read(buf, 0, toRead);
+            string ascii = Encoding.ASCII.GetString(buf, 0, n);
+            var m = Regex.Match(ascii, @"(\d{4})([AEJCHTX])C(\d{4})(\d{2})(\d{2})");
+            if (m.Success)
+            {
+                string verRaw = m.Groups[1].Value;
+                version = $"v{verRaw[..2]}.{verRaw[2..]}";
+                date = $"{m.Groups[3].Value}-{m.Groups[4].Value}-{m.Groups[5].Value}";
+                regionCode = m.Groups[2].Value switch
+                {
+                    "A" or "X" => "US",
+                    "E" => "EU",
+                    "J" => "JP",
+                    "C" => "CN",
+                    "H" or "T" => "HK",
+                    _ => "",
+                };
+            }
+        }
+        catch { }
+
+        if (string.IsNullOrEmpty(regionCode))
+        {
+            string u = fileName.ToUpperInvariant();
+            if (u.Contains("USA") || u.Contains("NTSC-U") || u.Contains("39001") || u.Contains("70012") || u.Contains("77001") || u.Contains("90001") || u.Contains("0200A"))
+                regionCode = "US";
+            else if (u.Contains("PAL") || u.Contains("EUR") || u.Contains("30004") || u.Contains("70004") || u.Contains("75004") || u.Contains("90004") || u.Contains("0200E"))
+                regionCode = "EU";
+            else if (u.Contains("JAP") || u.Contains("JPN") || u.Contains("10000") || u.Contains("30000") || u.Contains("50000") || u.Contains("70000") || u.Contains("0200J"))
+                regionCode = "JP";
+            else if (u.Contains("CHN") || u.Contains("CHINA") || u.Contains("50009"))
+                regionCode = "CN";
+            else if (u.Contains("HK") || u.Contains("ASIA") || u.Contains("0200H"))
+                regionCode = "HK";
+            else
+                regionCode = "GLOBAL";
+        }
+
+        string regionLabel = regionCode switch
+        {
+            "US" => "USA (NTSC-U)",
+            "EU" => "Europa (PAL)",
+            "JP" => "Japão (NTSC-J)",
+            "CN" => "China (NTSC-C)",
+            "HK" => "Ásia / HK (NTSC-J)",
+            _ => "PS2 Global",
+        };
+        return (regionCode, regionLabel, version, date);
+    }
+
+    public BiosScanResult ScanBios(string biosDir)
     {
         var files = new List<object>();
         bool exists = !string.IsNullOrWhiteSpace(biosDir) && Directory.Exists(biosDir);
@@ -341,6 +572,7 @@ public sealed partial class PCS5Storage
                 var fi = new FileInfo(full);
                 bool valid = fi.Length == 4194304 || fi.Length == 2097152;
                 if (valid) validCount++;
+                var (regionCode, regionLabel, version, date) = InspectBiosMetadata(full, fi.Name);
                 files.Add(new
                 {
                     name = fi.Name,
@@ -348,24 +580,25 @@ public sealed partial class PCS5Storage
                     sizeBytes = fi.Length,
                     sizeMB = (fi.Length / (1024.0 * 1024.0)).ToString("0.00"),
                     validSize = valid,
-                    version = "PS2 BIOS",
-                    region = fi.Name.Contains("e", StringComparison.OrdinalIgnoreCase) ? "EUR/PS2" : "PS2",
-                    date = "",
+                    version,
+                    region = regionLabel,
+                    regionCode,
+                    date,
                 });
             }
         }
 
-        return new
+        return new BiosScanResult
         {
-            dir = biosDir,
-            exists,
-            count = files.Count,
-            validCount,
-            files,
+            Dir = biosDir,
+            Exists = exists,
+            Count = files.Count,
+            ValidCount = validCount,
+            Files = files,
         };
     }
 
-    public object ListMemcards(PCS5ConfigData cfg)
+    public MemcardListResult ListMemcards(PCS5ConfigData cfg)
     {
         Directory.CreateDirectory(cfg.MemcardsDir);
         var cards = Directory.GetFiles(cfg.MemcardsDir)
@@ -374,7 +607,7 @@ public sealed partial class PCS5Storage
             {
                 var fi = new FileInfo(f);
                 double mb = Math.Round(fi.Length / (1024.0 * 1024.0), 1);
-                return new
+                return (object)new
                 {
                     name = fi.Name,
                     fullPath = f,
@@ -385,21 +618,20 @@ public sealed partial class PCS5Storage
                     modifiedAt = fi.LastWriteTimeUtc.ToString("O"),
                 };
             })
-            .OrderBy(c => c.name)
             .ToList();
 
-        return new
+        return new MemcardListResult
         {
-            dir = cfg.MemcardsDir,
-            slot1Enable = cfg.MemcardSlot1Enable,
-            slot1Filename = cfg.MemcardSlot1,
-            slot2Enable = cfg.MemcardSlot2Enable,
-            slot2Filename = cfg.MemcardSlot2,
-            cards,
+            Dir = cfg.MemcardsDir,
+            Slot1Enable = cfg.MemcardSlot1Enable,
+            Slot1Filename = cfg.MemcardSlot1,
+            Slot2Enable = cfg.MemcardSlot2Enable,
+            Slot2Filename = cfg.MemcardSlot2,
+            Cards = cards,
         };
     }
 
-    public object ListCaptures(PCS5ConfigData cfg)
+    public CaptureListResult ListCaptures(PCS5ConfigData cfg)
     {
         var items = new List<Dictionary<string, object>>();
         void Scan(string dir, string kind, string[] exts)
@@ -426,6 +658,6 @@ public sealed partial class PCS5Storage
         Scan(cfg.SnapshotsDir, "image", CoverExts);
         Scan(cfg.VideosDir, "video", [".mp4", ".webm", ".mkv", ".avi"]);
         items.Sort((a, b) => ((long)b["ticks"]).CompareTo((long)a["ticks"]));
-        return new { snapsDir = cfg.SnapshotsDir, videosDir = cfg.VideosDir, items };
+        return new CaptureListResult { SnapsDir = cfg.SnapshotsDir, VideosDir = cfg.VideosDir, Items = items };
     }
 }

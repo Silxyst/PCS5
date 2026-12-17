@@ -89,6 +89,10 @@ class PS5AudioEngine {
   }
 
   // Authentic PS5 soft crystalline focus tick (dual harmonic)
+  playNav() {
+    this.playMove();
+  }
+
   playMove() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -200,7 +204,85 @@ class PS5AudioEngine {
     });
   }
 
-  // PS5 Startup golden chime
+  // Authentic PS5 Trophy Unlock Chime (bronze / silver / gold / platinum)
+  playTrophyUnlock(tier = 'gold') {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = tier === 'platinum'
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
+      : tier === 'gold'
+        ? [587.33, 739.99, 880.0, 1174.66]
+        : [523.25, 659.25, 1046.5];
+
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      harm.type = 'triangle';
+      const t = now + idx * 0.085;
+      osc.frequency.setValueAtTime(freq, t);
+      harm.frequency.setValueAtTime(freq * 2, t);
+      const peak = Math.max(0.0001, 0.055 * this.sfxVolume);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      osc.connect(gain);
+      harm.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      harm.start(t);
+      osc.stop(t + 1.0);
+      harm.stop(t + 1.0);
+    });
+  }
+
+  // Authentic PS5 Console Power-On Beep + Ethereal Swell (plays automatically on launch)
+  playConsolePowerOn() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Subtle console hardware power-on beep
+    const beep = ctx.createOscillator();
+    const beepGain = ctx.createGain();
+    beep.type = 'sine';
+    beep.frequency.setValueAtTime(1760, now);
+    beepGain.gain.setValueAtTime(0.0001, now);
+    beepGain.gain.linearRampToValueAtTime(Math.max(0.0001, 0.032 * this.sfxVolume), now + 0.012);
+    beepGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    beep.connect(beepGain);
+    beepGain.connect(ctx.destination);
+    beep.start(now);
+    beep.stop(now + 0.16);
+
+    // 2. Deep cinematic PS5 nebula bass swell + harmonic shimmer
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(180, now + 0.15);
+    filter.frequency.exponentialRampToValueAtTime(1400, now + 1.8);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 3.4);
+    filter.connect(ctx.destination);
+
+    const padFreqs = [65.41, 130.81, 196.0, 293.66, 392.0, 523.25];
+    padFreqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx < 2 ? 'sine' : 'triangle';
+      const t = now + 0.18 + idx * 0.12;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, (idx < 2 ? 0.038 : 0.022) * this.sfxVolume), t + 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+      osc.connect(gain);
+      gain.connect(filter);
+      osc.start(t);
+      osc.stop(t + 2.9);
+    });
+  }
+
+  // PS5 Startup golden chime (when entering Home OS)
   playBoot() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -213,7 +295,7 @@ class PS5AudioEngine {
       const t = now + idx * 0.075;
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(Math.max(0.0001, 0.042 * this.sfxVolume), t + 0.22);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, 0.044 * this.sfxVolume), t + 0.22);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
       osc.connect(gain);
       gain.connect(ctx.destination);

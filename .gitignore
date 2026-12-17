@@ -1,19 +1,32 @@
-﻿# Build outputs
+# Build outputs & installers (large binaries go to GitHub Releases)
 **/bin/
 **/obj/
 build_output.txt
 PCS5-App/
+dist/
+installer/staging/
+installer/out-setup/
+installer-app/pcs5-payload.zip
 windows-app-shell/webview-data/
 
-# Native libretro core (downloaded by scripts/fetch-lrps2.ps1)
+# Downloaded emulation runtimes (fetched via scripts/fetch-pcsx2.ps1 or fetch-lrps2.ps1)
+runtime/
 pcs5-core/native/win-x64/pcsx2_libretro.dll
 pcs5-core/native/win-x64/*.dll
 
-# Local data (config, saves, bios copies)
+# Local user data, configs, credentials, saves, games & BIOS (NEVER commit!)
 data/
 Games/
+*.iso
+*.chd
+*.cso
+*.p2s
+*.p2s.backup
+*.ps2
+*.mcd
+*.bin
 
-# OS/editor
+# OS / Editor
 .DS_Store
 Thumbs.db
 *.user

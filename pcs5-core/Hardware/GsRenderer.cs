@@ -19,7 +19,7 @@ public enum GsRendererType
     Null = 11    // Null device (for headless)
 }
 
-public sealed class GsRenderer
+public sealed class GsRenderer : IDisposable
 {
     // Renderer type selection
     public GsRendererType Type { get; private set; } = GsRendererType.SW;
@@ -110,22 +110,40 @@ public sealed class GsRenderer
     public void Initialize(GsRendererType type, int width = 640, int height = 448, int upscale = 1)
     {
         Type = type;
-        
+
         if (type == GsRendererType.OGL)
         {
-            _gpuRenderer = new OpenGLRenderer();
-            _gpuRenderer.Initialize(width, height, upscale);
+            try
+            {
+                _gpuRenderer = new OpenGLRenderer();
+                _gpuRenderer.Initialize(width, height, upscale);
+            }
+            catch
+            {
+                try { _gpuRenderer?.Dispose(); } catch { }
+                _gpuRenderer = null;
+                Type = GsRendererType.SW;
+            }
         }
         else if (type == GsRendererType.VK)
         {
-            _gpuRenderer = new VulkanRenderer();
-            _gpuRenderer.Initialize(width, height, upscale);
+            try
+            {
+                _gpuRenderer = new VulkanRenderer();
+                _gpuRenderer.Initialize(width, height, upscale);
+            }
+            catch
+            {
+                try { _gpuRenderer?.Dispose(); } catch { }
+                _gpuRenderer = null;
+                Type = GsRendererType.SW;
+            }
         }
         else
         {
             _gpuRenderer = null;
         }
-        
+
         SetInternalResolution(width, height, upscale);
     }
     
@@ -137,6 +155,30 @@ public sealed class GsRenderer
         if (_gpuRenderer != null)
             return _gpuRenderer.Name;
         return "Software";
+    }
+
+    /// <summary>
+    /// Changes the active renderer type (reinitializes the GPU backend if needed).
+    /// </summary>
+    public void SetRenderer(GsRendererType type, int width = 640, int height = 448, int upscale = 1)
+    {
+        // Dispose existing GPU renderer if any
+        try { _gpuRenderer?.Dispose(); } catch { }
+        _gpuRenderer = null;
+
+        Initialize(type, width, height, upscale);
+    }
+
+    public static GsRendererType ParseType(string? name)
+    {
+        return (name ?? "Software").Trim() switch
+        {
+            "OpenGL" or "OGL" => GsRendererType.OGL,
+            "Vulkan" or "VK" => GsRendererType.VK,
+            "Software" or "SW" => GsRendererType.SW,
+            "Null" => GsRendererType.Null,
+            _ => GsRendererType.SW,
+        };
     }
 
     public void Reset()
@@ -888,6 +930,7 @@ public sealed class GsRenderer
     /// </summary>
     public void Dispose()
     {
-        _gpuRenderer?.Dispose();
+        try { _gpuRenderer?.Dispose(); } catch { }
+        _gpuRenderer = null;
     }
 }

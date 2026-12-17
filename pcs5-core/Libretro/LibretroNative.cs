@@ -13,12 +13,30 @@ public static class LibretroNative
     public const uint RETRO_ENVIRONMENT_GET_CAN_DUPE = 3;
     public const uint RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY = 9;
     public const uint RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10;
+    public const uint RETRO_ENVIRONMENT_SET_HW_RENDER = 14;
+    public const uint RETRO_ENVIRONMENT_GET_VARIABLE = 15;
+    public const uint RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE = 23;
     public const uint RETRO_ENVIRONMENT_GET_LOG_INTERFACE = 27;
     public const uint RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY = 31;
+    public const uint RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER = 56;
+
+    public const uint RETRO_HW_CONTEXT_NONE = 0;
+    public const uint RETRO_HW_CONTEXT_OPENGL = 1;
+    public const uint RETRO_HW_CONTEXT_OPENGLES2 = 2;
+    public const uint RETRO_HW_CONTEXT_OPENGL_CORE = 3;
+    public const uint RETRO_HW_CONTEXT_OPENGLES3 = 4;
+    public const uint RETRO_HW_CONTEXT_VULKAN = 6;
+    public const uint RETRO_HW_CONTEXT_D3D11 = 7;
+
+    public static readonly IntPtr RETRO_HW_FRAME_BUFFER_VALID = new(-1);
+
+    public const int RETRO_RUMBLE_STRONG = 0;
+    public const int RETRO_RUMBLE_WEAK = 1;
 
     public const int RETRO_PIXEL_FORMAT_XRGB8888 = 1;
 
     public const uint RETRO_DEVICE_JOYPAD = 1;
+    public const uint RETRO_DEVICE_ANALOG = 5;
 
     public const uint RETRO_DEVICE_ID_JOYPAD_B = 0;
     public const uint RETRO_DEVICE_ID_JOYPAD_Y = 1;
@@ -37,10 +55,24 @@ public static class LibretroNative
     public const uint RETRO_DEVICE_ID_JOYPAD_L3 = 14;
     public const uint RETRO_DEVICE_ID_JOYPAD_R3 = 15;
 
+    // Analog device indices (used when device==RETRO_DEVICE_ANALOG in InputStateCallback)
+    public const uint RETRO_DEVICE_INDEX_ANALOG_LEFT = 0;   // left stick (X/Y)
+    public const uint RETRO_DEVICE_INDEX_ANALOG_RIGHT = 1;  // right stick (X/Y)
+    public const uint RETRO_DEVICE_INDEX_ANALOG_BUTTON = 2; // analog buttons (id maps to JOYPAD button IDs 0-15)
+    public const uint RETRO_DEVICE_ID_ANALOG_X = 0;         // left stick X
+    public const uint RETRO_DEVICE_ID_ANALOG_Y = 1;         // left stick Y
+
     public const int RETRO_LOG_DEBUG = 0;
     public const int RETRO_LOG_INFO = 1;
     public const int RETRO_LOG_WARN = 2;
     public const int RETRO_LOG_ERROR = 3;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct retro_variable
+{
+    public IntPtr key;
+    public IntPtr value;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -115,6 +147,42 @@ public delegate void retro_log_printf_t(int level, IntPtr fmt, IntPtr arg3, IntP
 public struct retro_log_callback
 {
     public IntPtr log;
+}
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void retro_hw_context_reset_t();
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate nuint retro_hw_get_current_framebuffer_t();
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate IntPtr retro_hw_get_proc_address_t([MarshalAs(UnmanagedType.LPStr)] string sym);
+
+[StructLayout(LayoutKind.Sequential)]
+public struct retro_hw_render_callback
+{
+    public uint context_type;
+    public IntPtr context_reset;
+    public IntPtr get_current_framebuffer;
+    public IntPtr get_proc_address;
+    [MarshalAs(UnmanagedType.I1)] public bool depth;
+    [MarshalAs(UnmanagedType.I1)] public bool stencil;
+    [MarshalAs(UnmanagedType.I1)] public bool bottom_left_origin;
+    public uint version_major;
+    public uint version_minor;
+    [MarshalAs(UnmanagedType.I1)] public bool cache_context;
+    public IntPtr context_destroy;
+    [MarshalAs(UnmanagedType.I1)] public bool debug_context;
+}
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+[return: MarshalAs(UnmanagedType.I1)]
+public delegate bool retro_set_rumble_state_t(uint port, int effect, ushort strength);
+
+[StructLayout(LayoutKind.Sequential)]
+public struct retro_rumble_interface
+{
+    public IntPtr set_rumble_state;
 }
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

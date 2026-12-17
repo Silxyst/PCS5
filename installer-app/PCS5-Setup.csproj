@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>PCS5-Setup</AssemblyName>
+    <RootNamespace>PCS5.Setup</RootNamespace>
+    <ApplicationIcon>..\windows-app-shell\pcs5.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Version>1.0.0</Version>
+    <Product>PCS5 — Emulador de PlayStation 2</Product>
+    <Company>PCS5 Project</Company>
+    <FileDescription>Instalador Oficial do PCS5 (PlayStation 2 Emulator • Console OS)</FileDescription>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\windows-app-shell\pcs5-icon-hd.png" LogicalName="pcs5-icon-hd.png" />
+    <EmbeddedResource Include="pcs5-payload.zip" LogicalName="pcs5-payload.zip" Condition="Exists('pcs5-payload.zip')" />
+  </ItemGroup>
+</Project>

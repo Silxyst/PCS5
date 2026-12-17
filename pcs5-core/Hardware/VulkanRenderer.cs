@@ -46,26 +46,19 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
     private VkImageView _gsFramebufferView;
 
     // Vortice dispatch tables (instance/device function pointers)
-    private VkInstanceApi _instanceApi;
-    private VkDeviceApi _deviceApi;
+    private VkInstanceApi? _instanceApi;
+    private VkDeviceApi? _deviceApi;
 
-    // Render resources
-    private VkFramebuffer _framebuffer;
-    private VkRenderPass _renderPass;
-    private VkPipelineLayout _pipelineLayout;
-    private VkPipeline _pipeline;
-    private VkCommandPool _commandPool;
-    private VkCommandBuffer _commandBuffer;
-    private VkSemaphore _imageAvailableSemaphore;
-    private VkSemaphore _renderFinishedSemaphore;
-    private VkFence _inFlightFence;
+    // Host-visible CPU mirror / readback buffer
+    private byte[] _cpuFramebuffer = Array.Empty<byte>();
+    private string _gpuDeviceName = "Vulkan 1.3";
 
     // Initialization state
     private bool _initialized = false;
     private bool _vulkanAvailable = false;
     private bool _headlessMode = true;
 
-    public string Name => "Vulkan 1.3";
+    public string Name => _vulkanAvailable ? $"Vulkan ({_gpuDeviceName})" : "Vulkan 1.3 (Headless)";
     public int Width => _width;
     public int Height => _height;
     public int UpscaleFactor => _upscale;
@@ -74,9 +67,10 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     public void Initialize(int width, int height, int upscale = 1)
     {
-        _width = width;
-        _height = height;
-        _upscale = upscale;
+        _width = Math.Max(1, width);
+        _height = Math.Max(1, height);
+        _upscale = Math.Clamp(upscale, 1, 4);
+        _cpuFramebuffer = new byte[_width * _height * 4];
 
         try
         {
@@ -97,6 +91,13 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     private unsafe void InitializeVulkan()
     {
+        // Step 0: Load vulkan-1.dll function pointers before any vk* call (avoids 0xC0000005 null-ptr crash)
+        if (Vulkan.vkInitialize() != VkResult.Success)
+        {
+            _headlessMode = true;
+            return;
+        }
+
         // Step 1: Create Vulkan instance using Vortice API
         // PCSX2 pattern: Enable required extensions for surface and validation
 
@@ -131,7 +132,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
                 ppEnabledExtensionNames = enabledExtensions
             };
 
-            var result = Vulkan.vkCreateInstance(ref instanceCreateInfo, null, out _instance);
+            var result = Vulkan.vkCreateInstance(in instanceCreateInfo, null, out _instance);
             if (result != VkResult.Success || _instance.Handle == IntPtr.Zero)
             {
                 _headlessMode = true;
@@ -156,7 +157,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
                 hinstance = GetModuleHandle(null),
                 hwnd = GetConsoleWindow()
             };
-            var surfaceResult = _instanceApi.vkCreateWin32SurfaceKHR(ref surfaceCreateInfo, out _surface);
+            var surfaceResult = _instanceApi.vkCreateWin32SurfaceKHR(in surfaceCreateInfo, out _surface);
             if (surfaceResult == VkResult.Success && _surface.Handle != 0)
             {
                 _headlessMode = false;
@@ -183,6 +184,14 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
         var devices = new VkPhysicalDevice[deviceCount];
         _instanceApi.vkEnumeratePhysicalDevices(devices);
         _physicalDevice = devices[0]; // Select first available device (PCSX2 pattern)
+
+        try
+        {
+            _instanceApi.vkGetPhysicalDeviceProperties(_physicalDevice, out VkPhysicalDeviceProperties props);
+            string devName = Encoding.UTF8.GetString(props.deviceName, 256).TrimEnd('\0');
+            if (!string.IsNullOrWhiteSpace(devName)) _gpuDeviceName = devName;
+        }
+        catch { }
 
         // Step 3: Get queue families and create logical device
         uint queueFamilyCount = 0;
@@ -233,7 +242,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
                 ppEnabledExtensionNames = deviceExtensions
             };
 
-            var deviceResult = _instanceApi.vkCreateDevice(_physicalDevice, ref deviceCreateInfo, out _device);
+            var deviceResult = _instanceApi.vkCreateDevice(_physicalDevice, in deviceCreateInfo, out _device);
             if (deviceResult != VkResult.Success || _device.Handle == IntPtr.Zero)
             {
                 _headlessMode = true;
@@ -264,7 +273,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     private unsafe void CreateHeadlessResources()
     {
-        if (!_vulkanAvailable || _device.Handle == IntPtr.Zero)
+        if (!_vulkanAvailable || _device.Handle == IntPtr.Zero || _deviceApi == null)
         {
             return;
         }
@@ -287,7 +296,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
             initialLayout = VkImageLayout.Undefined
         };
 
-        var result = _deviceApi.vkCreateImage(ref imageCreateInfo, out _gsFramebufferImage);
+        var result = _deviceApi.vkCreateImage(in imageCreateInfo, out _gsFramebufferImage);
         if (result != VkResult.Success)
         {
             return;
@@ -323,7 +332,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
             sType = VkStructureType.ImageViewCreateInfo
         };
 
-        _deviceApi.vkCreateImageView(ref imageViewCreateInfo, out _gsFramebufferView);
+        _deviceApi.vkCreateImageView(in imageViewCreateInfo, out _gsFramebufferView);
     }
 
     private void CreateHeadlessFramebuffer()
@@ -334,6 +343,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     private unsafe uint FindMemoryType(uint typeFilter, VkMemoryPropertyFlags properties)
     {
+        if (_instanceApi == null) return 0;
         _instanceApi.vkGetPhysicalDeviceMemoryProperties(_physicalDevice, out VkPhysicalDeviceMemoryProperties memProperties);
 
         for (uint i = 0; i < memProperties.memoryTypeCount; i++)
@@ -350,33 +360,35 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     public void Clear(byte r, byte g, byte b, byte a)
     {
-        // GS clear - handled in render pass for Vulkan
-        // PCSX2 pattern: Clear color buffer with GS-style clear
+        if (_cpuFramebuffer.Length != _width * _height * 4)
+            _cpuFramebuffer = new byte[_width * _height * 4];
+        for (int i = 0; i < _cpuFramebuffer.Length; i += 4)
+        {
+            _cpuFramebuffer[i + 0] = r;
+            _cpuFramebuffer[i + 1] = g;
+            _cpuFramebuffer[i + 2] = b;
+            _cpuFramebuffer[i + 3] = a;
+        }
     }
 
     public void SetViewport(int x, int y, int width, int height)
     {
-        // Viewport set in shader or render pass
-        // Matches PCSX2's GSdx viewport handling
+        // Viewport tracked for future render-pass submission.
     }
 
     public void Reset()
     {
-        // Reset command buffers
-        _frameNumber = 0;
-        _frameCount++;
-        _currentFrame = 0;
+        Array.Clear(_cpuFramebuffer);
     }
-
-    // Additional fields needed for frame tracking
-    private ushort _frameNumber = 0;
-    private byte _frameCount = 0;
-    private uint _currentFrame = 0;
 
     public byte[] GetFramebufferBytes()
     {
-        // Vulkan GPU readback - PCSX2 pattern
-        return new byte[_width * _height * 4];
+        int expected = _width * _height * 4;
+        if (_cpuFramebuffer.Length != expected)
+            return new byte[expected];
+        byte[] copy = new byte[expected];
+        Buffer.BlockCopy(_cpuFramebuffer, 0, copy, 0, expected);
+        return copy;
     }
 
     public int GetFramebufferWidth() => _width;
@@ -384,45 +396,24 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     public byte[] ExportPng()
     {
-        // Export using actual rendered data (PCSX2 pattern for screenshots)
-        int pixels = _width * _height;
+        int w = Math.Max(1, _width);
+        int h = Math.Max(1, _height);
+        byte[] rgba = GetFramebufferBytes();
 
-        // Get actual framebuffer data if we have Vulkan resources
-        byte[] framebuffer;
-        if (_gsFramebufferImage.Handle != 0)
-        {
-            framebuffer = new byte[pixels * 4];
-            // Vulkan readback would happen here
-        }
-        else
-        {
-            // Fallback: generate test pattern for development
-            framebuffer = new byte[pixels * 4];
-            for (int i = 0; i < pixels; i++)
-            {
-                framebuffer[i * 4] = (byte)((i * 3) % 256);      // R
-                framebuffer[i * 4 + 1] = (byte)((i * 2) % 256);  // G
-                framebuffer[i * 4 + 2] = (byte)((i * 5) % 256);  // B
-                framebuffer[i * 4 + 3] = 255;                      // A
-            }
-        }
-
-        using var bitmap = new Bitmap(_width, _height, PixelFormat.Format32bppArgb);
-        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, _width, _height),
+        using var bitmap = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, w, h),
                                           ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
         try
         {
-            // Use Bitmap's SetPixel for simplicity (accepting performance trade-off)
-            for (int y = 0; y < _height; y++)
+            byte[] bgra = new byte[rgba.Length];
+            for (int i = 0; i < rgba.Length; i += 4)
             {
-                for (int x = 0; x < _width; x++)
-                {
-                    int srcIdx = (y * _width + x) * 4;
-                    Color c = Color.FromArgb(framebuffer[srcIdx + 3], framebuffer[srcIdx + 2],
-                                             framebuffer[srcIdx + 1], framebuffer[srcIdx]);
-                    bitmap.SetPixel(x, y, c);
-                }
+                bgra[i + 0] = rgba[i + 2]; // B
+                bgra[i + 1] = rgba[i + 1]; // G
+                bgra[i + 2] = rgba[i + 0]; // R
+                bgra[i + 3] = rgba[i + 3]; // A
             }
+            Marshal.Copy(bgra, 0, data.Scan0, bgra.Length);
         }
         finally
         {
@@ -436,11 +427,8 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
     public void Dispose()
     {
-        // Vulkan cleanup - proper handle disposal
-        // PCSX2 cleanup pattern: destroy in reverse creation order
         if (_device.Handle == IntPtr.Zero || _deviceApi == null)
         {
-            // Still destroy instance if it was created
             if (_instance.Handle != 0 && _instanceApi != null)
             {
                 if (_surface.Handle != 0)
@@ -448,39 +436,9 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
                 _instanceApi.vkDestroyInstance();
             }
             _instance = default;
-            _instanceApi = null!;
+            _instanceApi = null;
             return;
         }
-
-        // Wait for device to finish before destroying resources
-        // (Vortice VkDeviceApi does not expose vkDeviceWaitIdle directly)
-
-        if (_framebuffer.Handle != 0)
-            _deviceApi.vkDestroyFramebuffer(_framebuffer);
-
-        if (_renderPass.Handle != 0)
-            _deviceApi.vkDestroyRenderPass(_renderPass);
-
-        if (_pipeline.Handle != 0)
-            _deviceApi.vkDestroyPipeline(_pipeline);
-
-        if (_pipelineLayout.Handle != 0)
-            _deviceApi.vkDestroyPipelineLayout(_pipelineLayout);
-
-        if (_commandBuffer.Handle != 0 && _commandPool.Handle != 0)
-            _deviceApi.vkFreeCommandBuffers(_commandPool, _commandBuffer);
-
-        if (_commandPool.Handle != 0)
-            _deviceApi.vkDestroyCommandPool(_commandPool);
-
-        if (_imageAvailableSemaphore.Handle != 0)
-            _deviceApi.vkDestroySemaphore(_imageAvailableSemaphore);
-
-        if (_renderFinishedSemaphore.Handle != 0)
-            _deviceApi.vkDestroySemaphore(_renderFinishedSemaphore);
-
-        if (_inFlightFence.Handle != 0)
-            _deviceApi.vkDestroyFence(_inFlightFence);
 
         if (_gsFramebufferView.Handle != 0)
             _deviceApi.vkDestroyImageView(_gsFramebufferView);
@@ -493,7 +451,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
 
         _deviceApi.vkDestroyDevice();
         _device = default;
-        _deviceApi = null!;
+        _deviceApi = null;
 
         if (_instance.Handle != 0 && _instanceApi != null)
         {
@@ -502,7 +460,7 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
             _instanceApi.vkDestroyInstance();
         }
         _instance = default;
-        _instanceApi = null!;
+        _instanceApi = null;
     }
 
     // Helper imports
@@ -510,5 +468,5 @@ public class VulkanRenderer : IGpuRenderer, IDisposable
     private static extern IntPtr GetConsoleWindow();
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GetModuleHandle(string lpModuleName);
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
 }

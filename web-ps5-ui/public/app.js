@@ -8,9 +8,10 @@ const state = {
   galleryFilter: 'all',
   lightboxItem: null,
   gameOptionsTarget: null,
-  selectedSlot: 0, // 0 = Boas-vindas (Welcome Hub), 1..N = Jogos
+  selectedSlot: 0, // 0 = Boas-vindas (Welcome Hub), 1..N = Jogos, N+1..N+3 = Utilitários
   activeTab: 'games',
   hubScrolled: false,
+  homeFocusZone: 'strip', // 'strip' | 'hub' | 'topbar' | 'media'
   controlCenterOpen: false,
   settingsOpen: false,
   libraryOpen: false,
@@ -18,6 +19,11 @@ const state = {
   galleryOpen: false,
   switcherOpen: false,
   gameOptionsOpen: false,
+  profileOpen: false,
+  trophiesOpen: false,
+  storeOpen: false,
+  netplayOpen: false,
+  userSwitcherOpen: false,
   pcsx2Ready: false,
   hasLocalGames: false,
   lastPadMove: 0,
@@ -25,6 +31,9 @@ const state = {
   connectedPads: [],
   prevButtonsByPad: {},
 };
+
+let externalGameRunning = false;
+let externalGameFocused = false;
 
 function getActiveGame() {
   if (state.selectedSlot >= 1 && state.selectedSlot <= state.games.length) {
@@ -210,11 +219,17 @@ function upscaleLabel(scale) {
   return `${scale}x ${map[scale] || 'HD'}`;
 }
 
+let lastClockText = '';
 function updateClock() {
+  if (externalGameFocused) return;
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const formatted = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (formatted !== lastClockText) {
+    lastClockText = formatted;
+    $('clock').textContent = formatted;
+  }
 }
-setInterval(updateClock, 1000);
+setInterval(updateClock, 2000);
 updateClock();
 
 // Authentic PS5 Volumetric Silk-Wave Ribbons + Floating Golden Dust
@@ -262,6 +277,10 @@ updateClock();
   }
 
   function frame(ts) {
+    if (externalGameFocused || document.hidden) {
+      setTimeout(() => requestAnimationFrame(frame), 350);
+      return;
+    }
     ctx.clearRect(0, 0, w, h);
     const t = ts * 0.001;
 
@@ -346,10 +365,17 @@ function applyCustomization() {
   const avatar = $('avatar-btn');
   if (cust.avatarImage) {
     avatar.classList.add('has-img');
+    avatar.style.background = '';
     avatar.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(cust.avatarImage)}')`;
+    avatar.style.backgroundSize = 'cover';
+    avatar.style.backgroundPosition = 'center';
+    avatar.style.backgroundRepeat = 'no-repeat';
   } else {
     avatar.classList.remove('has-img');
     avatar.style.backgroundImage = '';
+    avatar.style.backgroundSize = '';
+    avatar.style.backgroundPosition = '';
+    avatar.style.backgroundRepeat = '';
     avatar.style.background = cust.avatarGradient || preset.avatarGradient;
   }
 
@@ -370,33 +396,35 @@ function syncConfigUI() {
   if (!c) return;
   $('avatar-btn').textContent = (c.username || 'A')[0].toUpperCase();
   $('avatar-btn').title = `Perfil: ${c.username || 'AN0N'}`;
-  $('hero-upscale-chip').textContent = `${upscaleLabel(c.upscale || 3)} • Software Renderer`;
-  $('cc-pcsx2-status').textContent = 'PCS5.Core v1.0 (R5900 + GS Nativo)';
+  $('hero-upscale-chip').textContent = `${upscaleLabel(c.upscale || 3)} • ${c.renderer || 'Software'}`;
+  $('cc-pcsx2-status').textContent = 'PCS5 GPU Engine (Vulkan 1.3 / DX12)';
 
   setElText('cfg-pcsx2-label', c.pcsx2Path || 'Não configurado');
   setElText('cfg-bios-label', c.biosDir || 'Não configurado');
-  setElText('cfg-isodirs-label', (c.isoDirs && c.isoDirs.length)
-    ? c.isoDirs.join('  |  ')
-    : 'Nenhuma pasta adicionada (Modo Demonstração)');
-  setElVal('cfg-covers-dir', c.coversDir || '');
-  setElVal('cfg-renderer', 'Software');
+  setElVal('cfg-renderer', c.renderer || 'Software');
   setElVal('cfg-upscale', String(c.upscale || 3));
   setElCheck('cfg-widescreen', c.widescreen !== false);
+  setElCheck('cfg-rewind-enabled', c.rewindEnabled === true);
   setElVal('cfg-anisotropy', String(c.anisotropy ?? 16));
   setElCheck('cfg-vsync', c.vsync !== false);
   setElCheck('cfg-nointerlace', c.noInterlacing !== false);
   setElCheck('cfg-showfps', Boolean(c.showFps));
   setElCheck('cfg-showres', Boolean(c.showResolution));
   setElCheck('cfg-fullscreen', Boolean(c.fullscreen));
-  setElCheck('cfg-bigpicture', Boolean(c.bigPicture));
   setElVal('cfg-username', c.username || 'AN0N');
   setElVal('cfg-emu-vol', String(c.emuVolume ?? 100));
   setElText('val-emu-vol', `${c.emuVolume ?? 100}%`);
   setElCheck('cfg-fastboot', Boolean(c.fastBoot));
   setElCheck('cfg-cheats', Boolean(c.cheats));
-  setElCheck('cfg-autosavestate', Boolean(c.autoSaveState));
   setElCheck('cfg-uiaudio', Boolean(c.uiAudio));
   setElCheck('cfg-showcase', Boolean(c.showShowcaseWhenEmpty));
+  setElCheck('cfg-discord-rpc', c.discordRpcEnabled !== false);
+  setElCheck('cfg-clip-recorder', c.clipRecorderEnabled !== false);
+  setElCheck('cfg-trophy-popups', c.trophyPopupsEnabled !== false);
+  setElCheck('cfg-rewind-enabled', c.rewindEnabled !== false);
+  setElCheck('cfg-user-select-boot', Boolean(c.showUserSelectOnBoot));
+  setElCheck('cfg-cloud-autosync', Boolean(c.cloudAutoSync));
+  setElText('cloud-sync-dir-label', c.cloudSyncDir || 'Nenhuma pasta de nuvem configurada ainda.');
   setElText('cc-toggle-sfx', `Efeitos UI: ${c.uiAudio ? 'ON' : 'OFF'}`);
   setElText('cc-toggle-ambient', `Música Ambiente: ${window.ps5Audio.ambientEnabled ? 'ON' : 'OFF'}`);
 
@@ -471,7 +499,7 @@ function tileBackgroundStyle(game) {
 
 function renderCarousel() {
   const strip = $('game-strip');
-  strip.innerHTML = '';
+  const frag = document.createDocumentFragment();
 
   // Slot 0: Official PS5 Welcome Hub ("Boas-vindas") with 2x2 PlayStation Shapes SVG
   const welcomeTile = document.createElement('div');
@@ -490,7 +518,7 @@ function renderCarousel() {
     if (state.selectedSlot === 0) openProjectInspector();
     else selectSlot(0);
   });
-  strip.appendChild(welcomeTile);
+  frag.appendChild(welcomeTile);
 
   state.games.forEach((game, idx) => {
     const slot = idx + 1;
@@ -510,12 +538,14 @@ function renderCarousel() {
       if (state.selectedSlot === slot) launchSelectedGame('default');
       else selectSlot(slot);
     });
-    strip.appendChild(tile);
+    frag.appendChild(tile);
   });
 
   // Project & BIOS Inspector utility tile (matching PS5 Media Gallery tile)
+  const inspSlot = state.games.length + 1;
   const inspTile = document.createElement('div');
-  inspTile.className = 'game-tile utility-tile';
+  inspTile.className = `game-tile utility-tile ${state.selectedSlot === inspSlot ? 'active' : ''}`;
+  inspTile.dataset.utility = 'inspector';
   inspTile.title = 'Inspetor do Sistema PCS5 & BIOS';
   inspTile.innerHTML = `
     <div class="game-tile-inner">
@@ -523,12 +553,17 @@ function renderCarousel() {
       <div style="font-size:10.5px;">PCS5</div>
     </div>
   `;
-  inspTile.addEventListener('click', openProjectInspector);
-  strip.appendChild(inspTile);
+  inspTile.addEventListener('click', () => {
+    selectSlot(inspSlot);
+    openProjectInspector();
+  });
+  frag.appendChild(inspTile);
 
   // Media Gallery utility tile
+  const galSlot = state.games.length + 2;
   const galTile = document.createElement('div');
-  galTile.className = 'game-tile utility-tile';
+  galTile.className = `game-tile utility-tile ${state.selectedSlot === galSlot ? 'active' : ''}`;
+  galTile.dataset.utility = 'gallery';
   galTile.title = 'Galeria de Mídia PCS5 (F5)';
   galTile.innerHTML = `
     <div class="game-tile-inner">
@@ -536,12 +571,17 @@ function renderCarousel() {
       <div style="font-size:10.5px;">Galeria</div>
     </div>
   `;
-  galTile.addEventListener('click', openGallery);
-  strip.appendChild(galTile);
+  galTile.addEventListener('click', () => {
+    selectSlot(galSlot);
+    openGallery();
+  });
+  frag.appendChild(galTile);
 
   // PS5 Game Library utility tile (matching PS5 9-dot + controller icon)
+  const libSlot = state.games.length + 3;
   const libTile = document.createElement('div');
-  libTile.className = 'game-tile utility-tile';
+  libTile.className = `game-tile utility-tile ${state.selectedSlot === libSlot ? 'active' : ''}`;
+  libTile.dataset.utility = 'library';
   libTile.title = 'Biblioteca de Jogos';
   libTile.innerHTML = `
     <div class="game-tile-inner">
@@ -552,8 +592,12 @@ function renderCarousel() {
       </svg>
     </div>
   `;
-  libTile.addEventListener('click', openLibrary);
-  strip.appendChild(libTile);
+  libTile.addEventListener('click', () => {
+    selectSlot(libSlot);
+    openLibrary();
+  });
+  frag.appendChild(libTile);
+  strip.replaceChildren(frag);
 }
 
 function renderActivityCards(game) {
@@ -593,10 +637,15 @@ function renderActivityCards(game) {
   ];
 
   const renderCardsList = (list) => {
-    strip.innerHTML = '';
+    const frag = document.createDocumentFragment();
     list.forEach((item) => {
       const el = document.createElement('div');
       el.className = 'activity-card';
+      if (item.thumb) {
+        el.style.backgroundImage = `linear-gradient(180deg, rgba(8,14,28,0.52), rgba(6,10,22,0.92)), url('${item.thumb}')`;
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+      }
       el.innerHTML = `
         <div>
           <div class="activity-tag">${item.tag}</div>
@@ -605,11 +654,36 @@ function renderActivityCards(game) {
         <p>${item.desc}</p>
       `;
       el.addEventListener('click', item.action);
-      strip.appendChild(el);
+      frag.appendChild(el);
     });
+    strip.replaceChildren(frag);
   };
 
   renderCardsList(cards);
+
+  if (game.path && !game.showcase) {
+    api(`/api/activities?path=${encodeURIComponent(game.path)}`)
+      .then((res) => {
+        if (!res || !Array.isArray(res.items) || res.items.length === 0) return;
+        const customCards = res.items.map((a) => ({
+          tag: `🔖 CARTÃO DE ATIVIDADE • SLOT ${a.slot + 1}`,
+          title: a.title,
+          desc: 'Clique para pular direto para este momento exato do jogo.',
+          thumb: a.thumbnailUrl,
+          action: async () => {
+            showToast(`🔖 Carregando "${a.title}"...`, 3200);
+            const r = await api('/api/activities/launch', { method: 'POST', body: JSON.stringify({ id: a.id }) }).catch((e) => ({ ok: false, error: e.message }));
+            if (r && r.ok) {
+              if (r.externalRenderer) { externalGameRunning = true; externalGameFocused = true; }
+            } else {
+              showToast(r?.error || 'Falha ao abrir Cartão de Atividade');
+            }
+          },
+        }));
+        renderCardsList([...customCards, ...cards]);
+      })
+      .catch(() => {});
+  }
 
   if (!game.showcase && game.serial && game.serial !== 'PS2-DISC') {
     api(`/api/game/savestates?serial=${encodeURIComponent(game.serial)}`)
@@ -641,7 +715,14 @@ function renderHero() {
   const bgImg = $('backdrop-image');
   if (isWelcome) {
     setHubScrolled(false);
-    $('strip-active-name').textContent = 'Boas-vindas';
+    const activeEl = $('game-strip').children[state.selectedSlot];
+    const utilType = activeEl && activeEl.dataset ? activeEl.dataset.utility : null;
+    const utilLabels = {
+      inspector: 'Inspetor do Sistema PCS5',
+      gallery: 'Galeria de Mídia',
+      library: 'Biblioteca de Jogos',
+    };
+    $('strip-active-name').textContent = (utilType && utilLabels[utilType]) || 'Boas-vindas';
     $('backdrop-layer').style.background = 'radial-gradient(ellipse at 65% 24%, #1a2d4e 0%, #091224 52%, #03060d 100%)';
     if (cust.bgMode === 'custom' && cust.customWallpaper) {
       bgImg.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(cust.customWallpaper)}')`;
@@ -688,6 +769,8 @@ function renderHero() {
     renderActivityCards(game);
   }
 
+  scheduleGameHubPreview(isWelcome ? null : game);
+
   const activeTile = $('game-strip').children[state.selectedSlot];
   if (activeTile) {
     activeTile.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -695,17 +778,37 @@ function renderHero() {
 }
 
 function selectSlot(slot) {
-  const clamped = Math.max(0, Math.min(state.games.length, slot));
+  const children = Array.from($('game-strip').children);
+  const maxSlot = Math.max(0, children.length - 1);
+  const clamped = Math.max(0, Math.min(maxSlot, slot));
   if (clamped === state.selectedSlot) return;
   state.selectedSlot = clamped;
   window.ps5Audio.playMove();
-  const children = Array.from($('game-strip').children);
   children.forEach((el, i) => {
-    if (i <= state.games.length) {
-      el.classList.toggle('active', i === clamped);
-    }
+    el.classList.toggle('active', i === clamped);
   });
   renderHero();
+}
+
+function activateSelectedStripTile() {
+  const activeEl = $('game-strip').children[state.selectedSlot];
+  const utilType = activeEl && activeEl.dataset ? activeEl.dataset.utility : null;
+  if (utilType === 'inspector') {
+    openProjectInspector();
+    setTimeout(() => ensureScopeFocus($('modal-project')), 60);
+    return;
+  }
+  if (utilType === 'gallery') {
+    openGallery();
+    setTimeout(() => ensureScopeFocus($('modal-gallery')), 60);
+    return;
+  }
+  if (utilType === 'library') {
+    openLibrary();
+    setTimeout(() => ensureScopeFocus($('modal-library')), 60);
+    return;
+  }
+  launchSelectedGame('default');
 }
 
 function renderSystemStats(stats) {
@@ -836,6 +939,10 @@ function renderProjectStatus(status) {
 function setHubScrolled(scrolled) {
   if (state.hubScrolled === scrolled) return;
   state.hubScrolled = scrolled;
+  if (!scrolled && state.homeFocusZone === 'hub') {
+    state.homeFocusZone = 'strip';
+    clearGamepadFocus();
+  }
   $('home-track').classList.toggle('hub-scrolled', scrolled);
   $('hub-cue-text').textContent = scrolled
     ? 'Voltar para a Barra de Jogos (↑)'
@@ -846,11 +953,16 @@ function setHubScrolled(scrolled) {
 function switchTab(tab) {
   state.activeTab = tab;
   setHubScrolled(false);
+  clearGamepadFocus();
+  state.homeFocusZone = tab === 'media' ? 'media' : 'strip';
   window.ps5Audio.playMove();
   $('tab-games').classList.toggle('active', tab === 'games');
   $('tab-media').classList.toggle('active', tab === 'media');
   $('view-games').classList.toggle('hidden', tab !== 'games');
   $('view-media').classList.toggle('hidden', tab !== 'media');
+  if (tab === 'media' && state.connectedPads.length > 0) {
+    setTimeout(() => ensureScopeFocus($('view-media')), 40);
+  }
 }
 
 async function launchSelectedGame(mode = 'default', loadSlot = null) {
@@ -860,6 +972,7 @@ async function launchSelectedGame(mode = 'default', loadSlot = null) {
     return;
   }
   window.ps5Audio.playConfirm();
+  stopGameHubPreview();
 
   if (game.showcase && !game.playable) {
     showToast(`"${game.title}" está em Modo Demonstração. Adicione sua pasta de ISOs em Configurações.`);
@@ -867,7 +980,7 @@ async function launchSelectedGame(mode = 'default', loadSlot = null) {
   }
 
   try {
-    await api('/api/launch', {
+    const res = await api('/api/launch', {
       method: 'POST',
       body: JSON.stringify({
         gamePath: game.path,
@@ -878,9 +991,18 @@ async function launchSelectedGame(mode = 'default', loadSlot = null) {
         ...(loadSlot !== null ? { loadSlot } : {}),
       }),
     });
-    startEmuViewport(game.title);
-    const extra = loadSlot !== null ? ` (Slot ${loadSlot + 1})` : '';
-    showToast(`Emulando ${game.title}${extra} — Tab/F9 abre o Centro de Controle PS5`, 4200);
+    if (res && res.externalRenderer) {
+      externalGameRunning = true;
+      externalGameFocused = true;
+      window.ps5Audio.stopAmbient();
+      refreshActiveGameCard();
+      const extra = loadSlot !== null ? ` (Slot ${loadSlot + 1})` : '';
+      showToast(`Iniciando ${game.title}${extra}... (ESC, F9 ou Select+Start abre o Centro de Controle PS5)`, 5000);
+    } else {
+      startEmuViewport(game.title);
+      const extra = loadSlot !== null ? ` (Slot ${loadSlot + 1})` : '';
+      showToast(`Emulando ${game.title}${extra} — Tab/F9 abre o Centro de Controle PS5`, 4200);
+    }
   } catch (err) {
     showToast(err.message, 4600);
     openSettings('gamelist');
@@ -890,9 +1012,17 @@ async function launchSelectedGame(mode = 'default', loadSlot = null) {
 async function launchBIOS() {
   window.ps5Audio.playConfirm();
   try {
-    await api('/api/launch', { method: 'POST', body: JSON.stringify({ mode: 'bios' }) });
-    startEmuViewport('BIOS PlayStation 2');
-    showToast('Iniciando BIOS do PlayStation 2 no PCS5.Core...');
+    const res = await api('/api/launch', { method: 'POST', body: JSON.stringify({ mode: 'bios' }) });
+    if (res && res.externalRenderer) {
+      externalGameRunning = true;
+      externalGameFocused = true;
+      window.ps5Audio.stopAmbient();
+      refreshActiveGameCard();
+      showToast('Iniciando BIOS PS2... (ESC, F9 ou Select+Start abre o Centro de Controle PS5)', 4500);
+    } else {
+      startEmuViewport('BIOS PlayStation 2');
+      showToast('Iniciando BIOS do PlayStation 2 no PCS5.Core...');
+    }
   } catch (err) {
     showToast(err.message, 4600);
     openSettings('bios');
@@ -923,16 +1053,24 @@ async function refreshActiveGameCard() {
     $('cc-ingame-title').textContent = res.game.title || 'Jogo PS2';
     $('cc-ingame-serial').textContent = res.game.serial || 'PS2';
     const badge = $('cc-pine-badge');
-    badge.textContent = res.pineConnected ? 'PINE Conectado' : 'Conectando PINE...';
+    badge.textContent = res.pineConnected ? 'Motor Ativo' : 'Aguardando...';
     badge.style.color = res.pineConnected ? '#86efac' : '#fde047';
 
     if (res.game.serial && res.game.serial !== 'PS2-DISC') {
       api(`/api/game/savestates?serial=${encodeURIComponent(res.game.serial)}`)
         .then((st) => {
-          const occupied = new Set((st.slots || []).map((s) => s.slot));
+          const bySlot = new Map((st.slots || []).map((s) => [s.slot, s]));
           document.querySelectorAll('[data-save-slot], [data-load-slot]').forEach((btn) => {
             const slotNum = Number(btn.dataset.saveSlot ?? btn.dataset.loadSlot);
-            btn.classList.toggle('slot-occupied', occupied.has(slotNum));
+            const info = bySlot.get(slotNum);
+            btn.classList.toggle('slot-occupied', Boolean(info));
+            if (info && info.thumbUrl) {
+              btn.classList.add('has-thumb');
+              btn.style.backgroundImage = `url('${info.thumbUrl}&t=${Date.now()}')`;
+            } else {
+              btn.classList.remove('has-thumb');
+              btn.style.backgroundImage = '';
+            }
           });
         })
         .catch(() => {});
@@ -945,10 +1083,36 @@ function setControlCenter(open) {
   $('control-center').classList.toggle('open', open);
   $('overlay-backdrop').classList.toggle('open', open || state.settingsOpen || state.libraryOpen || state.projectOpen);
   if (open) {
+    externalGameFocused = false;
     window.ps5Audio.playControlCenter();
     refreshActiveGameCard();
   } else {
     window.ps5Audio.playBack();
+    if (window.__pcs5SetLiveGameBg) window.__pcs5SetLiveGameBg(null);
+    if (externalGameRunning && !emuActive && window.chrome && window.chrome.webview) {
+      externalGameFocused = true;
+      window.chrome.webview.postMessage('resume-game');
+    }
+  }
+}
+
+let lastCcToggleAt = 0;
+function toggleControlCenterSafe(forceState = null) {
+  const now = performance.now();
+  if (now - lastCcToggleAt < 350) return;
+  lastCcToggleAt = now;
+  const nextOpen = forceState === null ? !state.controlCenterOpen : Boolean(forceState);
+  clearGamepadFocus();
+  setControlCenter(nextOpen);
+  if (nextOpen) {
+    setTimeout(() => {
+      const resumeBtn = $('cc-btn-resume');
+      if (externalGameRunning && resumeBtn && isElementVisibleForGamepad(resumeBtn)) {
+        setGamepadFocus(resumeBtn);
+      } else {
+        ensureScopeFocus($('control-center'));
+      }
+    }, 60);
   }
 }
 
@@ -991,7 +1155,7 @@ function openProjectInspector() {
 }
 
 function closeAllModals(silent = false) {
-  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen;
+  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.userSwitcherOpen;
   state.controlCenterOpen = false;
   state.settingsOpen = false;
   state.libraryOpen = false;
@@ -1001,6 +1165,12 @@ function closeAllModals(silent = false) {
   state.switcherOpen = false;
   state.gameOptionsOpen = false;
   state.hwMonOpen = false;
+  state.profileOpen = false;
+  state.trophiesOpen = false;
+  state.storeOpen = false;
+  state.netplayOpen = false;
+  state.userSwitcherOpen = false;
+  if (!silent && window.__pcs5SetLiveGameBg) window.__pcs5SetLiveGameBg(null);
   $('control-center').classList.remove('open');
   $('modal-settings').classList.remove('open');
   $('modal-library').classList.remove('open');
@@ -1010,6 +1180,11 @@ function closeAllModals(silent = false) {
   if ($('modal-switcher')) $('modal-switcher').classList.remove('open');
   if ($('modal-game-options')) $('modal-game-options').classList.remove('open');
   if ($('modal-hw-monitor')) $('modal-hw-monitor').classList.remove('open');
+  if ($('modal-profile')) $('modal-profile').classList.remove('open');
+  if ($('modal-trophies')) $('modal-trophies').classList.remove('open');
+  if ($('modal-store')) $('modal-store').classList.remove('open');
+  if ($('modal-netplay')) $('modal-netplay').classList.remove('open');
+  if ($('user-switcher-overlay')) $('user-switcher-overlay').classList.add('hidden');
   if ($('gallery-lightbox')) $('gallery-lightbox').classList.add('hidden');
   $('overlay-backdrop').classList.remove('open');
   if (anyOpen && !silent) window.ps5Audio.playBack();
@@ -1101,13 +1276,132 @@ function renderLibraryGrid(filter = ($('library-search') ? $('library-search').v
   });
 }
 
-function dismissBoot() {
+let bootRafId = 0;
+let bootDismissed = false;
+
+function startBootIntro() {
   const splash = $('boot-splash');
   if (!splash || splash.classList.contains('hidden')) return;
-  window.ps5Audio.playBoot();
-  splash.classList.add('hidden');
+
+  try { window.ps5Audio.playConsolePowerOn(); } catch {}
+
+  // Clean 2-stage crossfade (both stages are position:absolute; inset:0 -> zero jump!)
+  setTimeout(() => {
+    if (bootDismissed) return;
+    splash.classList.remove('boot-phase-intro');
+    splash.classList.add('boot-phase-ready');
+  }, 1650);
+
+  // PS5-inspired Sapphire Blue & Warm Gold Dust Canvas (60 FPS)
+  const canvas = $('boot-canvas');
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext('2d');
+  let w = 0;
+  let h = 0;
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const motes = Array.from({ length: 120 }, (_, i) => {
+    const isBokeh = i < 18;
+    const isGold = i % 3 === 0;
+    return {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.45) * (isBokeh ? 0.22 : 0.42),
+      vy: -(isBokeh ? 0.14 + Math.random() * 0.22 : 0.24 + Math.random() * 0.58),
+      r: isBokeh ? 7 + Math.random() * 14 : 0.8 + Math.random() * 2.0,
+      alpha: isBokeh ? 0.045 + Math.random() * 0.075 : 0.22 + Math.random() * 0.6,
+      phase: Math.random() * Math.PI * 2,
+      bokeh: isBokeh,
+      rgb: isGold ? '245, 200, 102' : '115, 200, 255',
+    };
+  });
+
+  const t0 = performance.now();
+  const renderBootFrame = (now) => {
+    if (bootDismissed || splash.classList.contains('hidden')) {
+      window.removeEventListener('resize', resize);
+      bootRafId = 0;
+      return;
+    }
+    const t = (now - t0) * 0.001;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle flowing silk light ribbons
+    ctx.save();
+    for (let layer = 0; layer < 2; layer++) {
+      ctx.beginPath();
+      const baseY = h * (0.56 - layer * 0.05);
+      for (let x = 0; x <= w; x += 28) {
+        const y = baseY
+          + Math.sin(x * 0.003 + t * (0.6 + layer * 0.2) + layer * 1.2) * (38 - layer * 8)
+          + Math.cos(x * 0.0018 - t * 0.4) * 20;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = layer === 0 ? 'rgba(88, 196, 255, 0.16)' : 'rgba(245, 198, 108, 0.13)';
+      ctx.lineWidth = layer === 0 ? 2.4 : 1.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const m of motes) {
+      m.x += m.vx + Math.sin(t * 0.65 + m.phase) * (m.bokeh ? 0.14 : 0.24);
+      m.y += m.vy;
+      if (m.y < -24) { m.y = h + 24; m.x = Math.random() * w; }
+      if (m.x < -24) m.x = w + 24;
+      if (m.x > w + 24) m.x = -24;
+
+      const twinkle = m.bokeh ? 0.8 + 0.2 * Math.sin(t * 1.1 + m.phase) : 0.48 + 0.52 * Math.sin(t * 2.2 + m.phase);
+      const a = m.alpha * twinkle;
+      if (m.bokeh) {
+        const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+        g.addColorStop(0, `rgba(${m.rgb}, ${(a * 1.2).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${m.rgb}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${m.rgb}, ${a.toFixed(3)})`;
+        ctx.shadowBlur = m.r * 4;
+        ctx.shadowColor = `rgba(${m.rgb}, ${(a * 0.85).toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+    ctx.shadowBlur = 0;
+    bootRafId = requestAnimationFrame(renderBootFrame);
+  };
+  bootRafId = requestAnimationFrame(renderBootFrame);
 }
 
+function dismissBoot() {
+  const splash = $('boot-splash');
+  if (!splash || bootDismissed || splash.classList.contains('hidden')) return;
+  bootDismissed = true;
+  if (bootRafId) {
+    cancelAnimationFrame(bootRafId);
+    bootRafId = 0;
+  }
+  window.ps5Audio.playBoot();
+  splash.classList.add('boot-exiting');
+  setTimeout(() => {
+    splash.classList.add('hidden');
+    splash.classList.remove('boot-exiting');
+  }, 880);
+}
+
+startBootIntro();
 $('boot-splash').addEventListener('click', dismissBoot);
 $('tab-games').addEventListener('click', () => switchTab('games'));
 $('tab-media').addEventListener('click', () => switchTab('media'));
@@ -1122,9 +1416,9 @@ $('btn-open-inspector').addEventListener('click', openProjectInspector);
 $('welcome-project-card').addEventListener('click', openProjectInspector);
 $('welcome-bios-card').addEventListener('click', openProjectInspector);
 $('welcome-controller-card').addEventListener('click', () => openSettings('controllers'));
-$('welcome-trophy-card').addEventListener('click', openLibrary);
+$('welcome-trophy-card').addEventListener('click', () => openTrophiesModal());
 $('btn-search').addEventListener('click', openLibrary);
-$('avatar-btn').addEventListener('click', () => openSettings('personalize'));
+$('avatar-btn').addEventListener('click', () => openProfileModal());
 onEl('btn-gallery', 'click', () => openGallery());
 onEl('welcome-storage-card', 'click', () => openGallery());
 onEl('wh-import-bios-btn', 'click', (e) => {
@@ -1169,14 +1463,13 @@ onEl('dock-bios', 'click', launchBIOS);
 onEl('dock-personalize', 'click', () => openSettings('personalize'));
 onEl('dock-settings', 'click', () => openSettings('graphics'));
 onEl('dock-close-cc', 'click', () => setControlCenter(false));
-$('cc-btn-resume').addEventListener('click', async () => {
-  await api('/api/emu/resume', { method: 'POST' }).catch(() => {});
+$('cc-btn-resume').addEventListener('click', () => {
   setControlCenter(false);
 });
 onEl('cc-btn-pause', 'click', async () => {
   const st = await api('/api/emu/status').catch(() => ({ paused: false }));
   if (st.paused) {
-    await api('/api/emu/resume', { method: 'POST' });
+    setControlCenter(false);
     setElText('cc-btn-pause', '⏸ Pausar');
     showToast('Emulação retomada');
   } else {
@@ -1186,9 +1479,30 @@ onEl('cc-btn-pause', 'click', async () => {
   }
 });
 onEl('cc-btn-reset', 'click', async () => {
-  await api('/api/emu/reset', { method: 'POST' });
   setControlCenter(false);
+  setTimeout(() => {
+    api('/api/emu/reset', { method: 'POST' }).catch(() => {});
+  }, 120);
   showToast('Console PS2 reiniciado');
+});
+onEl('cc-btn-turbo', 'click', async () => {
+  try {
+    const r = await api('/api/emu/turbo', { method: 'POST', body: '{}' });
+    window.ps5Audio.playConfirm();
+    const btn = $('cc-btn-turbo');
+    if (btn) btn.textContent = r.turbo ? '⚡ Turbo: ON (F6)' : '⚡ Turbo (F6)';
+    showToast(r.turbo ? 'Modo Turbo (Fast-Forward) ATIVADO' : 'Velocidade normal (60 FPS) restaurada');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+onEl('cc-btn-fullscreen', 'click', () => {
+  window.ps5Audio.playConfirm();
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage('toggle-fullscreen');
+  } else {
+    showToast('Use F11 no aplicativo PCS5.exe para alternar Janela / Tela Cheia');
+  }
 });
 onEl('cc-btn-shot', 'click', () => captureEmulatorScreenshot());
 onEl('cc-btn-hwmon', 'click', () => openHwMonitor());
@@ -1207,6 +1521,7 @@ document.querySelectorAll('[data-save-slot]').forEach((btn) => {
       await api('/api/game/savestate', { method: 'POST', body: JSON.stringify({ slot }) });
       window.ps5Audio.playConfirm();
       showToast(`Estado salvo no Slot ${slot + 1}`);
+      refreshActiveGameCard();
     } catch (err) {
       showToast(err.message);
     }
@@ -1229,14 +1544,49 @@ document.querySelectorAll('[data-load-slot]').forEach((btn) => {
   });
 });
 
+window.__pcs5SetLiveGameBg = (dataUrl) => {
+  const bg = $('cc-live-game-bg');
+  const shell = $('os-shell');
+  if (!bg) return;
+  if (dataUrl) {
+    bg.style.backgroundImage = `url('${dataUrl}')`;
+    bg.classList.add('active');
+    if (shell) shell.style.visibility = 'hidden';
+  } else {
+    bg.classList.remove('active');
+    bg.style.backgroundImage = '';
+    if (shell) shell.style.visibility = '';
+  }
+};
+
 if (window.chrome && window.chrome.webview) {
   window.chrome.webview.addEventListener('message', (event) => {
     if (event.data === 'open-ingame-cc') {
-      closeAllModals();
+      lastCcToggleAt = performance.now();
+      externalGameRunning = true;
+      externalGameFocused = false;
+      closeAllModals(true);
       setControlCenter(true);
+      setTimeout(() => {
+        const resumeBtn = $('cc-btn-resume');
+        if (resumeBtn && isElementVisibleForGamepad(resumeBtn)) setGamepadFocus(resumeBtn);
+        else ensureScopeFocus($('control-center'));
+      }, 60);
+    } else if (event.data === 'close-ingame-cc') {
+      lastCcToggleAt = performance.now();
+      clearGamepadFocus();
+      window.__pcs5SetLiveGameBg(null);
+      state.controlCenterOpen = false;
+      $('control-center')?.classList.remove('open');
+      $('overlay-backdrop')?.classList.remove('open');
+      externalGameFocused = true;
     } else if (event.data === 'toggle-cc') {
-      setControlCenter(!state.controlCenterOpen);
+      externalGameFocused = false;
+      toggleControlCenterSafe();
     } else if (event.data === 'game-exited') {
+      externalGameRunning = false;
+      externalGameFocused = false;
+      window.__pcs5SetLiveGameBg(null);
       setControlCenter(false);
       loadAll().catch(() => {});
       showToast('Jogo encerrado — de volta ao Console PS5');
@@ -1270,10 +1620,11 @@ $('cc-toggle-sfx').addEventListener('click', async () => {
 document.querySelectorAll('#cc-upscale-group button').forEach((btn) => {
   btn.addEventListener('click', async () => {
     const scale = Number(btn.dataset.scale);
+    await api('/api/emu/live-visual', { method: 'POST', body: JSON.stringify({ upscale: scale }) }).catch(() => {});
     await saveConfigPatch({ upscale: scale });
     window.ps5Audio.playConfirm();
     renderHero();
-    showToast(`Resolução interna definida para ${upscaleLabel(scale)}`);
+    showToast(`Resolução interna aplicada ao vivo: ${upscaleLabel(scale)}`);
   });
 });
 
@@ -1313,22 +1664,29 @@ onEl('clear-iso-dirs', 'click', async () => {
   showToast('Pastas removidas');
 });
 
-onEl('cfg-covers-dir', 'change', (e) => saveConfigPatch({ coversDir: e.target.value }).then(loadAll));
 onEl('cfg-renderer', 'change', (e) => saveConfigPatch({ renderer: e.target.value }).then(renderHero));
 onEl('cfg-upscale', 'change', (e) => saveConfigPatch({ upscale: Number(e.target.value) }).then(renderHero));
 onEl('cfg-widescreen', 'change', (e) => saveConfigPatch({ widescreen: e.target.checked }));
+onEl('cfg-rewind-enabled', 'change', (e) => {
+  saveConfigPatch({ rewindEnabled: e.target.checked });
+  showToast(e.target.checked ? '⏪ Rewind automático ativado (salva a cada 6s nos slots 7–9)' : 'Rewind automático desativado — salvamento 100% manual');
+});
 onEl('cfg-anisotropy', 'change', (e) => saveConfigPatch({ anisotropy: Number(e.target.value) }));
 onEl('cfg-vsync', 'change', (e) => saveConfigPatch({ vsync: e.target.checked }));
 onEl('cfg-nointerlace', 'change', (e) => saveConfigPatch({ noInterlacing: e.target.checked }));
 onEl('cfg-showfps', 'change', (e) => saveConfigPatch({ showFps: e.target.checked }));
 onEl('cfg-showres', 'change', (e) => saveConfigPatch({ showResolution: e.target.checked }));
-onEl('cfg-fullscreen', 'change', (e) => saveConfigPatch({ fullscreen: e.target.checked }));
-onEl('cfg-bigpicture', 'change', (e) => saveConfigPatch({ bigPicture: e.target.checked }));
+onEl('cfg-fullscreen', 'change', (e) => {
+  const fs = e.target.checked;
+  saveConfigPatch({ fullscreen: fs });
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(fs ? 'set-fullscreen-true' : 'set-fullscreen-false');
+  }
+});
 onEl('cfg-username', 'change', (e) => saveConfigPatch({ username: e.target.value || 'AN0N' }));
 onEl('cfg-emu-vol', 'input', (e) => saveConfigPatch({ emuVolume: Number(e.target.value) }));
 onEl('cfg-fastboot', 'change', (e) => saveConfigPatch({ fastBoot: e.target.checked }));
 onEl('cfg-cheats', 'change', (e) => saveConfigPatch({ cheats: e.target.checked }));
-onEl('cfg-autosavestate', 'change', (e) => saveConfigPatch({ autoSaveState: e.target.checked }));
 onEl('cfg-uiaudio', 'change', (e) => saveConfigPatch({ uiAudio: e.target.checked }));
 onEl('cfg-showcase', 'change', (e) => saveConfigPatch({ showShowcaseWhenEmpty: e.target.checked }).then(loadAll));
 onEl('library-search', 'input', (e) => renderLibraryGrid(e.target.value));
@@ -1403,7 +1761,7 @@ function renderGallery() {
     card.className = 'gallery-card';
     const when = new Date(item.modifiedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
     const thumbHtml = item.kind === 'video'
-      ? `<div class="gallery-thumb"><span class="bios-badge">▶ VÍDEO ${item.ext}</span></div>`
+      ? `<div class="gallery-thumb" style="position:relative; overflow:hidden;"><video src="${item.url}#t=0.5" muted preload="metadata" style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.82;"></video><span class="bios-badge" style="position:relative; z-index:2;">🎬 CLIPE ${item.ext}</span></div>`
       : `<div class="gallery-thumb" style="background-image:url('${item.url}')"></div>`;
     card.innerHTML = `
       ${thumbHtml}
@@ -1510,14 +1868,63 @@ function openGameOptions(game) {
   setElText('gopt-serial', game.serial || 'PS2-DISC');
   setElVal('gopt-title', ov.title || game.title || '');
   setElText('gopt-cover-label', ov.customCover ? ov.customCover.split('\\').pop() : 'Usando capa padrão / automática');
+  setElText('gopt-theme-audio-label', ov.themeAudio ? ov.themeAudio.split('\\').pop() : 'Nenhuma música tema selecionada (toca ao parar no jogo)');
+  setElText('gopt-preview-video-label', ov.previewVideo ? ov.previewVideo.split('\\').pop() : 'Nenhum vídeo de fundo selecionado (loop no Game Hub)');
+  setElText('gopt-textures-status', 'Verificando pasta textures/...');
   setElVal('gopt-profile', ov.profile || '');
   setElVal('gopt-upscale', ov.upscale ? String(ov.upscale) : '');
   setElVal('gopt-renderer', ov.renderer || '');
   setElVal('gopt-widescreen', typeof ov.widescreen === 'boolean' ? String(ov.widescreen) : '');
+  setElVal('gopt-nointerlace', typeof ov.noInterlacing === 'boolean' ? String(ov.noInterlacing) : '');
+  setElVal('gopt-cheats-enable', typeof ov.cheats === 'boolean' ? String(ov.cheats) : '');
+  setElText('gopt-chd-status', game.path && game.path.toLowerCase().endsWith('.iso')
+    ? 'Pronto para compactar este .ISO em .CHD (economiza 40%–60% de espaço).'
+    : 'Este título já está compactado ou não é um arquivo .ISO.');
+  setElVal('gopt-pnach', '');
+  const cheatsBox = $('gopt-cheats-list');
+  if (cheatsBox) cheatsBox.innerHTML = '';
+  if (game.serial && game.serial !== 'PS2-DISC') {
+    api(`/api/cheats?serial=${encodeURIComponent(game.serial)}`)
+      .then((res) => {
+        setElVal('gopt-pnach', res.content || '');
+        setElText('gopt-pnach-status', res.exists ? `Patch ativo em pcsx2/cheats/${game.serial}.pnach` : `Nenhum .pnach salvo para ${game.serial} ainda.`);
+      })
+      .catch(() => {});
+    api(`/api/enhancements/cheats?serial=${encodeURIComponent(game.serial)}&title=${encodeURIComponent(game.title || '')}`)
+      .then((res) => renderGameCheatToggles(game.serial, res?.cheats || []))
+      .catch(() => {});
+    api(`/api/game/enhancements?serial=${encodeURIComponent(game.serial)}`)
+      .then((enh) => {
+        setElText(
+          'gopt-textures-status',
+          enh.texturesInstalled
+            ? `✅ ${enh.texturesCount} texturas HD instaladas (${enh.texturesSizeMB} MB) em textures/${enh.serial}/replacements`
+            : `Nenhuma textura HD instalada em textures/${enh.serial}/replacements ainda.`
+        );
+      })
+      .catch(() => {});
+  }
   $('modal-game-options')?.classList.add('open');
   $('overlay-backdrop')?.classList.add('open');
   window.ps5Audio.playConfirm();
 }
+
+onEl('gopt-save-pnach', 'click', async () => {
+  const game = state.gameOptionsTarget;
+  if (!game || !game.serial) return;
+  const content = $('gopt-pnach')?.value || '';
+  try {
+    const res = await api('/api/cheats', {
+      method: 'POST',
+      body: JSON.stringify({ serial: game.serial, content }),
+    });
+    window.ps5Audio.playConfirm();
+    showToast(res.deleted ? `Patch .pnach removido para ${game.serial}` : `Patch .pnach salvo para ${game.serial}`);
+    setElText('gopt-pnach-status', res.deleted ? `Patch removido.` : `Patch salvo em pcsx2/cheats/${game.serial}.pnach`);
+  } catch (err) {
+    showToast(err.message);
+  }
+});
 
 onEl('close-gallery', 'click', closeAllModals);
 onEl('close-switcher', 'click', closeAllModals);
@@ -1532,7 +1939,14 @@ document.querySelectorAll('[data-gallery-filter]').forEach((btn) => {
     renderGallery();
   });
 });
-onEl('lightbox-close', 'click', () => $('gallery-lightbox')?.classList.add('hidden'));
+onEl('lightbox-close', 'click', () => {
+  const media = $('lightbox-media');
+  if (media) {
+    media.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+    media.innerHTML = '';
+  }
+  $('gallery-lightbox')?.classList.add('hidden');
+});
 onEl('lightbox-delete', 'click', async () => {
   if (!state.lightboxItem) return;
   const res = await api('/api/captures/delete', {
@@ -1571,12 +1985,16 @@ onEl('gopt-save', 'click', async () => {
   if (!g) return;
   const key = g.path || g.id;
   const wsVal = $('gopt-widescreen')?.value;
+  const niVal = $('gopt-nointerlace')?.value;
+  const chVal = $('gopt-cheats-enable')?.value;
   const override = {
     title: ($('gopt-title')?.value || '').trim(),
     profile: $('gopt-profile')?.value || '',
     upscale: $('gopt-upscale')?.value ? Number($('gopt-upscale').value) : '',
     renderer: $('gopt-renderer')?.value || '',
     widescreen: wsVal === 'true' ? true : wsVal === 'false' ? false : null,
+    noInterlacing: niVal === 'true' ? true : niVal === 'false' ? false : null,
+    cheats: chVal === 'true' ? true : chVal === 'false' ? false : null,
   };
   await api('/api/game/override', { method: 'POST', body: JSON.stringify({ key, override }) });
   await loadAll();
@@ -1599,11 +2017,56 @@ onEl('gopt-launch-full', 'click', () => { closeAllModals(true); launchSelectedGa
 let emuActive = false;
 let emuTimer = null;
 let emuStatsTimer = null;
+let emuFrameInFlight = false;
+let lastFrameSeq = 0;
+let lastSentInputKey = '';
+let lastSentInputAt = 0;
+let lastSentP2Key = '';
+let lastSentP2At = 0;
 const emuKeys = new Set();
 
-function buildDualShockMaskFromKeys() {
+function axisToByte(v) {
+  const n = Number(v) || 0;
+  if (Math.abs(n) < 0.08) return 128;
+  return Math.max(0, Math.min(255, Math.round((n + 1) * 127.5)));
+}
+
+function readGamepadToDualShock(p) {
   let mask = 0;
-  if (emuKeys.has('ShiftRight')) mask |= 1 << 0; // Select
+  const b = (idx) => Boolean(p.buttons[idx] && p.buttons[idx].pressed);
+  if (b(8)) mask |= 1 << 0;  // Select
+  if (b(10)) mask |= 1 << 1; // L3
+  if (b(11)) mask |= 1 << 2; // R3
+  if (b(9)) mask |= 1 << 3;  // Start
+  if (b(12)) mask |= 1 << 4; // D-Pad Up
+  if (b(15)) mask |= 1 << 5; // D-Pad Right
+  if (b(13)) mask |= 1 << 6; // D-Pad Down
+  if (b(14)) mask |= 1 << 7; // D-Pad Left
+  if (b(6)) mask |= 1 << 8;  // L2
+  if (b(7)) mask |= 1 << 9;  // R2
+  if (b(4)) mask |= 1 << 10; // L1
+  if (b(5)) mask |= 1 << 11; // R1
+  if (b(3)) mask |= 1 << 12; // Triangle
+  if (b(1)) mask |= 1 << 13; // Circle
+  if (b(0)) mask |= 1 << 14; // Cross
+  if (b(2)) mask |= 1 << 15; // Square
+  return {
+    buttons: mask,
+    lx: axisToByte(p.axes[0]),
+    ly: axisToByte(p.axes[1]),
+    rx: axisToByte(p.axes[2]),
+    ry: axisToByte(p.axes[3]),
+  };
+}
+
+function buildDualShockStateFromInputs() {
+  let mask = 0;
+  let lx = 128;
+  let ly = 128;
+  let rx = 128;
+  let ry = 128;
+
+  if (emuKeys.has('ShiftRight') || emuKeys.has('Backspace')) mask |= 1 << 0; // Select
   if (emuKeys.has('Enter')) mask |= 1 << 3;      // Start
   if (emuKeys.has('ArrowUp')) mask |= 1 << 4;    // Up
   if (emuKeys.has('ArrowRight')) mask |= 1 << 5; // Right
@@ -1620,41 +2083,53 @@ function buildDualShockMaskFromKeys() {
 
   const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter((p) => p && p.connected) : [];
   if (pads.length > 0) {
-    const p = pads[0];
-    const b = (idx) => Boolean(p.buttons[idx] && p.buttons[idx].pressed);
-    if (b(8)) mask |= 1 << 0;
-    if (b(9)) mask |= 1 << 3;
-    if (b(12) || (p.axes[1] || 0) < -0.5) mask |= 1 << 4;
-    if (b(15) || (p.axes[0] || 0) > 0.5) mask |= 1 << 5;
-    if (b(13) || (p.axes[1] || 0) > 0.5) mask |= 1 << 6;
-    if (b(14) || (p.axes[0] || 0) < -0.5) mask |= 1 << 7;
-    if (b(6)) mask |= 1 << 8;
-    if (b(7)) mask |= 1 << 9;
-    if (b(4)) mask |= 1 << 10;
-    if (b(5)) mask |= 1 << 11;
-    if (b(3)) mask |= 1 << 12;
-    if (b(1)) mask |= 1 << 13;
-    if (b(0)) mask |= 1 << 14;
-    if (b(2)) mask |= 1 << 15;
+    const p1 = readGamepadToDualShock(pads[0]);
+    mask |= p1.buttons;
+    lx = p1.lx;
+    ly = p1.ly;
+    rx = p1.rx;
+    ry = p1.ry;
   }
-  return mask;
+  return { port: 0, buttons: mask, lx, ly, rx, ry, pad2: pads.length > 1 ? readGamepadToDualShock(pads[1]) : null };
 }
 
-function sendEmuInput() {
+function sendEmuInput(force = false) {
   if (!emuActive || state.controlCenterOpen || state.hwMonOpen || state.settingsOpen) return;
-  const mask = buildDualShockMaskFromKeys();
-  fetch('/api/emu/input', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ buttons: mask, lx: 128, ly: 128, rx: 128, ry: 128 }),
-  }).catch(() => {});
+  const full = buildDualShockStateFromInputs();
+  const key = `${full.buttons}:${full.lx}:${full.ly}:${full.rx}:${full.ry}`;
+  const now = performance.now();
+  if (force || key !== lastSentInputKey || now - lastSentInputAt >= 250) {
+    lastSentInputKey = key;
+    lastSentInputAt = now;
+    fetch('/api/emu/input', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ port: 0, buttons: full.buttons, lx: full.lx, ly: full.ly, rx: full.rx, ry: full.ry }),
+    }).catch(() => {});
+  }
+  if (full.pad2) {
+    const p2 = full.pad2;
+    const key2 = `${p2.buttons}:${p2.lx}:${p2.ly}:${p2.rx}:${p2.ry}`;
+    if (force || key2 !== lastSentP2Key || now - lastSentP2At >= 250) {
+      lastSentP2Key = key2;
+      lastSentP2At = now;
+      fetch('/api/emu/input', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ port: 1, buttons: p2.buttons, lx: p2.lx, ly: p2.ly, rx: p2.rx, ry: p2.ry }),
+      }).catch(() => {});
+    }
+  }
 }
 
 async function pollEmuFrame() {
-  if (!emuActive) return;
+  if (!emuActive || emuFrameInFlight) return;
+  emuFrameInFlight = true;
   try {
-    const resp = await fetch('/api/emu/frame');
-    if (resp.ok) {
+    const resp = await fetch(`/api/emu/frame?seq=${lastFrameSeq}`);
+    if (resp.status === 200) {
+      const seqHdr = Number(resp.headers.get('X-Frame-Seq') || 0);
+      if (seqHdr > 0) lastFrameSeq = seqHdr;
       const buf = await resp.arrayBuffer();
       if (buf.byteLength > 8) {
         const view = new DataView(buf);
@@ -1673,8 +2148,11 @@ async function pollEmuFrame() {
       }
     }
   } catch {}
+  finally {
+    emuFrameInFlight = false;
+  }
   if (emuActive) {
-    emuTimer = setTimeout(() => requestAnimationFrame(pollEmuFrame), 16);
+    emuTimer = requestAnimationFrame(pollEmuFrame);
   }
 }
 
@@ -1682,12 +2160,26 @@ async function pollEmuTelemetry() {
   if (!emuActive) return;
   try {
     const t = await api('/api/emu/status');
-    setElText('osd-title', t.serial || 'PCS5');
+    setElText('osd-title', t.serial || t.title || 'PCS5');
     setElText('osd-fps', `${t.fps ?? 0} FPS`);
-    setElText('osd-mips', `${Number(t.mips ?? 0).toFixed(2)} MIPS`);
+    const isLrps2 = t.mode === 'iso' || t.mode === 'lrps2' || (t.totalInstructions === 0 && t.frameCount > 0);
+    setElText('osd-mips', isLrps2 ? (t.activeRenderer || 'LRPS2 Core') : `${Number(t.mips ?? 0).toFixed(2)} MIPS`);
     setElText('osd-res', `${t.width || 640}x${t.height || 448} (${t.upscale || 1}x)`);
-    setElText('osd-pc', `PC ${(t.pc >>> 0).toString(16).toUpperCase().padStart(8, '0')}`);
-    setElText('osd-draws', `Draws: ${t.drawCalls ?? 0}`);
+    setElText('osd-pc', isLrps2 ? `Frame ${t.frameCount ?? 0}` : `PC ${(t.pc >>> 0).toString(16).toUpperCase().padStart(8, '0')}`);
+    setElText('osd-draws', t.turbo ? '⚡ TURBO' : (isLrps2 ? (t.paused ? 'Pausado' : (t.audioFramesPlayed > 0 ? 'Áudio ON' : 'Ao vivo')) : `Draws: ${t.drawCalls ?? 0}`));
+
+    // Forward DualShock 2 rumble to physical gamepad actuator when active.
+    if ((t.rumbleStrong > 0 || t.rumbleWeak > 0) && navigator.getGamepads) {
+      const pads = Array.from(navigator.getGamepads()).filter((p) => p && p.connected);
+      const act = pads[0]?.vibrationActuator;
+      if (act && typeof act.playEffect === 'function') {
+        act.playEffect('dual-rumble', {
+          duration: 140,
+          strongMagnitude: Math.min(1, (t.rumbleStrong || 0) / 65535),
+          weakMagnitude: Math.min(1, (t.rumbleWeak || 0) / 65535),
+        }).catch(() => {});
+      }
+    }
 
     if (state.hwMonOpen) {
       renderHwMonitorData(t);
@@ -1695,24 +2187,59 @@ async function pollEmuTelemetry() {
   } catch {}
 }
 
+function applyVisualShader(shader) {
+  const canvas = $('ps2-screen');
+  const vp = $('emu-viewport');
+  if (!canvas || !vp) return;
+  canvas.classList.remove('shader-hd', 'shader-hdr', 'shader-crt');
+  vp.classList.remove('shader-crt-overlay');
+  if (shader === 'hd') canvas.classList.add('shader-hd');
+  else if (shader === 'hdr') canvas.classList.add('shader-hdr');
+  else if (shader === 'crt') {
+    canvas.classList.add('shader-crt');
+    vp.classList.add('shader-crt-overlay');
+  }
+  canvas.classList.toggle('aspect-wide', state.config?.widescreen !== false);
+  document.querySelectorAll('#cc-shader-group button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.shader === shader);
+  });
+  try { localStorage.setItem('pcs5_visual_shader', shader); } catch {}
+}
+
+document.querySelectorAll('#cc-shader-group button').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const shader = btn.dataset.shader || 'none';
+    window.ps5Audio.playConfirm();
+    applyVisualShader(shader);
+    await api('/api/emu/live-visual', { method: 'POST', body: JSON.stringify({ shader }) }).catch(() => {});
+    showToast(`Filtro visual aplicado: ${btn.textContent}`);
+  });
+});
+
 function startEmuViewport(title) {
   emuActive = true;
+  lastSentInputKey = '';
+  lastFrameSeq = 0;
   window.ps5Audio.stopAmbient();
   closeAllModals(true);
   $('emu-viewport')?.classList.remove('hidden');
+  applyVisualShader((() => { try { return localStorage.getItem('pcs5_visual_shader') || 'hd'; } catch { return 'hd'; } })());
   setElText('osd-title', title || 'PCS5');
-  clearTimeout(emuTimer);
+  cancelAnimationFrame(emuTimer);
   clearInterval(emuStatsTimer);
   pollEmuFrame();
+  sendEmuInput(true);
   emuStatsTimer = setInterval(() => {
     pollEmuTelemetry();
-    sendEmuInput();
+    sendEmuInput(false);
   }, 100);
 }
 
 function stopEmuViewport() {
   emuActive = false;
-  clearTimeout(emuTimer);
+  lastSentInputKey = '';
+  lastFrameSeq = 0;
+  cancelAnimationFrame(emuTimer);
   clearInterval(emuStatsTimer);
   emuKeys.clear();
   $('emu-viewport')?.classList.add('hidden');
@@ -1734,11 +2261,11 @@ function renderHwMonitorData(t) {
   if (m) {
     m.innerHTML = `
       <div class="compat-row"><span>Status</span><span class="bios-badge">${t.paused ? 'Pausado' : (t.running ? 'Executando' : 'Parado')}</span></div>
-      <div class="compat-row"><span>EE PC</span><strong>0x${(t.pc >>> 0).toString(16).toUpperCase().padStart(8, '0')}</strong></div>
-      <div class="compat-row"><span>Instruções Totais</span><span>${(t.totalInstructions || 0).toLocaleString('pt-BR')}</span></div>
-      <div class="compat-row"><span>Desempenho</span><span>${t.fps} FPS • ${Number(t.mips || 0).toFixed(2)} MIPS</span></div>
-      <div class="compat-row"><span>DMAC Qwords / GIF Packets</span><span>${t.dmaQwords} / ${t.gifPackets}</span></div>
-      <div class="compat-row"><span>GS Draw Calls / Syscalls</span><span>${t.drawCalls} / ${t.syscallCount}</span></div>
+      <div class="compat-row"><span>Renderizador Ativo</span><strong>${t.activeRenderer || 'Software'}</strong></div>
+      <div class="compat-row"><span>Resolução / Upscale</span><span>${t.width || 640}x${t.height || 448} (${t.upscale || 1}x)</span></div>
+      <div class="compat-row"><span>Desempenho</span><span>${t.fps} FPS • ${t.mode === 'iso' || t.mode === 'lrps2' ? `Frame ${t.frameCount || 0}` : `${Number(t.mips || 0).toFixed(2)} MIPS`}</span></div>
+      <div class="compat-row"><span>Áudio PCM / Rumble</span><span>${(t.audioFramesPlayed || 0).toLocaleString('pt-BR')} frames • ${t.rumbleStrong || 0}/${t.rumbleWeak || 0}</span></div>
+      <div class="compat-row"><span>EE PC / Draws / Syscalls</span><span>0x${(t.pc >>> 0).toString(16).toUpperCase().padStart(8, '0')} • ${t.drawCalls || 0} / ${t.syscallCount || 0}</span></div>
     `;
   }
   const regsEl = $('hwmon-regs');
@@ -1764,7 +2291,14 @@ async function openHwMonitor() {
 }
 
 window.addEventListener('keyup', (e) => {
-  if (emuKeys.delete(e.code)) sendEmuInput();
+  if (emuKeys.delete(e.code)) sendEmuInput(true);
+});
+
+window.addEventListener('blur', () => {
+  if (emuKeys.size > 0) {
+    emuKeys.clear();
+    sendEmuInput(true);
+  }
 });
 
 window.ps5OS = {
@@ -1902,15 +2436,26 @@ $('reset-theme').addEventListener('click', async () => {
 
 // Mouse wheel toggles PS5 Game Hub scroll
 window.addEventListener('wheel', (e) => {
-  if (state.settingsOpen || state.libraryOpen || state.projectOpen || state.controlCenterOpen || state.activeTab !== 'games' || state.selectedSlot === 0) return;
+  if (state.settingsOpen || state.libraryOpen || state.projectOpen || state.controlCenterOpen || state.profileOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.activeTab !== 'games' || state.selectedSlot === 0) return;
   if (e.deltaY > 25) setHubScrolled(true);
   else if (e.deltaY < -25) setHubScrolled(false);
-});
+}, { passive: true });
 
 // Keyboard Navigation
 window.addEventListener('keydown', (e) => {
   if (!$('boot-splash').classList.contains('hidden')) {
     dismissBoot();
+    return;
+  }
+  const lb = $('gallery-lightbox');
+  if (e.key === 'Escape' && lb && !lb.classList.contains('hidden')) {
+    const media = $('lightbox-media');
+    if (media) {
+      media.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+      media.innerHTML = '';
+    }
+    lb.classList.add('hidden');
+    window.ps5Audio.playBack();
     return;
   }
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
@@ -1924,6 +2469,11 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
       e.preventDefault();
       setControlCenter(true);
+      return;
+    }
+    if (e.key === 'F6') {
+      e.preventDefault();
+      $('cc-btn-turbo')?.click();
       return;
     }
     if (e.key === 'F8') {
@@ -1985,7 +2535,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowUp' && !anyModal && state.activeTab === 'games') {
     setHubScrolled(false);
   } else if (e.key === 'Enter' && !anyModal && !state.controlCenterOpen && state.activeTab === 'games') {
-    launchSelectedGame('default');
+    activateSelectedStripTile();
   }
 });
 
@@ -2201,7 +2751,237 @@ function readDirectInputDirections(pad) {
   return { right, left, down, up };
 }
 
+// ==========================================================================
+// PS5 Console-Wide 2D Spatial Gamepad Navigator
+// Allows controlling every menu, setting, modal, save slot, and hub action
+// purely via DualSense / Xbox / USB controller — just like a real console.
+// ==========================================================================
+const GP_FOCUSABLE_SELECTOR = [
+  'button:not([disabled]):not(.hidden)',
+  'select:not([disabled]):not(.hidden)',
+  'input:not([disabled]):not([type="hidden"]):not(.hidden)',
+  '.activity-card',
+  '.ps5-widget.clickable',
+  '.media-card',
+  '.lib-card',
+  '.gallery-card',
+  '.preset-card',
+  '.switcher-item',
+  '.cc-tile',
+  '.usw-card',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+let gpCurrentEl = null;
+
+function isElementVisibleForGamepad(el) {
+  if (!el || !el.isConnected) return false;
+  if (el.closest('.hidden')) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 4 && r.height > 4;
+}
+
+function getActiveGamepadScope() {
+  if (state.userSwitcherOpen) return $('user-switcher-overlay');
+  if (state.controlCenterOpen) return $('control-center');
+  if (state.profileOpen) return $('modal-profile');
+  if (state.trophiesOpen) return $('modal-trophies');
+  if (state.storeOpen) return $('modal-store');
+  if (state.netplayOpen) return $('modal-netplay');
+  if (state.gameOptionsOpen) return $('modal-game-options');
+  if (state.settingsOpen) return $('modal-settings');
+  if (state.libraryOpen) return $('modal-library');
+  if (state.galleryOpen) return $('modal-gallery');
+  if (state.switcherOpen) return $('modal-switcher');
+  if (state.hwMonOpen) return $('modal-hw-monitor');
+  if (state.projectOpen) return $('modal-project');
+  if (state.wizardOpen) return $('modal-wizard');
+  return null; // Home hub
+}
+
+function clearGamepadFocus() {
+  if (gpCurrentEl) {
+    gpCurrentEl.classList.remove('gp-focus');
+    gpCurrentEl = null;
+  }
+}
+
+function setGamepadFocus(el) {
+  if (gpCurrentEl && gpCurrentEl !== el) {
+    gpCurrentEl.classList.remove('gp-focus');
+  }
+  gpCurrentEl = el || null;
+  if (gpCurrentEl) {
+    gpCurrentEl.classList.add('gp-focus');
+    try {
+      gpCurrentEl.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    } catch {}
+  }
+}
+
+function getScopeFocusables(scope) {
+  if (!scope) return [];
+  return Array.from(scope.querySelectorAll(GP_FOCUSABLE_SELECTOR)).filter(isElementVisibleForGamepad);
+}
+
+function ensureScopeFocus(scope) {
+  const items = getScopeFocusables(scope);
+  if (items.length === 0) {
+    clearGamepadFocus();
+    return null;
+  }
+  if (gpCurrentEl && scope.contains(gpCurrentEl) && isElementVisibleForGamepad(gpCurrentEl)) {
+    return gpCurrentEl;
+  }
+  setGamepadFocus(items[0]);
+  return items[0];
+}
+
+function moveGamepadFocusSpatial(scope, dir, allowWrap = true) {
+  const items = getScopeFocusables(scope);
+  if (items.length === 0) return false;
+
+  const current = ensureScopeFocus(scope);
+  if (!current) return false;
+
+  const cr = current.getBoundingClientRect();
+  const cx = cr.left + cr.width / 2;
+  const cy = cr.top + cr.height / 2;
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const el of items) {
+    if (el === current) continue;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+
+    let primary = 0;
+    let secondary = 0;
+    if (dir === 'right') {
+      if (dx <= 6) continue;
+      primary = dx;
+      secondary = Math.abs(dy);
+    } else if (dir === 'left') {
+      if (dx >= -6) continue;
+      primary = -dx;
+      secondary = Math.abs(dy);
+    } else if (dir === 'down') {
+      if (dy <= 6) continue;
+      primary = dy;
+      secondary = Math.abs(dx);
+    } else if (dir === 'up') {
+      if (dy >= -6) continue;
+      primary = -dy;
+      secondary = Math.abs(dx);
+    }
+
+    const score = primary + secondary * 2.6;
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+
+  // Fallback linear order if no strict directional neighbor (e.g. wrapping columns/rows)
+  if (!best && allowWrap) {
+    const idx = items.indexOf(current);
+    if (dir === 'down' || dir === 'right') {
+      best = items[(idx + 1) % items.length];
+    } else {
+      best = items[(idx - 1 + items.length) % items.length];
+    }
+  }
+
+  if (best && best !== current) {
+    setGamepadFocus(best);
+    window.ps5Audio.playMove();
+    return true;
+  }
+  return false;
+}
+
+function adjustFocusedControl(el, delta) {
+  if (!el) return false;
+  if (el.tagName === 'SELECT' && el.options.length > 0) {
+    const nextIdx = (el.selectedIndex + delta + el.options.length) % el.options.length;
+    el.selectedIndex = nextIdx;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    window.ps5Audio.playMove();
+    return true;
+  }
+  if (el.tagName === 'INPUT' && el.type === 'range') {
+    const step = Number(el.step) || 1;
+    const min = Number(el.min) || 0;
+    const max = Number(el.max) || 100;
+    const cur = Number(el.value) || 0;
+    const next = Math.max(min, Math.min(max, cur + delta * step));
+    if (next !== cur) {
+      el.value = String(next);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.ps5Audio.playMove();
+    }
+    return true;
+  }
+  return false;
+}
+
+function activateFocusedControl(el) {
+  if (!el) return;
+  if (el.tagName === 'SELECT') {
+    adjustFocusedControl(el, 1);
+    return;
+  }
+  if (el.tagName === 'INPUT' && el.type === 'checkbox') {
+    el.checked = !el.checked;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    window.ps5Audio.playConfirm();
+    return;
+  }
+  if (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search' || el.type === 'number')) {
+    el.focus();
+    window.ps5Audio.playConfirm();
+    return;
+  }
+  el.click();
+}
+
+function cycleSettingsCategory(delta) {
+  const navBtns = Array.from(document.querySelectorAll('#settings-nav button')).filter(isElementVisibleForGamepad);
+  if (navBtns.length === 0) return;
+  const activeIdx = Math.max(0, navBtns.findIndex((b) => b.classList.contains('active')));
+  const next = navBtns[(activeIdx + delta + navBtns.length) % navBtns.length];
+  if (next) {
+    next.click();
+    window.ps5Audio.playMove();
+    setTimeout(() => ensureScopeFocus($('modal-settings')), 40);
+  }
+}
+
+window.addEventListener('mousemove', () => {
+  if (gpCurrentEl) clearGamepadFocus();
+}, { passive: true });
+
 function pollGamepad() {
+  if (document.hidden) {
+    setTimeout(() => requestAnimationFrame(pollGamepad), 250);
+    return;
+  }
+  try {
+    pollGamepadTick();
+  } catch (err) {
+    console.error('[PCS5] pollGamepad error:', err);
+  }
+  requestAnimationFrame(pollGamepad);
+}
+
+function pollGamepadTick() {
   const raw = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
   const pads = raw.filter((p) => p && p.connected);
   if (pads.length !== state.connectedPads.length) {
@@ -2235,45 +3015,1769 @@ function pollGamepad() {
 
     if (!$('boot-splash').classList.contains('hidden')) {
       if (anyButtonJustPressed) dismissBoot();
+    } else if (externalGameFocused) {
+      // Embedded Vulkan game has direct SDL2 controller focus — do NOT click hidden UI behind it!
+      state.prevButtonsByPad[pad.index] = pad.buttons.map((b) => Boolean(b && b.pressed));
+      continue;
     } else if (emuActive && !state.controlCenterOpen && !state.settingsOpen && !state.hwMonOpen) {
-      if (justPressed(16) || justPressed(8)) {
-        setControlCenter(true);
+      if (justPressed(16)) {
+        toggleControlCenterSafe(true);
       } else {
-        sendEmuInput();
+        sendEmuInput(false);
       }
     } else {
       const { right, left, down, up } = readDirectInputDirections(pad);
-      const anyModal = state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen;
+      const activeScope = getActiveGamepadScope();
 
-      if ((right || left) && now - state.lastPadMove > 175) {
-        if (!anyModal && state.activeTab === 'games') {
-          selectSlot(state.selectedSlot + (right ? 1 : -1));
+      if (activeScope) {
+        // Inside any Modal or Control Center: full 2D spatial console navigation!
+        const focused = ensureScopeFocus(activeScope);
+
+        // Right Stick Y smoothly scrolls modal content
+        const ry = pad.axes[3] || 0;
+        if (Math.abs(ry) > 0.25) {
+          const scrollTarget = activeScope.querySelector('.settings-content, .modal-body, .cc-body') || activeScope;
+          scrollTarget.scrollTop += ry * 14;
+        }
+
+        if ((left || right || up || down) && now - state.lastPadMove > 165) {
+          let handledInline = false;
+          if ((left || right) && focused && (focused.tagName === 'SELECT' || (focused.tagName === 'INPUT' && focused.type === 'range'))) {
+            handledInline = adjustFocusedControl(focused, right ? 1 : -1);
+          }
+          if (!handledInline) {
+            const dir = up ? 'up' : down ? 'down' : left ? 'left' : 'right';
+            moveGamepadFocusSpatial(activeScope, dir);
+          }
           state.lastPadMove = now;
         }
-      }
-      if (down && !anyModal && state.activeTab === 'games' && state.selectedSlot >= 1) setHubScrolled(true);
-      if (up && !anyModal && state.activeTab === 'games') setHubScrolled(false);
 
-      if (justPressed(confirmIdx) && !anyModal && !state.controlCenterOpen && state.activeTab === 'games') {
-        launchSelectedGame('default');
+        if (justPressed(confirmIdx) && focused) {
+          activateFocusedControl(focused);
+        }
+        if (justPressed(cancelIdx)) {
+          clearGamepadFocus();
+          if (state.controlCenterOpen) setControlCenter(false);
+          else closeAllModals();
+        }
+        if (state.settingsOpen) {
+          if (justPressed(4)) cycleSettingsCategory(-1);
+          if (justPressed(5)) cycleSettingsCategory(1);
+        }
+        if (justPressed(16)) {
+          toggleControlCenterSafe();
+        }
+      } else {
+        // Home Hub navigation: Top Bar <-> Game Strip (incl. Utility Tiles) <-> Game Hub / Welcome Hub <-> Media Tab
+        if (state.activeTab === 'media' && state.homeFocusZone !== 'topbar') {
+          state.homeFocusZone = 'media';
+        } else if (state.activeTab === 'games' && state.homeFocusZone === 'media') {
+          state.homeFocusZone = 'strip';
+        } else if (state.activeTab === 'games' && state.hubScrolled && state.homeFocusZone === 'strip' && getActiveGame()) {
+          state.homeFocusZone = 'hub';
+        }
+
+        const topBarEl = document.querySelector('.top-bar');
+        const gameHubScope = getActiveGame() ? $('game-hero-wrap') : $('welcome-hub');
+
+        if (state.homeFocusZone === 'topbar') {
+          const focused = ensureScopeFocus(topBarEl);
+          if ((left || right || up || down) && now - state.lastPadMove > 165) {
+            if (left || right) {
+              moveGamepadFocusSpatial(topBarEl, right ? 'right' : 'left', true);
+            } else if (down) {
+              clearGamepadFocus();
+              state.homeFocusZone = state.activeTab === 'media' ? 'media' : 'strip';
+              if (state.homeFocusZone === 'media') ensureScopeFocus($('view-media'));
+              window.ps5Audio.playMove();
+            }
+            state.lastPadMove = now;
+          }
+          if (justPressed(confirmIdx) && focused) {
+            activateFocusedControl(focused);
+          }
+          if (justPressed(cancelIdx)) {
+            clearGamepadFocus();
+            state.homeFocusZone = state.activeTab === 'media' ? 'media' : 'strip';
+            if (state.homeFocusZone === 'media') ensureScopeFocus($('view-media'));
+            window.ps5Audio.playBack();
+          }
+        } else if (state.homeFocusZone === 'hub' && state.activeTab === 'games') {
+          const focused = ensureScopeFocus(gameHubScope);
+          if ((left || right || up || down) && now - state.lastPadMove > 165) {
+            const dir = up ? 'up' : down ? 'down' : left ? 'left' : 'right';
+            const moved = moveGamepadFocusSpatial(gameHubScope, dir, false);
+            if (!moved && up) {
+              // Top row of Hub -> return to Game Strip
+              clearGamepadFocus();
+              setHubScrolled(false);
+              state.homeFocusZone = 'strip';
+            }
+            state.lastPadMove = now;
+          }
+          if (justPressed(confirmIdx) && focused) {
+            activateFocusedControl(focused);
+          }
+          if (justPressed(cancelIdx)) {
+            clearGamepadFocus();
+            setHubScrolled(false);
+            state.homeFocusZone = 'strip';
+            window.ps5Audio.playBack();
+          }
+        } else if (state.homeFocusZone === 'media' && state.activeTab === 'media') {
+          const mediaScope = $('view-media');
+          const focused = ensureScopeFocus(mediaScope);
+          if ((left || right || up || down) && now - state.lastPadMove > 165) {
+            const dir = up ? 'up' : down ? 'down' : left ? 'left' : 'right';
+            const moved = moveGamepadFocusSpatial(mediaScope, dir, false);
+            if (!moved && up) {
+              state.homeFocusZone = 'topbar';
+              setGamepadFocus($('tab-media'));
+              window.ps5Audio.playMove();
+            }
+            state.lastPadMove = now;
+          }
+          if (justPressed(confirmIdx) && focused) {
+            activateFocusedControl(focused);
+          }
+          if (justPressed(cancelIdx)) {
+            switchTab('games');
+          }
+        } else {
+          // Default: 'strip' zone (Game Strip + Utility Tiles: PCS5, Galeria, Biblioteca)
+          clearGamepadFocus();
+          if ((right || left) && now - state.lastPadMove > 175) {
+            selectSlot(state.selectedSlot + (right ? 1 : -1));
+            state.lastPadMove = now;
+          }
+          if (down && now - state.lastPadMove > 175) {
+            if (getActiveGame()) {
+              setHubScrolled(true);
+              state.homeFocusZone = 'hub';
+              setTimeout(() => setGamepadFocus($('btn-play')), 40);
+            } else if (state.selectedSlot === 0) {
+              state.homeFocusZone = 'hub';
+              ensureScopeFocus($('welcome-hub'));
+              window.ps5Audio.playMove();
+            }
+            state.lastPadMove = now;
+          }
+          if (up && now - state.lastPadMove > 175) {
+            state.homeFocusZone = 'topbar';
+            setGamepadFocus($('tab-games'));
+            window.ps5Audio.playMove();
+            state.lastPadMove = now;
+          }
+          if (justPressed(confirmIdx)) {
+            activateSelectedStripTile();
+          }
+          if (justPressed(cancelIdx)) {
+            if (state.hubScrolled) setHubScrolled(false);
+            else closeAllModals();
+          }
+        }
+
+        // Global Home shortcuts (available from any Home zone)
+        if (justPressed(2) && state.activeTab === 'games') toggleFavorite();
+        if (justPressed(3)) {
+          openLibrary();
+          setTimeout(() => ensureScopeFocus($('modal-library')), 60);
+        }
+        if (justPressed(4)) switchTab('games');
+        if (justPressed(5)) switchTab('media');
+        if (justPressed(8) || justPressed(16)) {
+          toggleControlCenterSafe();
+        }
+        if (justPressed(9)) {
+          openSettings('interface');
+          setTimeout(() => ensureScopeFocus($('modal-settings')), 60);
+        }
       }
-      if (justPressed(cancelIdx)) {
-        if (state.hubScrolled && !anyModal && !state.controlCenterOpen) setHubScrolled(false);
-        else closeAllModals();
-      }
-      if (justPressed(2)) toggleFavorite();
-      if (justPressed(3)) openLibrary();
-      if (justPressed(4)) switchTab('games');
-      if (justPressed(5)) switchTab('media');
-      if (justPressed(8) || justPressed(16)) setControlCenter(!state.controlCenterOpen);
-      if (justPressed(9)) openSettings('controllers');
     }
 
     state.prevButtonsByPad[pad.index] = pad.buttons.map((b) => Boolean(b && b.pressed));
   }
-
-  requestAnimationFrame(pollGamepad);
 }
 requestAnimationFrame(pollGamepad);
 
-loadAll().catch((err) => showToast(`Falha ao carregar: ${err.message}`, 5000));
+loadAll()
+  .then(() => api('/api/emu/status').catch(() => null))
+  .then((st) => {
+    if (st && st.running && st.mode !== 'pcsx2-native' && !emuActive) {
+      startEmuViewport(st.title || st.serial || 'PCS5');
+    }
+  })
+  .catch((err) => showToast(`Falha ao carregar: ${err.message}`, 5000));
+
+// ==========================================================================
+// 1. Live PS5 Trophy Pop-ups (RetroAchievements)
+// ==========================================================================
+const trophyQueue = [];
+let trophyShowing = false;
+
+function showNextTrophyPopup() {
+  if (trophyShowing || trophyQueue.length === 0) return;
+  const t = trophyQueue.shift();
+  const el = $('ps5-trophy-popup');
+  if (!el || !t) return;
+  trophyShowing = true;
+
+  const tier = (t.tier || 'gold').toLowerCase();
+  const tierPt = tier === 'platinum' ? 'PLATINA' : tier === 'gold' ? 'OURO' : tier === 'silver' ? 'PRATA' : 'BRONZE';
+  el.classList.remove('tier-bronze', 'tier-silver', 'tier-gold', 'tier-platinum');
+  el.classList.add(`tier-${tier}`);
+
+  const iconEl = $('trophy-pop-icon');
+  if (iconEl) {
+    if (t.badgeUrl) {
+      iconEl.style.backgroundImage = `url('${t.badgeUrl}')`;
+      iconEl.textContent = '';
+    } else {
+      iconEl.style.backgroundImage = '';
+      iconEl.textContent = tier === 'platinum' ? '👑' : '🏆';
+    }
+  }
+  setElText('trophy-pop-eyebrow', `TROFÉU DESBLOQUEADO • ${tierPt}`);
+  setElText('trophy-pop-title', t.title || 'Conquista RetroAchievements');
+  setElText('trophy-pop-sub', `${t.gameTitle || 'PlayStation 2'} • +${t.points || 10} pts`);
+
+  window.ps5Audio.playTrophyUnlock(tier);
+  el.classList.add('show');
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => {
+      trophyShowing = false;
+      showNextTrophyPopup();
+    }, 450);
+  }, 4600);
+}
+
+setInterval(async () => {
+  if (!state.config || !state.config.raUsername || state.config.trophyPopupsEnabled === false) return;
+  try {
+    const res = await api('/api/trophies/poll');
+    if (res && Array.isArray(res.items) && res.items.length > 0) {
+      trophyQueue.push(...res.items);
+      showNextTrophyPopup();
+    }
+  } catch {}
+}, 4000);
+
+onEl('btn-test-trophy', 'click', async () => {
+  const g = getActiveGame();
+  await api('/api/trophies/test', {
+    method: 'POST',
+    body: JSON.stringify({ gameTitle: (g && g.title) || 'PCS5 PlayStation 2', tier: 'gold' }),
+  });
+  const res = await api('/api/trophies/poll').catch(() => null);
+  if (res && res.items && res.items.length > 0) {
+    trophyQueue.push(...res.items);
+    showNextTrophyPopup();
+  }
+});
+
+onEl('cfg-trophy-popups', 'change', async (e) => {
+  await saveConfigPatch({ trophyPopupsEnabled: e.target.checked });
+  showToast(e.target.checked ? 'Pop-ups de Troféu PS5 ativados' : 'Pop-ups de Troféu PS5 desativados');
+});
+
+// ==========================================================================
+// 2. Discord Rich Presence Toggle & Status
+// ==========================================================================
+onEl('cfg-discord-rpc', 'change', async (e) => {
+  await saveConfigPatch({ discordRpcEnabled: e.target.checked });
+  refreshDiscordStatus();
+  showToast(e.target.checked ? 'Discord Rich Presence ativado' : 'Discord Rich Presence desativado');
+});
+
+async function refreshDiscordStatus() {
+  try {
+    const st = await api('/api/discord/status');
+    const lbl = $('discord-rpc-status');
+    if (!lbl) return;
+    if (!st.enabled) {
+      lbl.textContent = 'Desativado pelo usuário.';
+    } else if (st.connected) {
+      lbl.textContent = `✅ Conectado ao Discord • ${st.details} — ${st.state}`;
+    } else {
+      lbl.textContent = 'Aguardando Discord aberto no PC (conecta automaticamente ao iniciar jogo).';
+    }
+  } catch {}
+}
+setInterval(() => {
+  if (state.settingsOpen || state.profileOpen) refreshDiscordStatus();
+}, 10000);
+refreshDiscordStatus();
+
+// ==========================================================================
+// 3. 30-Second Clip Recorder (Botão Create / F8)
+// ==========================================================================
+onEl('cfg-clip-recorder', 'change', async (e) => {
+  await saveConfigPatch({ clipRecorderEnabled: e.target.checked });
+  showToast(e.target.checked ? 'Gravação automática de clipes 30s ativada' : 'Gravação automática de clipes desativada');
+});
+
+window.__pcs5OnClipSaved = (res) => {
+  if (res && res.ok) {
+    window.ps5Audio.playNotification();
+    showToast(`🎬 Clipe salvo (${res.durationSec}s • ${res.sizeMB} MB) na Galeria de Mídia!`, 4200);
+  } else if (res && res.error) {
+    showToast(res.error, 4000);
+  }
+};
+
+onEl('cc-btn-save-clip', 'click', async () => {
+  const btn = $('cc-btn-save-clip');
+  if (btn) btn.disabled = true;
+  showToast('🎬 Salvando clipe dos últimos 30 segundos em MP4...');
+  try {
+    const res = await api('/api/clips/save', { method: 'POST' });
+    window.__pcs5OnClipSaved(res);
+  } catch (err) {
+    showToast(`Falha ao gravar clipe: ${err.message}`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+// ==========================================================================
+// 4. Per-Game 60 FPS Patches, HD Texture Packs, Theme Audio & Preview Video
+// ==========================================================================
+onEl('gopt-download-60fps', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g || !g.serial) return;
+  showToast(`⚡ Baixando e ativando patch 60 FPS para ${g.title}...`);
+  try {
+    const res = await api('/api/game/patch-60fps', {
+      method: 'POST',
+      body: JSON.stringify({ serial: g.serial, title: g.title }),
+    });
+    if (res.ok) {
+      setElVal('gopt-pnach', res.content || '');
+      setElText('gopt-pnach-status', `✅ Patch 60 FPS ativo (${res.source}) • Cheats & Widescreen habilitados`);
+      window.ps5Audio.playConfirm();
+      showToast(`⚡ Patch 60 FPS + Widescreen ativado para ${g.title}!`, 4000);
+    }
+  } catch (err) {
+    showToast(`Erro ao baixar patch 60 FPS: ${err.message}`);
+  }
+});
+
+onEl('gopt-install-textures', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g || !g.serial) return;
+  try {
+    const res = await api('/api/game/textures/install', {
+      method: 'POST',
+      body: JSON.stringify({ serial: g.serial }),
+    });
+    if (res.cancelled) return;
+    if (res.ok) {
+      setElText('gopt-textures-status', `✅ ${res.extractedCount} texturas HD instaladas em textures/${res.serial}/replacements`);
+      window.ps5Audio.playConfirm();
+      showToast(`📦 ${res.extractedCount} texturas HD instaladas e ativadas!`, 4200);
+    } else if (res.error) {
+      showToast(res.error);
+    }
+  } catch (err) {
+    showToast(`Erro ao instalar texturas HD: ${err.message}`);
+  }
+});
+
+onEl('gopt-open-textures', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g || !g.serial) return;
+  await api('/api/game/textures/open', { method: 'POST', body: JSON.stringify({ serial: g.serial }) });
+  showToast(`Pasta textures/${g.serial}/replacements aberta (carregamento HD ativado).`);
+});
+
+onEl('gopt-pick-theme-audio', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g) return;
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'audio' }) });
+  if (res.path) {
+    await api('/api/game/override', { method: 'POST', body: JSON.stringify({ key: g.path || g.id, override: { themeAudio: res.path } }) });
+    setElText('gopt-theme-audio-label', res.path.split('\\').pop());
+    await loadAll();
+    showToast('🎵 Música tema do Game Hub aplicada!');
+  }
+});
+
+onEl('gopt-clear-theme-audio', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g) return;
+  await api('/api/game/override', { method: 'POST', body: JSON.stringify({ key: g.path || g.id, override: { themeAudio: '' } }) });
+  setElText('gopt-theme-audio-label', 'Nenhuma música tema selecionada (toca ao parar no jogo)');
+  await loadAll();
+  showToast('Música tema removida');
+});
+
+onEl('gopt-pick-preview-video', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g) return;
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'video' }) });
+  if (res.path) {
+    await api('/api/game/override', { method: 'POST', body: JSON.stringify({ key: g.path || g.id, override: { previewVideo: res.path } }) });
+    setElText('gopt-preview-video-label', res.path.split('\\').pop());
+    await loadAll();
+    showToast('🎥 Vídeo de fundo do Game Hub aplicado!');
+  }
+});
+
+onEl('gopt-clear-preview-video', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g) return;
+  await api('/api/game/override', { method: 'POST', body: JSON.stringify({ key: g.path || g.id, override: { previewVideo: '' } }) });
+  setElText('gopt-preview-video-label', 'Nenhum vídeo de fundo selecionado (loop no Game Hub)');
+  await loadAll();
+  showToast('Vídeo de fundo removido');
+});
+
+// ==========================================================================
+// 5. Game Hub Per-Game Theme Music + Background Video Preview (PS5 Dwell)
+// ==========================================================================
+let hubPreviewTimer = null;
+let currentPreviewVideoUrl = '';
+let currentThemeAudioUrl = '';
+
+function stopGameHubPreview() {
+  if (hubPreviewTimer) {
+    clearTimeout(hubPreviewTimer);
+    hubPreviewTimer = null;
+  }
+  const vid = $('backdrop-video');
+  if (vid) {
+    vid.classList.remove('visible');
+    try { vid.pause(); } catch {}
+    if (currentPreviewVideoUrl) {
+      vid.removeAttribute('src');
+      vid.load();
+      currentPreviewVideoUrl = '';
+    }
+  }
+  const aud = $('game-theme-audio');
+  if (aud) {
+    try { aud.pause(); } catch {}
+    if (currentThemeAudioUrl) {
+      aud.removeAttribute('src');
+      aud.load();
+      currentThemeAudioUrl = '';
+    }
+  }
+}
+
+function scheduleGameHubPreview(game) {
+  if (hubPreviewTimer) {
+    clearTimeout(hubPreviewTimer);
+    hubPreviewTimer = null;
+  }
+  if (!game || (!game.previewVideoUrl && !game.themeAudioUrl)) {
+    stopGameHubPreview();
+    return;
+  }
+  hubPreviewTimer = setTimeout(() => {
+    if (externalGameRunning || emuActive) return;
+
+    const vid = $('backdrop-video');
+    if (vid) {
+      if (game.previewVideoUrl) {
+        if (currentPreviewVideoUrl !== game.previewVideoUrl) {
+          currentPreviewVideoUrl = game.previewVideoUrl;
+          vid.src = game.previewVideoUrl;
+        }
+        vid.play().then(() => vid.classList.add('visible')).catch(() => {});
+      } else {
+        vid.classList.remove('visible');
+        try { vid.pause(); } catch {}
+      }
+    }
+
+    const aud = $('game-theme-audio');
+    if (aud) {
+      if (game.themeAudioUrl && (!state.config || state.config.uiAudio !== false)) {
+        const vol = Math.max(0, Math.min(1, ((state.config?.customization?.ambientVolume ?? 100) / 100) * 0.65));
+        aud.volume = vol;
+        if (currentThemeAudioUrl !== game.themeAudioUrl) {
+          currentThemeAudioUrl = game.themeAudioUrl;
+          aud.src = game.themeAudioUrl;
+        }
+        window.ps5Audio.stopAmbient();
+        aud.play().catch(() => {});
+      } else {
+        try { aud.pause(); } catch {}
+        currentThemeAudioUrl = '';
+      }
+    }
+  }, 600);
+}
+
+// ==========================================================================
+// 6. Discord x PS5 3-Column Profile Studio (Live Preview + Particle Effects)
+// ==========================================================================
+let lastProfileData = null;
+let profTagsDraft = [];
+let profEffectAnimId = null;
+let profEffectParticles = [];
+let profCurrentEffect = 'none';
+
+const PROF_PRESETS = {
+  ps5: { primaryColor: '#111626', accentColor: '#58c4ff', avatarDecoration: 'ps5-ring', nameStyle: 'neon', profileEffect: 'ps5-dust' },
+  sakura: { primaryColor: '#240c1a', accentColor: '#f472b6', avatarDecoration: 'sakura', nameStyle: 'sakura', profileEffect: 'sakura' },
+  crimson: { primaryColor: '#220910', accentColor: '#f43f5e', avatarDecoration: 'cyber-flame', nameStyle: 'bold-tech', profileEffect: 'sakura' },
+  violet: { primaryColor: '#170d2b', accentColor: '#a855f7', avatarDecoration: 'glitch', nameStyle: 'cyber', profileEffect: 'cyber-rain' },
+  gold: { primaryColor: '#1b140a', accentColor: '#facc15', avatarDecoration: 'gold-aura', nameStyle: 'gold', profileEffect: 'ps5-dust' },
+};
+
+function stopProfileEffectCanvas() {
+  if (profEffectAnimId) {
+    cancelAnimationFrame(profEffectAnimId);
+    profEffectAnimId = null;
+  }
+}
+
+function startProfileEffectCanvas(effectName) {
+  profCurrentEffect = effectName || 'none';
+  stopProfileEffectCanvas();
+  const canvas = $('prof-effect-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(200, Math.floor(r.width));
+    canvas.height = Math.max(200, Math.floor(r.height));
+  };
+  resize();
+
+  if (profCurrentEffect === 'none') {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+
+  const count = profCurrentEffect === 'sakura' ? 22 : profCurrentEffect === 'cyber-rain' ? 28 : 30;
+  profEffectParticles = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: profCurrentEffect === 'sakura' ? (Math.random() - 0.35) * 0.9 : (Math.random() - 0.5) * 0.35,
+    vy: profCurrentEffect === 'cyber-rain' ? 2.4 + Math.random() * 2.4 : profCurrentEffect === 'sakura' ? 0.8 + Math.random() * 1.1 : -(0.25 + Math.random() * 0.55),
+    size: profCurrentEffect === 'sakura' ? 4 + Math.random() * 5 : 1.5 + Math.random() * 2.5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.05,
+    alpha: 0.35 + Math.random() * 0.55,
+  }));
+
+  const tick = () => {
+    if (!state.profileOpen || profCurrentEffect === 'none') {
+      stopProfileEffectCanvas();
+      return;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const pt of profEffectParticles) {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.rot += pt.vrot;
+      if (pt.y > canvas.height + 12) { pt.y = -10; pt.x = Math.random() * canvas.width; }
+      if (pt.y < -12) { pt.y = canvas.height + 10; pt.x = Math.random() * canvas.width; }
+      if (pt.x > canvas.width + 12) pt.x = -10;
+      if (pt.x < -12) pt.x = canvas.width + 10;
+
+      ctx.save();
+      ctx.globalAlpha = pt.alpha;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      if (profCurrentEffect === 'sakura') {
+        ctx.fillStyle = '#f9a8d4';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pt.size, pt.size * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (profCurrentEffect === 'cyber-rain') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(0, 0, 1.5, pt.size * 4.5);
+      } else if (profCurrentEffect === 'stars') {
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    profEffectAnimId = requestAnimationFrame(tick);
+  };
+  profEffectAnimId = requestAnimationFrame(tick);
+}
+
+function applyProfileLiveVisuals(p) {
+  const shell = $('dprof-shell');
+  if (shell) {
+    shell.style.setProperty('--prof-primary', p.primaryColor || '#111626');
+    shell.style.setProperty('--prof-accent', p.accentColor || '#58c4ff');
+  }
+
+  const decoEl = $('prof-avatar-deco');
+  if (decoEl) {
+    decoEl.className = 'dprof-avatar-deco';
+    if (p.avatarDecoration && p.avatarDecoration !== 'none') {
+      decoEl.classList.add(`deco-${p.avatarDecoration}`);
+    }
+  }
+
+  const nameEl = $('prof-name');
+  if (nameEl) {
+    nameEl.textContent = p.displayName || 'AN0N';
+    nameEl.className = 'dprof-display-name';
+    if (p.nameStyle && p.nameStyle !== 'default') {
+      nameEl.classList.add(`name-${p.nameStyle}`);
+    }
+  }
+
+  setElText('prof-handle', p.handle || 'an0n.ps2');
+  setElText('prof-pronouns', p.pronouns || '');
+  const clanEl = $('prof-clan-pill');
+  if (clanEl) {
+    const clan = (p.clanTag || '').trim();
+    clanEl.textContent = `💎 ${clan || 'PCS5'}`;
+    clanEl.style.display = clan ? '' : 'none';
+  }
+  setElText('prof-bio', p.bio || 'Sem bio definida ainda.');
+  const bubbleText = (lastProfileData && lastProfileData.runningNow)
+    ? `🎮 ${lastProfileData.activeTitle}`
+    : (p.customStatus || 'Online no PCS5');
+  setElText('prof-custom-status', bubbleText);
+  const bubbleEl = $('prof-thought-bubble');
+  if (bubbleEl) bubbleEl.style.display = bubbleText ? '' : 'none';
+
+  const dotEl = $('prof-status-dot');
+  if (dotEl) {
+    const mode = (lastProfileData && lastProfileData.runningNow) ? 'playing' : (p.statusMode || 'online');
+    dotEl.className = `profile-status-dot ${mode}`;
+  }
+
+  startProfileEffectCanvas(p.profileEffect || 'none');
+}
+
+function renderFavoriteGameWidget(favId, favNote, favTags) {
+  const sel = $('prof-fav-game-select');
+  const games = state.games || [];
+  if (sel) {
+    sel.innerHTML = `<option value="">— Escolher jogo —</option>`;
+    for (const g of games) {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = g.title;
+      if (g.id === favId) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  const chosen = games.find((g) => g.id === favId) || games.find((g) => !g.isBuiltinDemo) || games[0];
+  const cov = $('prof-fav-cover');
+  if (cov) {
+    if (chosen && chosen.coverUrl) {
+      cov.style.backgroundImage = `url('${chosen.coverUrl}')`;
+    } else {
+      cov.style.backgroundImage = '';
+    }
+  }
+  setElText('prof-fav-title', chosen ? chosen.title : 'Nenhum jogo na biblioteca');
+  setElVal('prof-fav-note', favNote || 'Obra-prima do PlayStation 2');
+
+  const tagsEl = $('prof-fav-tags');
+  if (tagsEl) {
+    tagsEl.innerHTML = '';
+    for (const tag of (favTags || [])) {
+      const chip = document.createElement('span');
+      chip.className = 'dprof-tag-chip';
+      chip.title = 'Clique para remover tag';
+      chip.innerHTML = `<span>${tag}</span><span style="opacity:0.65;">×</span>`;
+      chip.addEventListener('click', async () => {
+        profTagsDraft = profTagsDraft.filter((t) => t !== tag);
+        renderFavoriteGameWidget($('prof-fav-game-select')?.value || favId, $('prof-fav-note')?.value || favNote, profTagsDraft);
+        await api('/api/profile', { method: 'POST', body: JSON.stringify({ favoriteGameTags: profTagsDraft }) });
+      });
+      tagsEl.appendChild(chip);
+    }
+  }
+}
+
+function renderProfileFavoritesTab() {
+  const grid = $('prof-favs-grid');
+  if (!grid) return;
+  const favs = (state.games || []).filter((g) => g.favorite);
+  grid.innerHTML = '';
+  if (favs.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1 / -1; color:var(--ps5-muted); font-size:13px;">Nenhum jogo favoritado ainda. Aperte ★ em qualquer jogo na tela inicial!</div>`;
+    return;
+  }
+  for (const g of favs) {
+    const card = document.createElement('div');
+    card.className = 'dprof-fav-mini';
+    card.innerHTML = `
+      <div style="height:105px; border-radius:8px; background:${g.coverUrl ? `url('${g.coverUrl}') center/cover` : 'linear-gradient(135deg,#1e293b,#0f172a)'};"></div>
+      <strong style="font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${g.title}</strong>
+      <button class="btn-pill" style="height:28px; font-size:11.5px;">▶ Jogar</button>
+    `;
+    card.querySelector('button')?.addEventListener('click', () => {
+      const idx = state.games.findIndex((x) => x.id === g.id);
+      if (idx >= 0) state.selectedSlot = idx + 1;
+      closeAllModals();
+      renderCarousel();
+      renderHero();
+      launchSelectedGame('default');
+    });
+    grid.appendChild(card);
+  }
+}
+
+async function openProfileModal() {
+  closeAllModals(true);
+  state.profileOpen = true;
+  $('modal-profile')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  window.ps5Audio.playConfirm();
+  await refreshProfileModal();
+  setTimeout(() => ensureScopeFocus($('modal-profile')), 50);
+}
+
+async function refreshProfileModal() {
+  try {
+    const data = await api('/api/profile');
+    if (!data || !data.ok) return;
+    lastProfileData = data;
+    const p = data.profile || {};
+    profTagsDraft = Array.isArray(p.favoriteGameTags) ? [...p.favoriteGameTags] : ['Clássico 10/10', 'Rodando em 4K'];
+
+    // Fill left sidebar inputs
+    setElVal('prof-edit-name', p.displayName || data.username || 'AN0N');
+    setElVal('prof-edit-handle', p.handle || 'an0n.ps2');
+    setElVal('prof-edit-clan', p.clanTag || 'PCS5');
+    setElVal('prof-edit-pronouns', p.pronouns || 'PS2 Legend');
+    setElVal('prof-edit-status-mode', p.statusMode || 'online');
+    setElVal('prof-edit-custom-status', p.customStatus || '');
+    setElVal('prof-edit-bio', p.bio || '');
+    setElVal('prof-edit-deco', p.avatarDecoration || 'ps5-ring');
+    setElVal('prof-edit-name-style', p.nameStyle || 'default');
+    setElVal('prof-edit-effect', p.profileEffect || 'ps5-dust');
+    setElVal('prof-edit-primary', p.primaryColor || '#111626');
+    setElVal('prof-edit-accent', p.accentColor || '#58c4ff');
+    setElVal('prof-private-note', p.privateNote || '');
+
+    const bannerEl = $('prof-banner');
+    if (bannerEl) {
+      if (p.bannerImage) {
+        bannerEl.style.background = '';
+        bannerEl.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(p.bannerImage)}')`;
+        bannerEl.style.backgroundSize = 'cover';
+        bannerEl.style.backgroundPosition = 'center';
+      } else {
+        bannerEl.style.backgroundImage = '';
+        bannerEl.style.background = p.bannerGradient || `linear-gradient(135deg, ${p.primaryColor || '#003791'} 0%, ${p.accentColor || '#38bdf8'} 100%)`;
+      }
+    }
+
+    const avEl = $('prof-avatar');
+    if (avEl) {
+      const displayName = p.displayName || data.username || 'AN0N';
+      avEl.textContent = displayName[0].toUpperCase();
+      if (data.avatarImage) {
+        avEl.classList.add('has-img');
+        avEl.style.background = '';
+        avEl.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(data.avatarImage)}')`;
+      } else {
+        avEl.classList.remove('has-img');
+        avEl.style.backgroundImage = '';
+        avEl.style.background = data.avatarGradient || 'linear-gradient(135deg, #0070d1 0%, #38bdf8 100%)';
+      }
+    }
+
+    setElText('prof-member-since', p.joinedAt || 'dez. 2026');
+    applyProfileLiveVisuals(p);
+
+    const st = data.stats || {};
+    const hrs = Math.floor((st.totalMinutes || 0) / 60);
+    const mins = (st.totalMinutes || 0) % 60;
+    setElText('prof-stat-hours', hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`);
+    setElText('prof-stat-games', String(st.gamesCount ?? 0));
+    setElText('prof-stat-saves', String(st.savesCount ?? 0));
+    setElText('prof-stat-clips', String(st.capturesCount ?? 0));
+    setElText('prof-conn-ra', data.raUsername ? `🏆 RA: ${data.raUsername}` : '🏆 RetroAchievements (Não conectado)');
+
+    const badgesEl = $('prof-badges');
+    if (badgesEl) {
+      badgesEl.innerHTML = '';
+      for (const b of (data.badges || [])) {
+        const pill = document.createElement('span');
+        pill.className = 'profile-badge-pill';
+        pill.title = b.desc || b.label;
+        pill.textContent = `${b.icon} ${b.label}`;
+        badgesEl.appendChild(pill);
+      }
+    }
+
+    const recEl = $('prof-recent-list');
+    if (recEl) {
+      recEl.innerHTML = '';
+      const recents = data.recentGames || [];
+      if (recents.length === 0) {
+        recEl.innerHTML = `<div style="color:var(--ps5-muted); font-size:12.5px;">Nenhum jogo iniciado recentemente nesta instalação.</div>`;
+      } else {
+        for (const r of recents.slice(0, 6)) {
+          const item = document.createElement('div');
+          item.className = 'profile-recent-item';
+          const when = r.lastPlayedAt ? new Date(r.lastPlayedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+          item.innerHTML = `<span><strong>${r.title}</strong> <small style="color:var(--ps5-muted);">(${r.serial || 'PS2'})</small></span><small style="color:var(--prof-accent, #58c4ff);">${when}</small>`;
+          recEl.appendChild(item);
+        }
+      }
+    }
+
+    renderFavoriteGameWidget(p.favoriteGameId || '', p.favoriteGameNote || '', profTagsDraft);
+    renderProfileFavoritesTab();
+  } catch {}
+}
+
+function collectProfileDraft() {
+  return {
+    displayName: $('prof-edit-name')?.value || 'AN0N',
+    handle: $('prof-edit-handle')?.value || 'an0n.ps2',
+    clanTag: $('prof-edit-clan')?.value || '',
+    pronouns: $('prof-edit-pronouns')?.value || '',
+    statusMode: $('prof-edit-status-mode')?.value || 'online',
+    customStatus: $('prof-edit-custom-status')?.value || '',
+    bio: $('prof-edit-bio')?.value || '',
+    privateNote: $('prof-private-note')?.value || '',
+    avatarDecoration: $('prof-edit-deco')?.value || 'none',
+    nameStyle: $('prof-edit-name-style')?.value || 'default',
+    profileEffect: $('prof-edit-effect')?.value || 'none',
+    primaryColor: $('prof-edit-primary')?.value || '#111626',
+    accentColor: $('prof-edit-accent')?.value || '#58c4ff',
+    favoriteGameId: $('prof-fav-game-select')?.value || '',
+    favoriteGameNote: $('prof-fav-note')?.value || '',
+    favoriteGameTags: profTagsDraft,
+  };
+}
+
+// Instant live preview as user edits ANY field in the left sidebar!
+[
+  'prof-edit-name', 'prof-edit-handle', 'prof-edit-clan', 'prof-edit-pronouns',
+  'prof-edit-status-mode', 'prof-edit-custom-status', 'prof-edit-bio',
+  'prof-edit-deco', 'prof-edit-name-style', 'prof-edit-effect',
+  'prof-edit-primary', 'prof-edit-accent',
+].forEach((id) => {
+  onEl(id, 'input', () => applyProfileLiveVisuals(collectProfileDraft()));
+  onEl(id, 'change', () => applyProfileLiveVisuals(collectProfileDraft()));
+});
+
+document.querySelectorAll('[data-prof-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const pr = PROF_PRESETS[btn.dataset.profPreset];
+    if (!pr) return;
+    setElVal('prof-edit-primary', pr.primaryColor);
+    setElVal('prof-edit-accent', pr.accentColor);
+    setElVal('prof-edit-deco', pr.avatarDecoration);
+    setElVal('prof-edit-name-style', pr.nameStyle);
+    setElVal('prof-edit-effect', pr.profileEffect);
+    applyProfileLiveVisuals(collectProfileDraft());
+    window.ps5Audio.playMove();
+  });
+});
+
+document.querySelectorAll('[data-prof-tab]').forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => {
+    const target = tabBtn.dataset.profTab;
+    document.querySelectorAll('[data-prof-tab]').forEach((b) => b.classList.toggle('active', b === tabBtn));
+    document.querySelectorAll('[data-prof-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.profPanel !== target));
+    window.ps5Audio.playMove();
+  });
+});
+
+onEl('close-profile', 'click', () => {
+  stopProfileEffectCanvas();
+  closeAllModals();
+});
+
+onEl('prof-save-btn', 'click', async () => {
+  const payload = collectProfileDraft();
+  await api('/api/profile', { method: 'POST', body: JSON.stringify(payload) });
+  await loadAll();
+  await refreshProfileModal();
+  window.ps5Audio.playConfirm();
+  showToast('Perfil PCS5 salvo!');
+});
+
+onEl('prof-private-note', 'change', async () => {
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ privateNote: $('prof-private-note')?.value || '' }) });
+});
+
+onEl('prof-fav-game-select', 'change', async (e) => {
+  const id = e.target.value;
+  renderFavoriteGameWidget(id, $('prof-fav-note')?.value || '', profTagsDraft);
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ favoriteGameId: id }) });
+});
+
+onEl('prof-fav-note', 'change', async () => {
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ favoriteGameNote: $('prof-fav-note')?.value || '' }) });
+});
+
+onEl('prof-add-tag-btn', 'click', async () => {
+  const inp = $('prof-new-tag-input');
+  const val = inp ? inp.value.trim() : '';
+  if (!val || profTagsDraft.length >= 6) return;
+  profTagsDraft.push(val);
+  inp.value = '';
+  renderFavoriteGameWidget($('prof-fav-game-select')?.value || '', $('prof-fav-note')?.value || '', profTagsDraft);
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ favoriteGameTags: profTagsDraft }) });
+});
+
+async function pickProfileAvatarFromModal() {
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'image' }) });
+  if (res.path) {
+    await saveCustomizationPatch({ avatarImage: res.path });
+    await refreshProfileModal();
+    showToast('Avatar do perfil atualizado!');
+  }
+}
+
+onEl('prof-pick-avatar', 'click', pickProfileAvatarFromModal);
+onEl('prof-avatar-wrap', 'click', pickProfileAvatarFromModal);
+
+onEl('prof-pick-banner', 'click', async () => {
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'image' }) });
+  if (res.path) {
+    await api('/api/profile', { method: 'POST', body: JSON.stringify({ bannerImage: res.path }) });
+    await refreshProfileModal();
+    showToast('Banner do perfil atualizado!');
+  }
+});
+
+onEl('prof-clear-banner', 'click', async () => {
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ bannerImage: '' }) });
+  await refreshProfileModal();
+  showToast('Banner restaurado para gradiente');
+});
+
+// ==========================================================================
+// 7. Cloud Sync (Google Drive / OneDrive / Custom Folder)
+// ==========================================================================
+async function refreshCloudSyncUI() {
+  try {
+    const st = await api('/api/cloud/status');
+    setElText('cloud-sync-dir-label', st.cloudSyncDir || 'Nenhuma pasta de nuvem configurada ainda.');
+    const pills = $('cloud-detected-pills');
+    if (pills) {
+      pills.innerHTML = '';
+      for (const f of (st.detectedFolders || [])) {
+        const b = document.createElement('button');
+        b.className = 'btn-pill';
+        b.style.height = '28px';
+        b.style.fontSize = '11.5px';
+        b.textContent = `☁ Usar ${f.label}`;
+        b.addEventListener('click', async () => {
+          await saveConfigPatch({ cloudSyncDir: f.path });
+          setElText('cloud-sync-dir-label', f.path);
+          showToast(`Pasta Cloud Sync definida: ${f.label}`);
+        });
+        pills.appendChild(b);
+      }
+    }
+  } catch {}
+}
+refreshCloudSyncUI();
+
+onEl('btn-cloud-pick', 'click', async () => {
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'folder' }) });
+  if (res && res.path) {
+    await saveConfigPatch({ cloudSyncDir: res.path });
+    setElText('cloud-sync-dir-label', res.path);
+    showToast('Pasta Cloud Sync salva!');
+  }
+});
+
+onEl('cfg-cloud-autosync', 'change', async (e) => {
+  await saveConfigPatch({ cloudAutoSync: e.target.checked });
+  showToast(e.target.checked ? 'Auto-Sync na nuvem ativado' : 'Auto-Sync desativado');
+});
+
+onEl('btn-cloud-sync-now', 'click', async () => {
+  showToast('☁ Sincronizando Memory Cards e Save States...');
+  const res = await api('/api/cloud/sync', { method: 'POST' }).catch((e) => ({ ok: false, error: e.message }));
+  if (res && res.ok) {
+    window.ps5Audio.playConfirm();
+    showToast(`☁ Sync concluído! ↑${res.uploaded} enviados · ↓${res.downloaded} baixados`, 4200);
+  } else {
+    showToast(res?.error || 'Falha na sincronização');
+  }
+});
+
+// ==========================================================================
+// 8. Rewind (Voltar no Tempo) & Slow Motion (Camera Lenta)
+// ==========================================================================
+onEl('cfg-rewind-enabled', 'change', async (e) => {
+  await saveConfigPatch({ rewindEnabled: e.target.checked });
+  showToast(e.target.checked ? 'Rewind (Voltar no Tempo) ativado' : 'Rewind desativado');
+});
+
+onEl('cc-btn-rewind', 'click', async () => {
+  const res = await api('/api/emu/rewind', { method: 'POST' }).catch((e) => ({ ok: false, message: e.message }));
+  if (res && res.ok) {
+    window.ps5Audio.playConfirm();
+    setControlCenter(false);
+  }
+  showToast(res?.message || 'Rewind executado');
+});
+
+onEl('cc-btn-slowmo', 'click', async () => {
+  const res = await api('/api/emu/slowmo', { method: 'POST', body: '{}' }).catch(() => null);
+  if (res && res.ok) {
+    window.ps5Audio.playConfirm();
+    const btn = $('cc-btn-slowmo');
+    if (btn) btn.textContent = res.slowMo ? '🐢 Câmera Lenta: ON (F4)' : '🐢 Câmera Lenta (F4)';
+    showToast(res.slowMo ? '🐢 Câmera Lenta ATIVADA' : 'Velocidade normal restaurada');
+  }
+});
+
+// ==========================================================================
+// 9. Per-Game Trophies Progress Drawer (PS5 Style)
+// ==========================================================================
+let currentTrophyData = null;
+let currentTrophyFilter = 'all';
+
+function renderTrophiesList() {
+  const listEl = $('trp-list');
+  if (!listEl || !currentTrophyData) return;
+  const items = (currentTrophyData.items || []).filter((it) => {
+    if (currentTrophyFilter === 'earned') return it.earned;
+    if (currentTrophyFilter === 'locked') return !it.earned;
+    return true;
+  });
+  listEl.innerHTML = '';
+  if (items.length === 0) {
+    listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--ps5-muted);">Nenhum troféu neste filtro.</div>`;
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = `trp-item ${it.earned ? '' : 'locked'}`;
+    const tierIcon = it.tier === 'platinum' ? '👑' : it.tier === 'gold' ? '🥇' : it.tier === 'silver' ? '🥈' : '🥉';
+    const badgeStyle = it.badgeUrl ? `background-image:url('${it.badgeUrl}')` : '';
+    row.innerHTML = `
+      <div class="trp-badge-icon" style="${badgeStyle}">${it.badgeUrl ? '' : tierIcon}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong style="font-size:14.5px;">${it.title}</strong>
+          <span class="bios-badge">${it.points} pts</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--ps5-muted); margin-top:2px;">${it.description}</div>
+      </div>
+      <div style="text-align:right; font-size:11.5px; color:${it.earned ? '#4ade80' : 'var(--ps5-dim)'};">
+        ${it.earned ? `✅ ${it.earnedAt || 'Desbloqueado'}` : '🔒 Bloqueado'}
+      </div>
+    `;
+    listEl.appendChild(row);
+  }
+}
+
+async function openTrophiesModal(game) {
+  const g = game || getActiveGame() || (state.games && state.games[0]);
+  if (!g) return;
+  closeAllModals(true);
+  state.trophiesOpen = true;
+  $('modal-trophies')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  setElText('trp-header-title', `🏆 Troféus • ${g.title}`);
+  window.ps5Audio.playConfirm();
+
+  const data = await api(`/api/game/trophies?serial=${encodeURIComponent(g.serial || 'PS2-DISC')}&title=${encodeURIComponent(g.title)}`).catch(() => null);
+  if (data && data.ok) {
+    currentTrophyData = data;
+    setElText('trp-progress-badge', `${data.percent}%`);
+    setElText('trp-count-text', `${data.earnedCount} de ${data.totalCount} troféus desbloqueados`);
+    setElText('trp-ra-note', data.raConnected ? 'RetroAchievements Conectado' : 'Metas Locais PCS5 (conecte RA para oficiais)');
+    const fill = $('trp-meter-fill');
+    if (fill) fill.style.width = `${data.percent}%`;
+    renderTrophiesList();
+  }
+  setTimeout(() => ensureScopeFocus($('modal-trophies')), 50);
+}
+
+onEl('trophy-widget', 'click', () => openTrophiesModal(getActiveGame()));
+onEl('close-trophies', 'click', () => closeAllModals());
+document.querySelectorAll('[data-trp-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentTrophyFilter = btn.dataset.trpFilter || 'all';
+    document.querySelectorAll('[data-trp-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderTrophiesList();
+  });
+});
+
+// ==========================================================================
+// 10. Integrated Store / Catalog (3D Covers, PS5 Themes & Hub Media)
+// ==========================================================================
+const STORE_THEMES = [
+  { id: 'ps5-classic', name: 'PS5 Midnight Blue', accent: '#58c4ff', ring: '#ffffff', desc: 'Visual oficial azul abissal PlayStation 5.' },
+  { id: 'sakura-cyber', name: 'Sakura Cyber Pink', accent: '#f472b6', ring: '#fbcfe8', desc: 'Neon rosa sakura com brilho suave.' },
+  { id: 'spider-crimson', name: 'Spider-Crimson Red', accent: '#f43f5e', ring: '#fecdd3', desc: 'Vermelho intenso estilo edição limitada.' },
+  { id: 'nordic-gold', name: 'God of War Gold', accent: '#facc15', ring: '#fef08a', desc: 'Dourado metálico com contraste escuro.' },
+  { id: 'matrix-emerald', name: 'Matrix Emerald', accent: '#34d399', ring: '#a7f3d0', desc: 'Verde esmeralda cyber clean.' },
+  { id: 'vapor-violet', name: 'Vaporwave Violet', accent: '#a855f7', ring: '#e9d5ff', desc: 'Roxo elétrico retrô-futurista.' },
+  { id: 'ps30-classic', name: 'PlayStation 30 Anos', accent: '#94a3b8', ring: '#e2e8f0', desc: 'Cinza clássico retrô comemorativo PS1/PS2.' },
+  { id: 'persona-red', name: 'Persona 5 Phantom', accent: '#ef4444', ring: '#ffffff', desc: 'Contraste dramático vermelho e branco.' },
+  { id: 'gt-carbon', name: 'Gran Turismo Carbon', accent: '#38bdf8', ring: '#7dd3fc', desc: 'Fibra de carbono limpa estilo simulador.' },
+  { id: 'blood-noir', name: 'Bloodborne Noir', accent: '#c084fc', ring: '#f3e8ff', desc: 'Roxo gótico noturno de alto contraste.' },
+];
+
+const STORE_HD_TEXTURES = [
+  { title: 'Need for Speed: Underground 2', serial: 'SLUS-21065', desc: 'Texturas 4K de ruas, carros, HUD e reflexos HD.', url: 'https://gbatemp.net/threads/need-for-speed-underground-2-usa-hd-remaster.620394/' },
+  { title: 'God of War', serial: 'SCUS-97399', desc: 'Remaster 4K completo de Atenas, Kratos e menus.', url: 'https://gbatemp.net/threads/god-of-war-1-usa-hd-remaster.619680/' },
+  { title: 'God of War II', serial: 'SCUS-97481', desc: 'Remaster 4K completo de cenários, Kratos e efeitos.', url: 'https://gbatemp.net/threads/god-of-war-2-hd-remaster-usa.619750/' },
+  { title: 'Grand Theft Auto: San Andreas', serial: 'SLUS-20946', desc: 'Texturas HD de Los Santos, veículos e vegetação.', url: 'https://gbatemp.net/threads/grand-theft-auto-san-andreas-usa-hd-remaster.621210/' },
+  { title: 'Shadow of the Colossus', serial: 'SCUS-97472', desc: 'Upscale 4K de terrenos, pelos dos colossos e interface.', url: 'https://gbatemp.net/threads/shadow-of-the-colossus-usa-hd-remaster.619920/' },
+  { title: 'Gran Turismo 4', serial: 'SCUS-97328', desc: 'Pistas, painéis e logotipos remasterizados em 4K.', url: 'https://gbatemp.net/threads/gran-turismo-4-hd-remaster.622410/' },
+  { title: 'Resident Evil 4', serial: 'SLUS-21134', desc: 'Texturas HD de ambientes, armas e personagens.', url: 'https://gbatemp.net/threads/resident-evil-4-usa-hd-remaster.620880/' },
+  { title: 'DBZ: Budokai Tenkaichi 3', serial: 'SLUS-21678', desc: 'Auras, arenas e personagens em alta definição 4K.', url: 'https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-3-hd-remaster.621540/' },
+  { title: 'Kingdom Hearts II Final Mix', serial: 'SLPM-66675', desc: 'Texturas 4K + UI cristalina para tela widescreen.', url: 'https://gbatemp.net/threads/kingdom-hearts-2-final-mix-hd-remaster.620110/' },
+  { title: 'Burnout 3: Takedown', serial: 'SLUS-21050', desc: 'Carros, pistas e HUD em alta resolução 4K.', url: 'https://gbatemp.net/forums/pcsx2-hd-texture-pack-group.549/' },
+  { title: 'Final Fantasy X', serial: 'SLUS-20312', desc: 'Remaster de texturas de Spira, fontes e retratos HD.', url: 'https://gbatemp.net/forums/pcsx2-hd-texture-pack-group.549/' },
+  { title: 'Silent Hill 2', serial: 'SLUS-20228', desc: 'Texturas HD fiéis à atmosfera original de terror.', url: 'https://gbatemp.net/forums/pcsx2-hd-texture-pack-group.549/' },
+];
+
+const STORE_PORTALS = [
+  { icon: '⚡', name: 'PCSX2 Official Patches', tag: 'GitHub', desc: 'Milhares de patches .pnach de 60 FPS, Widescreen 16:9 e No-Interlacing.', url: 'https://github.com/PCSX2/pcsx2_patches' },
+  { icon: '📦', name: 'GBAtemp HD Texture Packs', tag: '4K Remasters', desc: 'Maior hub mundial de pacotes de texturas HD 4K para jogos de PS2.', url: 'https://gbatemp.net/forums/pcsx2-hd-texture-pack-group.549/' },
+  { icon: '🖼', name: 'xlenore PS2 Covers', tag: 'Capas 3D', desc: 'Banco aberto de capas 3D e frontais HD indexado por serial PS2.', url: 'https://github.com/xlenore/ps2-covers' },
+  { icon: '🏆', name: 'RetroAchievements PS2', tag: 'Troféus', desc: 'Catálogo oficial de conquistas, placares e rankings de PlayStation 2.', url: 'https://retroachievements.org/system/21-playstation-2/games' },
+  { icon: '🎵', name: 'KHInsider PS2 OSTs', tag: 'Músicas Hub', desc: 'Trilhas sonoras oficiais de PS2 em MP3 para o Game Hub do PCS5.', url: 'https://downloads.khinsider.com/playstation-2' },
+  { icon: '💾', name: 'GameFAQs PS2 Saves', tag: 'Saves 100%', desc: 'Saves da comunidade PS2 (100% desbloqueado, carros, personagens).', url: 'https://gamefaqs.gamespot.com/ps2' },
+  { icon: '🎨', name: 'SteamGridDB Artes', tag: 'Banners & Capas', desc: 'Capas alternativas, heróis widescreen e logos transparentes HD.', url: 'https://www.steamgriddb.com/' },
+  { icon: '📊', name: 'PCSX2 Compatibility Wiki', tag: 'Configs por Jogo', desc: 'Dicas oficiais de melhor configuração gráfica para cada jogo PS2.', url: 'https://wiki.pcsx2.net/Main_Page' },
+];
+
+const openExternalStoreUrl = (url) => api('/api/store/open-url', { method: 'POST', body: JSON.stringify({ url }) }).catch(() => {});
+
+function renderStoreTexturesGrid(filterText = '') {
+  const texGrid = $('store-textures-grid');
+  if (!texGrid) return;
+  const q = filterText.trim().toLowerCase();
+  const list = STORE_HD_TEXTURES.filter((p) => !q || p.title.toLowerCase().includes(q) || p.serial.toLowerCase().includes(q));
+  texGrid.innerHTML = '';
+  for (const pack of list) {
+    const card = document.createElement('div');
+    card.className = 'store-card';
+    card.innerHTML = `
+      <span class="bios-badge" style="align-self:flex-start;">${pack.serial}</span>
+      <strong style="font-size:14px;">${pack.title}</strong>
+      <small style="color:var(--ps5-muted);">${pack.desc}</small>
+      <div style="display:flex; gap:6px; margin-top:auto;">
+        <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px;" data-act="web">🌐 Baixar Pack</button>
+        <button class="btn-play" style="flex:1; height:30px; min-width:0; font-size:11.5px;" data-act="zip">📦 Instalar .zip</button>
+      </div>
+    `;
+    card.querySelector('[data-act="web"]')?.addEventListener('click', () => openExternalStoreUrl(pack.url));
+    card.querySelector('[data-act="zip"]')?.addEventListener('click', async () => {
+      const res = await api('/api/game/textures/install', { method: 'POST', body: JSON.stringify({ serial: pack.serial }) });
+      if (res.ok) {
+        window.ps5Audio.playConfirm();
+        showToast(`📦 ${res.extractedCount} texturas HD instaladas para ${pack.title}!`, 4000);
+      }
+    });
+    texGrid.appendChild(card);
+  }
+}
+
+async function renderStoreHomebrewGrid() {
+  const hbGrid = $('store-homebrew-grid');
+  if (!hbGrid) return;
+  const res = await api('/api/store/homebrew').catch(() => ({ items: [] }));
+  hbGrid.innerHTML = '';
+  for (const it of (res.items || [])) {
+    const card = document.createElement('div');
+    card.className = 'store-card';
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="bios-badge">${it.category}</span>
+        <small style="color:var(--ps5-cyan);">${it.author}</small>
+      </div>
+      <strong style="font-size:14.5px;">${it.title}</strong>
+      <small style="color:var(--ps5-muted);">${it.desc}</small>
+      <div style="display:flex; gap:6px; margin-top:auto;">
+        <button class="btn-play" style="flex:1; height:30px; min-width:0; font-size:11.5px;" data-hb="inst">⬇ Instalar .ELF</button>
+        <button class="btn-pill" style="height:30px; padding:0 10px; font-size:11.5px;" data-hb="web">GitHub</button>
+      </div>
+    `;
+    card.querySelector('[data-hb="web"]')?.addEventListener('click', () => openExternalStoreUrl(it.url));
+    card.querySelector('[data-hb="inst"]')?.addEventListener('click', async () => {
+      showToast(`Buscando última release .ELF de ${it.title}...`);
+      const r = await api('/api/store/install-homebrew', { method: 'POST', body: JSON.stringify({ repo: it.repo }) }).catch((e) => ({ ok: false, error: e.message }));
+      if (r && r.ok) {
+        await loadAll();
+        window.ps5Audio.playConfirm();
+        showToast(`🕹 ${r.fileName} instalado em Games/Homebrew/!`, 4200);
+      } else {
+        showToast(r?.error || 'Abrindo página do projeto no GitHub...', 3500);
+        if (r?.openBrowser) openExternalStoreUrl(it.url);
+      }
+    });
+    hbGrid.appendChild(card);
+  }
+}
+
+function selectStoreTab(tabName) {
+  document.querySelectorAll('[data-store-tab]').forEach((b) => b.classList.toggle('active', b.dataset.storeTab === tabName));
+  document.querySelectorAll('[data-store-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.storePanel !== tabName));
+  if (tabName === 'patches' && $('store-patches-grid') && $('store-patches-grid').children.length === 0) {
+    const g = getActiveGame();
+    searchStorePatches((g && g.serial && g.serial !== 'PCS5-DEMO') ? g.serial : '60fps');
+  }
+  if (tabName === 'homebrew' && $('store-homebrew-grid') && $('store-homebrew-grid').children.length === 0) {
+    renderStoreHomebrewGrid();
+  }
+}
+
+async function searchStorePatches(query) {
+  const grid = $('store-patches-grid');
+  if (!grid) return;
+  grid.innerHTML = `<div style="grid-column:1 / -1; color:var(--ps5-muted);">Buscando patches oficiais em PCSX2/pcsx2_patches...</div>`;
+  try {
+    const res = await api(`/api/store/search-patches?q=${encodeURIComponent(query || '60fps')}`);
+    const items = res.items || [];
+    grid.innerHTML = '';
+    if (items.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1 / -1; color:var(--ps5-muted);">Nenhum patch encontrado para "${query}". Tente buscar pelo serial do jogo (ex: SLUS-21065).</div>`;
+      return;
+    }
+    for (const it of items) {
+      const card = document.createElement('div');
+      card.className = 'store-card';
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="bios-badge">${it.serial}</span>
+          <small style="color:var(--ps5-cyan);">GitHub</small>
+        </div>
+        <strong style="font-size:13px; word-break:break-all;">${it.name}</strong>
+        <small style="color:var(--ps5-muted);">${it.source}</small>
+        <div style="display:flex; gap:6px; margin-top:auto;">
+          <button class="btn-play" style="flex:1; height:30px; min-width:0; font-size:11.5px;">⚡ Instalar</button>
+          <button class="btn-pill" style="height:30px; padding:0 10px; font-size:11.5px;">Ver</button>
+        </div>
+      `;
+      const [btnInst, btnView] = card.querySelectorAll('button');
+      btnInst?.addEventListener('click', async () => {
+        const r = await api('/api/store/install-patch-url', { method: 'POST', body: JSON.stringify({ rawUrl: it.rawUrl, name: it.name }) });
+        if (r.ok) {
+          window.ps5Audio.playConfirm();
+          showToast(`⚡ Patch ${it.name} instalado e Cheats ativados!`);
+        } else {
+          showToast(r.error || 'Falha ao instalar patch');
+        }
+      });
+      btnView?.addEventListener('click', () => openExternalStoreUrl(it.htmlUrl));
+      grid.appendChild(card);
+    }
+  } catch (err) {
+    grid.innerHTML = `<div style="grid-column:1 / -1; color:#fca5a5;">Erro ao consultar GitHub: ${err.message}</div>`;
+  }
+}
+
+function renderStoreModal() {
+  const coversGrid = $('store-covers-grid');
+  if (coversGrid) {
+    coversGrid.innerHTML = '';
+    const realGames = (state.games || []).filter((g) => !g.isBuiltinDemo);
+    if (realGames.length === 0) {
+      coversGrid.innerHTML = `<div style="grid-column:1 / -1; color:var(--ps5-muted);">Adicione jogos PS2 para baixar capas 3D automaticamente.</div>`;
+    } else {
+      for (const g of realGames) {
+        const card = document.createElement('div');
+        card.className = 'store-card';
+        card.innerHTML = `
+          <div style="height:140px; border-radius:10px; background:${g.coverUrl ? `url('${g.coverUrl}') center/contain no-repeat` : 'linear-gradient(135deg,#1e293b,#0f172a)'};"></div>
+          <strong style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${g.title}</strong>
+          <small style="color:var(--ps5-muted);">${g.serial}</small>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px;" data-style="3d">✨ Capa 3D</button>
+            <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px;" data-style="default">🖼 Capa HD</button>
+          </div>
+        `;
+        card.querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const st = btn.dataset.style || '3d';
+            showToast(`Baixando capa (${st.toUpperCase()}) de ${g.title}...`);
+            const res = await api('/api/store/download-cover', { method: 'POST', body: JSON.stringify({ serial: g.serial, style: st }) });
+            if (res.ok) {
+              await loadAll();
+              renderStoreModal();
+              window.ps5Audio.playConfirm();
+              showToast(`Capa aplicada em ${g.title}!`);
+            } else {
+              showToast(res.error || 'Capa não encontrada');
+            }
+          });
+        });
+        coversGrid.appendChild(card);
+      }
+    }
+  }
+
+  const portalsGrid = $('store-portals-grid');
+  if (portalsGrid) {
+    portalsGrid.innerHTML = '';
+    for (const pt of STORE_PORTALS) {
+      const card = document.createElement('div');
+      card.className = 'store-card';
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:22px;">${pt.icon}</span>
+          <span class="bios-badge">${pt.tag}</span>
+        </div>
+        <strong style="font-size:14px;">${pt.name}</strong>
+        <small style="color:var(--ps5-muted);">${pt.desc}</small>
+        <button class="btn-pill" style="height:30px; font-size:11.5px; margin-top:auto;">🌐 Abrir Portal</button>
+      `;
+      card.querySelector('button')?.addEventListener('click', () => openExternalStoreUrl(pt.url));
+      portalsGrid.appendChild(card);
+    }
+  }
+
+  const quickChips = $('store-patch-quick-chips');
+  if (quickChips) {
+    quickChips.innerHTML = '';
+    const realGames = (state.games || []).filter((g) => !g.isBuiltinDemo && g.serial);
+    for (const g of realGames.slice(0, 6)) {
+      const ch = document.createElement('button');
+      ch.className = 'btn-pill';
+      ch.style.height = '28px';
+      ch.style.fontSize = '11.5px';
+      ch.textContent = `⚡ ${g.title} (${g.serial})`;
+      ch.addEventListener('click', () => {
+        setElVal('store-patch-search', g.serial);
+        searchStorePatches(g.serial);
+      });
+      quickChips.appendChild(ch);
+    }
+  }
+
+  renderStoreTexturesGrid($('store-tex-search')?.value || '');
+
+  const themesGrid = $('store-themes-grid');
+  if (themesGrid) {
+    themesGrid.innerHTML = '';
+    for (const th of STORE_THEMES) {
+      const card = document.createElement('div');
+      card.className = 'store-card';
+      card.innerHTML = `
+        <div style="height:68px; border-radius:10px; background:linear-gradient(135deg,#070b16,${th.accent}); border:1px solid rgba(255,255,255,0.2);"></div>
+        <strong style="font-size:14px;">${th.name}</strong>
+        <small style="color:var(--ps5-muted);">${th.desc}</small>
+        <button class="btn-pill" style="height:30px; font-size:12px;">Aplicar Tema</button>
+      `;
+      card.querySelector('button')?.addEventListener('click', async () => {
+        await saveCustomizationPatch({ accentColor: th.accent, focusRingColor: th.ring });
+        window.ps5Audio.playConfirm();
+        showToast(`Tema "${th.name}" aplicado!`);
+      });
+      themesGrid.appendChild(card);
+    }
+  }
+
+  const sel = $('store-media-game');
+  if (sel) {
+    sel.innerHTML = '';
+    for (const g of (state.games || []).filter((x) => !x.isBuiltinDemo)) {
+      const opt = document.createElement('option');
+      opt.value = g.serial;
+      opt.textContent = `${g.title} (${g.serial})`;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+onEl('store-patch-search-btn', 'click', () => searchStorePatches($('store-patch-search')?.value || '60fps'));
+onEl('store-open-pcsx2-patches', 'click', () => openExternalStoreUrl('https://github.com/PCSX2/pcsx2_patches'));
+onEl('store-open-gbatemp', 'click', () => openExternalStoreUrl('https://gbatemp.net/forums/pcsx2-hd-texture-pack-group.549/'));
+onEl('store-open-retroarch-packs', 'click', () => openExternalStoreUrl('https://wiki.pcsx2.net/Category:Games_with_HD_texture_packs'));
+onEl('store-open-khinsider', 'click', () => openExternalStoreUrl('https://downloads.khinsider.com/playstation-2'));
+onEl('store-open-steamgriddb', 'click', () => openExternalStoreUrl('https://www.steamgriddb.com/'));
+
+function openStoreModal() {
+  closeAllModals(true);
+  state.storeOpen = true;
+  $('modal-store')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  renderStoreModal();
+  window.ps5Audio.playConfirm();
+  setTimeout(() => ensureScopeFocus($('modal-store')), 50);
+}
+
+onEl('btn-store', 'click', openStoreModal);
+onEl('close-store', 'click', () => closeAllModals());
+onEl('store-quick-covers', 'click', () => selectStoreTab('covers'));
+onEl('store-quick-patches', 'click', () => selectStoreTab('patches'));
+onEl('store-tex-search', 'input', (e) => renderStoreTexturesGrid(e.target.value));
+document.querySelectorAll('[data-store-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectStoreTab(btn.dataset.storeTab);
+    window.ps5Audio.playMove();
+  });
+});
+
+onEl('store-download-all-3d', 'click', async () => {
+  const realGames = (state.games || []).filter((g) => !g.isBuiltinDemo && g.serial);
+  let okCount = 0;
+  showToast(`Baixando capas 3D para ${realGames.length} jogo(s)...`);
+  for (const g of realGames) {
+    const r = await api('/api/store/download-cover', { method: 'POST', body: JSON.stringify({ serial: g.serial, style: '3d' }) }).catch(() => null);
+    if (r && r.ok) okCount++;
+  }
+  await loadAll();
+  renderStoreModal();
+  showToast(`✨ ${okCount} capa(s) 3D baixadas!`);
+});
+
+onEl('store-media-download', 'click', async () => {
+  const serial = $('store-media-game')?.value || '';
+  const kind = $('store-media-kind')?.value || 'audio';
+  const url = $('store-media-url')?.value?.trim() || '';
+  if (!serial || !url) { showToast('Escolha um jogo e cole uma URL direta.'); return; }
+  showToast('Baixando mídia para o Game Hub...');
+  const res = await api('/api/store/download-media', { method: 'POST', body: JSON.stringify({ serial, kind, url }) }).catch((e) => ({ ok: false, error: e.message }));
+  if (res && res.ok) {
+    await loadAll();
+    window.ps5Audio.playConfirm();
+    showToast('Mídia salva no Game Hub com sucesso!');
+  } else {
+    showToast(res?.error || 'Falha ao baixar mídia');
+  }
+});
+
+// ==========================================================================
+// 11. Netplay Online Co-op Lobby
+// ==========================================================================
+async function refreshNetplayStatus() {
+  try {
+    const st = await api('/api/netplay/status');
+    setElText('np-status-badge', st.hosting ? `Online • ${st.roomCode}` : 'Offline');
+    $('np-start-host')?.classList.toggle('hidden', Boolean(st.hosting));
+    $('np-stop-host')?.classList.toggle('hidden', !st.hosting);
+    $('np-invite-box')?.classList.toggle('hidden', !st.hosting);
+    if (st.hosting) {
+      setElText('np-room-code', `Sala ${st.roomCode}`);
+      setElVal('np-invite-url', st.inviteUrl || '');
+      setElText('np-peer-status', st.peerConnected ? `🎮 Conectado: ${st.peerName}` : 'Aguardando Jogador 2 abrir o link...');
+    }
+  } catch {}
+}
+
+function openNetplayModal() {
+  closeAllModals(true);
+  state.netplayOpen = true;
+  $('modal-netplay')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  refreshNetplayStatus();
+  window.ps5Audio.playConfirm();
+  setTimeout(() => ensureScopeFocus($('modal-netplay')), 50);
+}
+
+onEl('btn-netplay', 'click', openNetplayModal);
+onEl('close-netplay', 'click', () => closeAllModals());
+onEl('np-start-host', 'click', async () => {
+  await api('/api/netplay/host', { method: 'POST', body: JSON.stringify({ port: 5255 }) });
+  await refreshNetplayStatus();
+  window.ps5Audio.playConfirm();
+  showToast('🌐 Sala Co-op aberta! Copie o link e envie para seu amigo.');
+});
+onEl('np-stop-host', 'click', async () => {
+  await api('/api/netplay/stop', { method: 'POST' });
+  await refreshNetplayStatus();
+  showToast('Sala Co-op encerrada');
+});
+onEl('np-copy-invite', 'click', async () => {
+  const url = $('np-invite-url')?.value || '';
+  if (url && navigator.clipboard) {
+    await navigator.clipboard.writeText(url).catch(() => {});
+    showToast('📋 Link da sala copiado!');
+  }
+});
+
+// ==========================================================================
+// 12. Multi-User PS5 "Quem está jogando?" Switcher
+// ==========================================================================
+async function openUserSwitcher() {
+  closeAllModals(true);
+  state.userSwitcherOpen = true;
+  const ov = $('user-switcher-overlay');
+  if (ov) ov.classList.remove('hidden');
+  const data = await api('/api/users').catch(() => null);
+  const grid = $('usw-grid');
+  if (grid && data && data.ok) {
+    grid.innerHTML = '';
+    for (const u of (data.users || [])) {
+      const card = document.createElement('div');
+      card.className = `usw-card ${u.id === data.activeUserId ? 'active' : ''}`;
+      const avStyle = u.avatarImage
+        ? `background-image:url('/api/cover?file=${encodeURIComponent(u.avatarImage)}')`
+        : `background:${u.avatarGradient || 'linear-gradient(135deg,#0070d1,#38bdf8)'}`;
+      const mins = u.totalMinutes || 0;
+      const hrsStr = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+      card.innerHTML = `
+        <div class="usw-avatar" style="${avStyle}">${u.avatarImage ? '' : (u.displayName || 'A')[0].toUpperCase()}</div>
+        <strong style="font-size:16px;">${u.displayName}</strong>
+        <small style="color:var(--ps5-muted); font-size:11.5px;">${hrsStr} • ${u.memcardSlot1}</small>
+      `;
+      card.addEventListener('click', async () => {
+        if (u.id !== data.activeUserId) {
+          await api('/api/users/switch', { method: 'POST', body: JSON.stringify({ userId: u.id }) });
+          await loadAll();
+          showToast(`Bem-vindo, ${u.displayName}!`);
+        }
+        closeAllModals();
+      });
+      grid.appendChild(card);
+    }
+  }
+  setTimeout(() => ensureScopeFocus(ov), 50);
+}
+
+onEl('btn-open-user-switcher', 'click', openUserSwitcher);
+onEl('usw-close-btn', 'click', () => closeAllModals());
+onEl('cfg-user-select-boot', 'change', async (e) => {
+  await saveConfigPatch({ showUserSelectOnBoot: e.target.checked });
+  showToast(e.target.checked ? 'Tela "Quem está jogando?" ativada no boot' : 'Boot direto ativado');
+});
+onEl('usw-create-btn', 'click', async () => {
+  const inp = $('usw-new-name');
+  const name = inp ? inp.value.trim() : '';
+  if (!name) { showToast('Digite o nome do novo usuário'); return; }
+  await api('/api/users/create', { method: 'POST', body: JSON.stringify({ displayName: name }) });
+  inp.value = '';
+  await loadAll();
+  await openUserSwitcher();
+  window.ps5Audio.playConfirm();
+  showToast(`Usuário "${name}" criado com Memory Card exclusivo!`);
+});
+
+// Show "Quem está jogando?" automatically on boot if user enabled it
+setTimeout(() => {
+  if (state.config && state.config.showUserSelectOnBoot) {
+    openUserSwitcher();
+  }
+}, 900);
+
+
+// ==========================================================================
+// 7 New Pro Features: Auto-Updater, ISO->CHD, Memory Card Browser,
+// Cheats Toggle Library, Activity Cards, DualSense RGB LED
+// ==========================================================================
+
+// 1. Visual Cheats Library Switcher (.pnach toggles)
+function renderGameCheatToggles(serial, cheats) {
+  const box = $('gopt-cheats-list');
+  if (!box) return;
+  if (!cheats || cheats.length === 0) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = cheats.map((c) => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.09);">
+      <div>
+        <div style="font-size:13px; font-weight:600; color:#fff;">🎮 ${escapeHtml(c.name)}</div>
+        <div style="font-size:11.5px; color:var(--ps5-muted);">${escapeHtml(c.description || `${c.lineCount} patch(es) EE`)}</div>
+      </div>
+      <label class="ps5-switch"><input type="checkbox" data-cheat-idx="${c.index}" ${c.enabled ? 'checked' : ''} /><span></span></label>
+    </div>`).join('');
+
+  box.querySelectorAll('[data-cheat-idx]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      try {
+        const res = await api('/api/enhancements/cheats/toggle', {
+          method: 'POST',
+          body: JSON.stringify({ serial, index: Number(inp.dataset.cheatIdx), enabled: inp.checked }),
+        });
+        window.ps5Audio.playConfirm();
+        showToast(inp.checked ? '🎮 Cheat ativado!' : 'Cheat desativado');
+        if (res && res.cheats) {
+          const pnachRes = await api(`/api/cheats?serial=${encodeURIComponent(serial)}`).catch(() => null);
+          if (pnachRes) setElVal('gopt-pnach', pnachRes.content || '');
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+}
+
+// 2. Built-in ISO -> CHD Compressor
+onEl('gopt-convert-chd', 'click', async () => {
+  const g = state.gameOptionsTarget;
+  if (!g || !g.path || !g.path.toLowerCase().endsWith('.iso')) {
+    showToast('Apenas arquivos .ISO podem ser compactados para .CHD.');
+    return;
+  }
+  const delOrig = Boolean($('gopt-chd-del-orig')?.checked);
+  const btn = $('gopt-convert-chd');
+  if (btn) btn.disabled = true;
+  setElText('gopt-chd-status', 'Iniciando compactação .ISO → .CHD...');
+  showToast('🗜 Compactando ISO para CHD em segundo plano...', 4000);
+
+  const pollTimer = setInterval(async () => {
+    try {
+      const st = await api('/api/tools/chd/status');
+      if (st && st.message) setElText('gopt-chd-status', `${st.message} (${st.progress || 0}%)`);
+    } catch {}
+  }, 900);
+
+  try {
+    const res = await api('/api/tools/chd/convert', {
+      method: 'POST',
+      body: JSON.stringify({ isoPath: g.path, deleteOriginal: delOrig }),
+    });
+    if (res && res.ok) {
+      setElText('gopt-chd-status', `✅ Convertido! ${res.originalMB} MB → ${res.chdMB} MB (economizou ${res.savedMB} MB / ${res.savedPercent}%)`);
+      window.ps5Audio.playNotification();
+      showToast(`🗜 .CHD pronto! Economizou ${res.savedMB} MB (${res.savedPercent}%)`, 5000);
+      await loadAll();
+    } else {
+      setElText('gopt-chd-status', `Falha: ${res?.error || 'erro desconhecido'}`);
+      showToast(res?.error || 'Falha ao converter para .CHD', 4500);
+    }
+  } catch (err) {
+    setElText('gopt-chd-status', `Erro: ${err.message}`);
+    showToast(err.message);
+  } finally {
+    clearInterval(pollTimer);
+    if (btn) btn.disabled = false;
+  }
+});
+
+// 3. Real PS5 Activity Card Creator (In-Game Control Center)
+onEl('cc-btn-create-activity', 'click', async () => {
+  const title = window.prompt('Nome do Cartão de Atividade (ex.: Corrida Final, Chefe da Fase):', 'Momento Favorito');
+  if (title === null) return;
+  try {
+    const res = await api('/api/activities/create', {
+      method: 'POST',
+      body: JSON.stringify({ title: title.trim() || 'Momento Salvo', slot: 0 }),
+    });
+    if (res && res.ok) {
+      window.ps5Audio.playNotification();
+      showToast(`🔖 Cartão de Atividade "${res.card?.title || title}" salvo no Game Hub!`, 4000);
+    } else {
+      showToast(res?.error || 'Inicie um jogo primeiro para criar um Cartão de Atividade.');
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// 4. PS5 System Software Auto-Updater
+let latestUpdateUrl = '';
+onEl('btn-check-system-update', 'click', async () => {
+  setElText('sys-update-status', 'Verificando atualizações do PCS5 System Software...');
+  try {
+    const res = await api('/api/system/check-update');
+    const installBtn = $('btn-install-system-update');
+    if (res && res.updateAvailable) {
+      latestUpdateUrl = res.downloadUrl || '';
+      setElText('sys-update-status', `✨ Nova versão disponível: PCS5 v${res.latestVersion} (atual: v${res.currentVersion})`);
+      installBtn?.classList.remove('hidden');
+      window.ps5Audio.playNotification();
+      showToast(`🔄 Atualização PCS5 v${res.latestVersion} disponível!`, 4500);
+    } else {
+      latestUpdateUrl = '';
+      installBtn?.classList.add('hidden');
+      setElText('sys-update-status', `✅ Sistema atualizado (PCS5 v${res?.currentVersion || '1.0.0'}).`);
+      showToast('Seu PCS5 já está na versão mais recente!');
+    }
+  } catch (err) {
+    setElText('sys-update-status', `Erro ao verificar: ${err.message}`);
+  }
+});
+
+onEl('btn-install-system-update', 'click', async () => {
+  if (!latestUpdateUrl) return;
+  setElText('sys-update-status', 'Baixando atualização do PCS5...');
+  try {
+    const res = await api('/api/system/install-update', {
+      method: 'POST',
+      body: JSON.stringify({ downloadUrl: latestUpdateUrl }),
+    });
+    showToast(res?.message || res?.error || 'Atualização iniciada!', 4500);
+    setElText('sys-update-status', res?.message || res?.error || 'Pronto.');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// 5. DualSense RGB Lightbar Sync & Trophy Flash
+onEl('btn-dualsense-sync-led', 'click', async () => {
+  const accent = (state.config && state.config.customization && state.config.customization.accentColor) || '#58c4ff';
+  const res = await api('/api/dualsense/led', { method: 'POST', body: JSON.stringify({ color: accent }) }).catch(() => null);
+  window.ps5Audio.playConfirm();
+  showToast(res && res.devicesUpdated > 0
+    ? `🎮 LED do DualSense sincronizado com ${accent}!`
+    : `Cor ${accent} pronta (conecte um DualSense via USB para ativar o LED).`);
+});
+
+onEl('btn-dualsense-test-gold', 'click', async () => {
+  await api('/api/dualsense/led', { method: 'POST', body: JSON.stringify({ flashTrophy: true }) }).catch(() => {});
+  window.ps5Audio.playTrophyUnlock('gold');
+  showToast('🏆 Flash dourado de Troféu enviado ao DualSense!');
+});
+
+// 6. Visual PS2 Memory Card Save Browser
+onEl('mc-inspect-slot1', 'click', async () => {
+  const slot1 = $('mc-slot1-select')?.value || (state.config && state.config.memcardSlot1) || 'Mcd001.ps2';
+  const panel = $('mc-inspector-panel');
+  const list = $('mc-inspector-list');
+  if (!panel || !list) return;
+  panel.classList.remove('hidden');
+  setElText('mc-inspector-title', `🔍 Saves dentro de ${slot1}`);
+  list.innerHTML = '<small style="color:var(--ps5-muted);">Lendo sistema de arquivos PS2...</small>';
+  try {
+    const res = await api(`/api/memcards/inspect?file=${encodeURIComponent(slot1)}`);
+    if (!res || !res.ok) {
+      list.innerHTML = `<small style="color:#fca5a5;">${escapeHtml(res?.error || 'Cartão vazio ou não formatado.')}</small>`;
+      return;
+    }
+    setElText('mc-inspector-sub', `${res.fileName} • ${res.sizeMB} MB • ${res.saveCount} save(s) encontrado(s)`);
+    if (!res.saves || res.saves.length === 0) {
+      list.innerHTML = '<small style="color:var(--ps5-muted);">Nenhum save de jogo PS2 encontrado neste Memory Card ainda.</small>';
+      return;
+    }
+    list.innerHTML = res.saves.map((s) => `
+      <div style="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(88,196,255,0.22); display:flex; flex-direction:column; gap:4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:13px; color:#fff;">💾 ${escapeHtml(s.serial)}</strong>
+          <span style="font-size:11px; color:#7dd3fc;">~${s.estimatedKB} KB</span>
+        </div>
+        <div style="font-size:11.5px; color:rgba(255,255,255,0.72); word-break:break-all;">${escapeHtml(s.name)}</div>
+        <div style="font-size:11px; color:var(--ps5-muted);">${s.filesCount} arquivo(s) ${s.modified ? '• ' + escapeHtml(s.modified) : ''}</div>
+      </div>`).join('');
+    window.ps5Audio.playConfirm();
+  } catch (err) {
+    list.innerHTML = `<small style="color:#fca5a5;">Erro: ${escapeHtml(err.message)}</small>`;
+  }
+});
+
+onEl('mc-backup-slot1', 'click', async () => {
+  const slot1 = $('mc-slot1-select')?.value || (state.config && state.config.memcardSlot1) || 'Mcd001.ps2';
+  try {
+    const res = await api('/api/memcards/backup', { method: 'POST', body: JSON.stringify({ name: slot1 }) });
+    if (res && res.ok) {
+      window.ps5Audio.playNotification();
+      showToast(`💾 Backup criado: memcards/backups/${res.fileName}`, 4200);
+    } else {
+      showToast(res?.error || 'Falha ao criar backup.');
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+onEl('mc-inspector-close', 'click', () => {
+  $('mc-inspector-panel')?.classList.add('hidden');
+});

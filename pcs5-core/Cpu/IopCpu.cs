@@ -29,6 +29,7 @@ public sealed class IopCpu
     private bool _pcOverridden;
 
     // IOP control and status registers
+#pragma warning disable CS0169, CS0414
     private uint _iir;     // IOP Interrupt Request
     private uint _iim;     // IOP Interrupt Mask
     private uint _tcc;     // Timer Count Comp
@@ -56,6 +57,7 @@ public sealed class IopCpu
     // Memory mapping registers
     private uint _physBase;   // Physical base address
     private uint _memLimit;   // Memory limit
+#pragma warning restore CS0169, CS0414
 
     public IopCpu(PS2Bus eeBus, IopSif sif, CdvdDrive cdvd)
     {
@@ -664,7 +666,9 @@ public sealed class IopCpu
         private uint _srcAddr;
         private uint _dstAddr;
         private uint _length;
+#pragma warning disable CS0414
         private uint _control;
+#pragma warning restore CS0414
 
         public DmaChannel(int channel)
         {

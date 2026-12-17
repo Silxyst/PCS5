@@ -1,0 +1,1 @@
+ Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:5252/api/launch' -Body @{mode="iso"; gamePath="C:\Users\fabya\Downloads\Need for Speed - Underground 2 (USA)\Need for Speed - Underground 2 (USA).iso"; title="Need for Speed - Underground 2"} | ConvertTo-Json

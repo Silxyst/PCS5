@@ -33,6 +33,11 @@ public sealed class TelemetrySnapshot
     public int ElapsedSeconds { get; init; }
     public uint[] GprPreview { get; init; } = Array.Empty<uint>();
     public string[] KernelLog { get; init; } = Array.Empty<string>();
+    public string ActiveRenderer { get; init; } = "Software";
+    public ushort RumbleStrong { get; init; }
+    public ushort RumbleWeak { get; init; }
+    public long AudioFramesPlayed { get; init; }
+    public bool Turbo { get; init; }
 }
 
 public sealed class PS2System : IDisposable, IEmulatorEngine
@@ -68,6 +73,10 @@ public sealed class PS2System : IDisposable, IEmulatorEngine
     private int _targetFps = 60;
     private bool _frameLimiter = true;
     private double _speedMultiplier = 1.0;
+    private volatile bool _turbo;
+
+    public bool IsTurbo => _turbo;
+    public void SetTurbo(bool enabled) => _turbo = enabled;
 
     public bool IsRunning => _running;
     public bool IsPaused => _paused;
@@ -93,10 +102,10 @@ public sealed class PS2System : IDisposable, IEmulatorEngine
         Cpu = new R5900Cpu(Bus, Kernel, Vu, Intc, Dmac); // 5 params
     }
 
-    public void Configure(string saveStatesDir, int upscale = 1, bool frameLimiter = true, double speedMultiplier = 1.0)
+    public void Configure(string saveStatesDir, int upscale = 1, bool frameLimiter = true, double speedMultiplier = 1.0, string? renderer = "Software")
     {
         _saveStatesDir = saveStatesDir;
-        Gs.SetInternalResolution(640, 448, upscale);
+        Gs.SetRenderer(GsRenderer.ParseType(renderer), 640, 448, upscale);
         _frameLimiter = frameLimiter;
         _speedMultiplier = Math.Clamp(speedMultiplier, 0.25, 4.0);
     }
@@ -344,7 +353,7 @@ public sealed class PS2System : IDisposable, IEmulatorEngine
                 lastMetricInsns = Cpu.TotalInstructions;
             }
 
-            if (_frameLimiter)
+            if (_frameLimiter && !_turbo)
             {
                 double targetMs = (1000.0 / _targetFps) / _speedMultiplier;
                 int sleepMs = (int)Math.Floor(targetMs - (sw.ElapsedMilliseconds - frameStartMs));
@@ -413,11 +422,16 @@ public sealed class PS2System : IDisposable, IEmulatorEngine
             ElapsedSeconds = _running ? (int)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds : 0,
             GprPreview = gpr,
             KernelLog = Bus.GetKernelLogSnapshot(),
+            ActiveRenderer = Gs.GetRendererName(),
+            Turbo = _turbo,
         };
     }
 
     public void Dispose()
     {
         Stop();
+        Gs.Dispose();
+        Spu2.Dispose();
+        Cdvd.Dispose();
     }
 }

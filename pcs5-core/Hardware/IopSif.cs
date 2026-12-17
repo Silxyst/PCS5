@@ -61,7 +61,9 @@ public sealed class IopSif : IDisposable
     private byte _sifChannel;   // Current channel
     private byte _sifMode;      // Current mode (async/rst)
     private bool _sifInterrupt; // SIF interrupt request
+#pragma warning disable CS0414
     private bool _sifError;     // SIF error flag
+#pragma warning restore CS0414
 
     // Per-channel data
     private readonly PadState[] _padStates;

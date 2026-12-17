@@ -69,6 +69,7 @@ public sealed class SifRpcHle : IDisposable
     }
 
     // RPC request structure
+#pragma warning disable CS0649
     private sealed class RpcRequest
     {
         public uint Function;
@@ -90,6 +91,7 @@ public sealed class SifRpcHle : IDisposable
         public uint RetVal3;
         public uint Status;
     }
+#pragma warning restore CS0649
 
     // RPC mailbox for EE <-> IOP communication
     private readonly byte[][] _rpcMboxes = new byte[8][];
@@ -311,7 +313,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Open file
         // arg0: mode, arg1: file name address (simulated)
-        string path = ExtractPathFromArg(arg1);
+        string? path = ExtractPathFromArg(arg1);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2); // Error: no path
 
         int handle = _fileSystem.Open(path, FileMode.Open, FileAccess.Read);
@@ -363,7 +365,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Create file
         // arg0: mode, arg1: file name
-        string path = ExtractPathFromArg(arg1);
+        string? path = ExtractPathFromArg(arg1);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         try
@@ -381,7 +383,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Delete file
         // arg0: file name
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         _fileSystem.Delete(path);
@@ -392,7 +394,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Remove directory
         // arg0: directory name
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         _fileSystem.DeleteDirectory(path);
@@ -403,7 +405,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Make directory
         // arg0: directory name
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         _fileSystem.CreateDirectory(path);
@@ -414,7 +416,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Open directory
         // arg0: directory name
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         return _fileSystem.OpenDirectory(path) ? 0u : unchecked((uint)-1);
@@ -452,7 +454,7 @@ public sealed class SifRpcHle : IDisposable
         return 0;
     }
 
-    private string ExtractPathFromArg(uint arg)
+    private string? ExtractPathFromArg(uint arg)
     {
         // In real implementation, would read string from EE memory via args[1]
         // For HLE, return a default path based on the argument
@@ -589,7 +591,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Load ELF executable
         // arg0: ELF file path (simulated), arg1: load address
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         // In HLE, simulate ELF loading
@@ -601,7 +603,7 @@ public sealed class SifRpcHle : IDisposable
     {
         // Load XML configuration
         // arg0: XML file path
-        string path = ExtractPathFromArg(arg0);
+        string? path = ExtractPathFromArg(arg0);
         if (string.IsNullOrEmpty(path)) return unchecked((uint)-2);
 
         // Simplified - just acknowledge
@@ -853,7 +855,7 @@ public sealed class FileSystem
 
     public void CloseDirectory() { }
 
-    public DirectoryEntry ReadDirectoryEntry()
+    public DirectoryEntry? ReadDirectoryEntry()
     {
         // Return simulated directory entry
         if (_directories.Count > 0)
