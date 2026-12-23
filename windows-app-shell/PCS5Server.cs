@@ -90,6 +90,7 @@ public sealed class PCS5Server : IDisposable
         var cfg = _storage.LoadConfig();
         ConfigureEngines(cfg);
         _discord.Enabled = cfg.DiscordRpcEnabled;
+        _discord.ConfigureClientId(cfg.DiscordClientId);
         _clipRecorder.Enabled = cfg.ClipRecorderEnabled;
         _discord.SetMenuPresence();
         _trophies.Start();
@@ -113,6 +114,7 @@ public sealed class PCS5Server : IDisposable
         _lrps2.ConfigureAdvanced(cfg.Widescreen, cfg.NoInterlacing, cfg.FastBoot, cfg.Anisotropy, cfg.EmuVolume, cfg.Cheats, cfg.SharedMemoryCards);
         _pcsx2.ConfigureFromConfig(cfg, cheatsDir);
         _discord.Enabled = cfg.DiscordRpcEnabled;
+        _discord.ConfigureClientId(cfg.DiscordClientId);
         _clipRecorder.Enabled = cfg.ClipRecorderEnabled;
         _pcsx2.RewindEnabled = cfg.RewindEnabled;
     }
@@ -2419,6 +2421,7 @@ public sealed class PCS5Server : IDisposable
         if (root.TryGetProperty("controllerLayout", out var cl)) cfg.ControllerLayout = cl.GetString() ?? "auto";
         if (root.TryGetProperty("swapConfirmCancel", out var sw)) cfg.SwapConfirmCancel = sw.GetBoolean();
         if (root.TryGetProperty("language", out var lg)) cfg.Language = lg.GetString() ?? "pt-BR";
+        if (root.TryGetProperty("discordClientId", out var dcid)) cfg.DiscordClientId = (dcid.GetString() ?? "").Trim();
         if (root.TryGetProperty("memcardSlot1Enable", out var m1e)) cfg.MemcardSlot1Enable = m1e.GetBoolean();
         if (root.TryGetProperty("memcardSlot2Enable", out var m2e)) cfg.MemcardSlot2Enable = m2e.GetBoolean();
         if (root.TryGetProperty("memcardSlot1", out var m1)) cfg.MemcardSlot1 = m1.GetString() ?? cfg.MemcardSlot1;

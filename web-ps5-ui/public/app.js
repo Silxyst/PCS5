@@ -412,6 +412,10 @@ function syncConfigUI() {
   setElCheck('cfg-showres', Boolean(c.showResolution));
   setElCheck('cfg-fullscreen', Boolean(c.fullscreen));
   setElVal('cfg-username', c.username || 'AN0N');
+  const lang = c.language || 'pt-BR';
+  setElVal('cfg-language', lang);
+  setElVal('cfg-discord-client-id', c.discordClientId || '');
+  window.pcs5I18n?.apply(lang);
   setElVal('cfg-emu-vol', String(c.emuVolume ?? 100));
   setElText('val-emu-vol', `${c.emuVolume ?? 100}%`);
   setElCheck('cfg-fastboot', Boolean(c.fastBoot));
@@ -1686,6 +1690,18 @@ onEl('cfg-fullscreen', 'change', (e) => {
   }
 });
 onEl('cfg-username', 'change', (e) => saveConfigPatch({ username: e.target.value || 'AN0N' }));
+onEl('cfg-language', 'change', (e) => {
+  const lang = e.target.value || 'pt-BR';
+  window.pcs5I18n?.apply(lang);
+  saveConfigPatch({ language: lang });
+  const label = window.pcs5I18n?.LANGS?.[lang] || lang;
+  showToast(`🌐 ${label}`);
+});
+onEl('cfg-discord-client-id', 'change', (e) => {
+  const id = (e.target.value || '').trim();
+  saveConfigPatch({ discordClientId: id });
+  showToast(id ? '💬 Discord App ID salvo! Conectando ao Discord...' : 'Discord App ID limpo.');
+});
 onEl('cfg-emu-vol', 'input', (e) => saveConfigPatch({ emuVolume: Number(e.target.value) }));
 onEl('cfg-fastboot', 'change', (e) => saveConfigPatch({ fastBoot: e.target.checked }));
 onEl('cfg-cheats', 'change', (e) => saveConfigPatch({ cheats: e.target.checked }));

@@ -367,6 +367,8 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
         Set("EmuCore", "EnableNoInterlacingPatches", _noInterlacing ? "true" : "false");
         Set("EmuCore", "EnableCheats", _cheats ? "true" : "false");
         Set("EmuCore", "EnableFastBoot", _fastBoot ? "true" : "false");
+        // Always keep PCSX2's built-in Discord RPC disabled so it never hijacks PCS5's presence!
+        Set("EmuCore", "EnableDiscordPresence", "false");
 
         Set("EmuCore/GS", "Renderer", gsRenderer.ToString());
         Set("EmuCore/GS", "upscale_multiplier", Math.Clamp(_upscale, 1, 8).ToString());

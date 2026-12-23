@@ -144,6 +144,7 @@ public sealed class PCS5ConfigData
     public int RaSoftcoreScore { get; set; }
     public string RaApiKey { get; set; } = "";
     public bool DiscordRpcEnabled { get; set; } = true;
+    public string DiscordClientId { get; set; } = "";
     public bool TrophyPopupsEnabled { get; set; } = true;
     public bool ClipRecorderEnabled { get; set; } = true;
     public bool RewindEnabled { get; set; } = false;

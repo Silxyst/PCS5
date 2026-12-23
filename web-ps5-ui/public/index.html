@@ -747,7 +747,6 @@
               <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnFocusLoss" /> Pausar na Perda de Foco</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="UI.InhibitScreensaver" /> Inibir a Proteção de Tela</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="UI.StartPaused" /> Pausar ao Iniciar</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.EnableDiscordPresence" /> Ativar Presença no Discord</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnControllerDisconnection" /> Pausar na Desconexão do Controle</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.UseSavestateSelector" /> Usar Seletor de Save States</label>
               <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.BackupSavestate" /> Backup Automático de Save States</label>
@@ -781,17 +780,28 @@
                 <small>Define o idioma da interface PCS5.</small>
               </div>
               <select class="ps5-select" id="cfg-language">
-                <option value="pt-BR">Português (Brasil)</option>
-                <option value="en-US">English (US)</option>
-                <option value="es-ES">Español</option>
+                <option value="pt-BR">🇧🇷 Português (Brasil)</option>
+                <option value="en-US">🇺🇸 English (US)</option>
+                <option value="es-ES">🇪🇸 Español</option>
+                <option value="fr-FR">🇫🇷 Français</option>
+                <option value="de-DE">🇩🇪 Deutsch</option>
+                <option value="it-IT">🇮🇹 Italiano</option>
+                <option value="ja-JP">🇯🇵 日本語 (Japanese)</option>
               </select>
             </div>
             <div class="setting-row">
               <div>
-                <label>Discord Rich Presence</label>
-                <small id="discord-rpc-status">Mostra no Discord "Jogando &lt;Jogo&gt; no PCS5 (Vulkan 3x)" com tempo de sessão.</small>
+                <label>Discord Rich Presence (PCS5 Oficial)</label>
+                <small id="discord-rpc-status">Exibe o jogo PS2 com capa 3D, ícone do PCS5, resolução Vulkan e botões clicáveis no Discord.</small>
               </div>
               <label class="ps5-switch"><input type="checkbox" id="cfg-discord-rpc" checked /><span></span></label>
+            </div>
+            <div class="setting-row" style="flex-wrap:wrap; gap:10px;">
+              <div style="flex:1; min-width:240px;">
+                <label>Discord App ID (Nome "PCS5" no Discord)</label>
+                <small>Cole o Application ID criado gratuitamente em <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nomeie o app como <strong>PCS5</strong>).</small>
+              </div>
+              <input class="ps5-input" id="cfg-discord-client-id" type="text" placeholder="1585138790148866091 (Padrão Oficial PCS5)" style="min-width:250px;" />
             </div>
             <div class="setting-row">
               <div>
@@ -1051,11 +1061,11 @@
                 <small>Configura automaticamente resolução interna, 16:9, MSAA, Anisotrópico 16x, AMD CAS, Anti-Blur e cache de texturas.</small>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:8px;" id="gfx-preset-bar">
-                <button class="btn-secondary" data-gfx-preset="original">PS2 Original (1x)</button>
-                <button class="btn-secondary" data-gfx-preset="hd">HD Fluido (2x 720p)</button>
-                <button class="btn-primary" data-gfx-preset="remaster">PS5 Remaster 1080p (3x ★)</button>
-                <button class="btn-secondary" data-gfx-preset="qhd">Ultra QHD (4x 1440p)</button>
-                <button class="btn-secondary" data-gfx-preset="4k">4K UHD Máximo (6x)</button>
+                <button class="btn-pill" data-gfx-preset="original">PS2 Original (1x)</button>
+                <button class="btn-pill" data-gfx-preset="hd">HD Fluido (2x 720p)</button>
+                <button class="btn-pill" data-gfx-preset="remaster" style="background:rgba(0,112,209,0.28); border-color:rgba(88,196,255,0.55); color:#fff;">PS5 Remaster 1080p (3x ★)</button>
+                <button class="btn-pill" data-gfx-preset="qhd">Ultra QHD (4x 1440p)</button>
+                <button class="btn-pill" data-gfx-preset="4k">4K UHD Máximo (6x)</button>
               </div>
             </div>
             <div class="setting-row">
@@ -2923,6 +2933,7 @@
   <div id="toast"></div>
 
   <script src="/audio.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
   <script src="/pcs5-settings.js"></script>
 </body>

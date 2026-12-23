@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/Silxyst/PCS5/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v1.2.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.2.0" />
+    <img src="https://img.shields.io/badge/RELEASE-v1.3.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.3.0" />
   </a>
   <img src="https://img.shields.io/badge/WINDOWS-10%20%7C%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
