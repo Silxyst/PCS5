@@ -22,9 +22,26 @@ internal static class Program
             return s != null ? 0 : 1;
         }
 
+        bool autoUpdate = args.Any(a => a.Equals("--auto-update", StringComparison.OrdinalIgnoreCase));
+        string? customDir = GetArg(args, "--dir");
+        string? targetVersion = GetArg(args, "--version");
+        int waitPid = 0;
+        if (int.TryParse(GetArg(args, "--wait-pid"), out int parsedPid) && parsedPid > 0)
+            waitPid = parsedPid;
+
         ApplicationConfiguration.Initialize();
-        Application.Run(new Ps5SetupForm());
+        Application.Run(new Ps5SetupForm(autoUpdate, customDir, waitPid, targetVersion));
         return 0;
+    }
+
+    private static string? GetArg(string[] args, string key)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i].Equals(key, StringComparison.OrdinalIgnoreCase))
+                return args[i + 1];
+        }
+        return null;
     }
 }
 
@@ -52,6 +69,9 @@ internal sealed class Ps5SetupForm : Form
     private bool _createDesktopShortcut = true;
     private bool _createStartMenuShortcut = true;
     private bool _launchAfterInstall = true;
+    private readonly bool _autoUpdateMode;
+    private readonly int _waitPid;
+    private readonly string _targetVersion;
 
     // Progress state
     private float _progress;
@@ -73,13 +93,20 @@ internal sealed class Ps5SetupForm : Form
         public bool Gold;
     }
 
-    public Ps5SetupForm()
+    public Ps5SetupForm(bool autoUpdateMode = false, string? customDir = null, int waitPid = 0, string? targetVersion = null)
     {
-        Text = "Instalador do PCS5";
+        _autoUpdateMode = autoUpdateMode;
+        _waitPid = waitPid;
+        _targetVersion = string.IsNullOrWhiteSpace(targetVersion) ? "1.4.1" : targetVersion.Trim().TrimStart('v', 'V');
+        if (!string.IsNullOrWhiteSpace(customDir))
+            _installDir = Path.GetFullPath(customDir.Trim().Trim('"'));
+
+        Text = _autoUpdateMode ? $"Atualizando Software do Sistema PCS5 v{_targetVersion}" : "Instalador do PCS5";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(920, 560);
         BackColor = Color.FromArgb(6, 10, 22);
+        TopMost = _autoUpdateMode;
         DoubleBuffered = true;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
 
@@ -142,6 +169,11 @@ internal sealed class Ps5SetupForm : Form
             _animTimer.Dispose();
             _hdIcon?.Dispose();
         };
+
+        if (_autoUpdateMode)
+        {
+            Shown += (_, _) => StartInstall();
+        }
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -237,7 +269,9 @@ internal sealed class Ps5SetupForm : Form
         _page = SetupPage.Installing;
         _progress = 0.02f;
         _displayProgress = 0.02f;
-        _statusTitle = "Preparando pasta de instalação...";
+        _statusTitle = _autoUpdateMode
+            ? $"Preparando atualização para PCS5 v{_targetVersion}..."
+            : "Preparando pasta de instalação...";
         _statusDetail = _installDir;
 
         _ = Task.Run(() =>
@@ -250,9 +284,10 @@ internal sealed class Ps5SetupForm : Form
                     _installing = false;
                     _progress = 1f;
                     _page = SetupPage.Done;
-                    if (_launchAfterInstall)
+                    if (_launchAfterInstall || _autoUpdateMode)
                     {
-                        _ = Task.Delay(1200).ContinueWith(_ =>
+                        int delayMs = _autoUpdateMode ? 900 : 1200;
+                        _ = Task.Delay(delayMs).ContinueWith(_ =>
                         {
                             try { if (!IsDisposed) BeginInvoke(LaunchInstalledPcs5AndClose); } catch { }
                         });
@@ -273,17 +308,40 @@ internal sealed class Ps5SetupForm : Form
 
     private void RunInstallationPipeline()
     {
-        // Close any running PCS5 / pcsx2-qt instance cleanly so upgrades never hit file-lock errors
+        // Wait gracefully for the calling PCS5 process to flush saves/CloudSync and exit cleanly
+        if (_waitPid > 0)
+        {
+            _statusTitle = "Aguardando o PCS5 salvar dados e fechar...";
+            _statusDetail = $"Processo #{_waitPid}";
+            try
+            {
+                using var parent = Process.GetProcessById(_waitPid);
+                parent.WaitForExit(6000);
+            }
+            catch { }
+        }
+
+        // Close any remaining PCS5 / pcsx2-qt instance cleanly so upgrades never hit file-lock errors
         try
         {
+            int myPid = Environment.ProcessId;
             foreach (var name in new[] { "PCS5", "pcsx2-qt" })
             {
                 foreach (var p in Process.GetProcessesByName(name))
                 {
-                    try { p.Kill(); } catch { }
+                    if (p.Id == myPid) continue;
+                    try
+                    {
+                        if (!p.HasExited)
+                        {
+                            p.CloseMainWindow();
+                            if (!p.WaitForExit(1500)) p.Kill();
+                        }
+                    }
+                    catch { }
                 }
             }
-            Thread.Sleep(350);
+            Thread.Sleep(450);
         }
         catch { }
 
@@ -311,16 +369,16 @@ internal sealed class Ps5SetupForm : Form
             if (!destPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase)) continue;
 
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            entry.ExtractToFile(destPath, overwrite: true);
+            ExtractEntryWithRetry(entry, destPath);
 
             if (i % 4 == 0 || i == entries.Count - 1)
             {
                 float pct = 0.06f + 0.84f * ((i + 1) / (float)total);
                 string phase = entry.FullName.StartsWith("runtime/", StringComparison.OrdinalIgnoreCase)
-                    ? "Instalando Motor Gráfico Vulkan / DX12..."
+                    ? (_autoUpdateMode ? "Atualizando Motor Gráfico Vulkan / DX12..." : "Instalando Motor Gráfico Vulkan / DX12...")
                     : entry.FullName.StartsWith("web-ps5-ui/", StringComparison.OrdinalIgnoreCase)
-                        ? "Instalando Interface Console PS5..."
-                        : "Instalando Núcleo PCS5 & Runtime...";
+                        ? (_autoUpdateMode ? "Atualizando Interface Console PS5..." : "Instalando Interface Console PS5...")
+                        : (_autoUpdateMode ? "Atualizando Núcleo PCS5 & Runtime..." : "Instalando Núcleo PCS5 & Runtime...");
                 _progress = pct;
                 _statusTitle = phase;
                 _statusDetail = entry.Name;
@@ -328,27 +386,49 @@ internal sealed class Ps5SetupForm : Form
         }
 
         _progress = 0.93f;
-        _statusTitle = "Criando atalhos e desinstalador do Windows...";
-        _statusDetail = "Registrando PCS5 no sistema";
+        _statusTitle = _autoUpdateMode ? "Finalizando atualização do sistema..." : "Criando atalhos e desinstalador do Windows...";
+        _statusDetail = _autoUpdateMode ? "Jogos e saves preservados 100%" : "Registrando PCS5 no sistema";
 
         string exePath = Path.Combine(_installDir, "PCS5.exe");
-        if (_createDesktopShortcut)
+        string desktopLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PCS5.lnk");
+        string startMenuDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
+        string startMenuLnk = Path.Combine(startMenuDir, "PCS5.lnk");
+
+        if (_createDesktopShortcut && (!_autoUpdateMode || File.Exists(desktopLnk)))
         {
-            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            CreateWindowsShortcut(Path.Combine(desktop, "PCS5.lnk"), exePath, _installDir, "PCS5 — Emulador de PlayStation 2");
+            CreateWindowsShortcut(desktopLnk, exePath, _installDir, "PCS5 — Emulador de PlayStation 2");
         }
-        if (_createStartMenuShortcut)
+        if (_createStartMenuShortcut && (!_autoUpdateMode || File.Exists(startMenuLnk)))
         {
-            string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
-            Directory.CreateDirectory(startMenu);
-            CreateWindowsShortcut(Path.Combine(startMenu, "PCS5.lnk"), exePath, _installDir, "PCS5 — Emulador de PlayStation 2");
+            Directory.CreateDirectory(startMenuDir);
+            CreateWindowsShortcut(startMenuLnk, exePath, _installDir, "PCS5 — Emulador de PlayStation 2");
         }
 
-        WriteUninstallerAndRegistry(_installDir, exePath);
+        WriteUninstallerAndRegistry(_installDir, exePath, _targetVersion);
         _progress = 1.0f;
-        _statusTitle = "Instalação concluída!";
-        _statusDetail = exePath;
+        _statusTitle = _autoUpdateMode ? $"Atualização PCS5 v{_targetVersion} concluída!" : "Instalação concluída!";
+        _statusDetail = _autoUpdateMode ? "Reiniciando o console PCS5..." : exePath;
         Thread.Sleep(260);
+    }
+
+    private static void ExtractEntryWithRetry(ZipArchiveEntry entry, string destPath)
+    {
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            try
+            {
+                entry.ExtractToFile(destPath, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(250 * (attempt + 1));
+            }
+            catch (UnauthorizedAccessException) when (attempt < 5)
+            {
+                Thread.Sleep(250 * (attempt + 1));
+            }
+        }
     }
 
     private static void CreateWindowsShortcut(string lnkPath, string targetExe, string workDir, string description)
@@ -368,7 +448,7 @@ internal sealed class Ps5SetupForm : Form
         catch { }
     }
 
-    private static void WriteUninstallerAndRegistry(string installDir, string exePath)
+    private static void WriteUninstallerAndRegistry(string installDir, string exePath, string version)
     {
         try
         {
@@ -389,7 +469,7 @@ Get-ChildItem -Path '{installDir}' | Where-Object {{ $_.Name -notin @('Games','d
 
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\PCS5");
             key?.SetValue("DisplayName", "PCS5 — Emulador de PlayStation 2");
-            key?.SetValue("DisplayVersion", "1.0.0");
+            key?.SetValue("DisplayVersion", version);
             key?.SetValue("Publisher", "PCS5 Project");
             key?.SetValue("DisplayIcon", exePath);
             key?.SetValue("InstallLocation", installDir);
@@ -407,12 +487,15 @@ Get-ChildItem -Path '{installDir}' | Where-Object {{ $_.Name -notin @('Games','d
             string exe = Path.Combine(_installDir, "PCS5.exe");
             if (File.Exists(exe))
             {
-                Process.Start(new ProcessStartInfo
+                var psi = new ProcessStartInfo
                 {
                     FileName = exe,
                     WorkingDirectory = _installDir,
                     UseShellExecute = true,
-                });
+                };
+                if (_autoUpdateMode)
+                    psi.Arguments = $"--just-updated \"{_targetVersion}\"";
+                Process.Start(psi);
             }
         }
         catch { }
@@ -611,7 +694,7 @@ Get-ChildItem -Path '{installDir}' | Where-Object {{ $_.Name -notin @('Games','d
         using var sub = new Font("Segoe UI", 10.5f);
         using var detail = new Font("Segoe UI", 9f);
 
-        g.DrawString("Instalando o PCS5...", h1, Brushes.White, r.X, r.Y + 34);
+        g.DrawString(_autoUpdateMode ? $"Atualizando PCS5 para v{_targetVersion}..." : "Instalando o PCS5...", h1, Brushes.White, r.X, r.Y + 34);
         using (var sb = new SolidBrush(Color.FromArgb(175, 212, 255)))
             g.DrawString(_statusTitle, sub, sb, r.X, r.Y + 84);
 
@@ -630,6 +713,15 @@ Get-ChildItem -Path '{installDir}' | Where-Object {{ $_.Name -notin @('Games','d
 
         using (var db = new SolidBrush(Color.FromArgb(135, 165, 200)))
             g.DrawString(_statusDetail, detail, db, new RectangleF(r.X, r.Y + 236, r.Width, 24));
+
+        if (_autoUpdateMode)
+        {
+            var note = new Rectangle(r.X, r.Y + 286, r.Width, 64);
+            FillRoundedRect(g, note, 12, Color.FromArgb(18, 52, 211, 153));
+            DrawRoundedRect(g, note, 12, Color.FromArgb(46, 52, 211, 153), 1f);
+            using var nb = new SolidBrush(Color.FromArgb(190, 240, 220));
+            g.DrawString("🛡 Atualização Automática de Console — Não feche esta janela.\nSeus jogos (Games\\), Memory Cards e configurações serão preservados.", detail, nb, new RectangleF(note.X + 16, note.Y + 13, note.Width - 28, 42));
+        }
     }
 
     private void DrawDonePage(Graphics g, Rectangle r)
@@ -644,9 +736,11 @@ Get-ChildItem -Path '{installDir}' | Where-Object {{ $_.Name -notin @('Games','d
         using (var pen = new Pen(Color.FromArgb(220, 52, 211, 153), 2.5f)) g.DrawEllipse(pen, badge);
         DrawCenteredText(g, "✓", new Font("Segoe UI", 24f, FontStyle.Bold), Color.FromArgb(74, 222, 128), badge);
 
-        g.DrawString("PCS5 instalado com sucesso!", h1, Brushes.White, r.X, r.Y + 90);
+        g.DrawString(_autoUpdateMode ? $"PCS5 v{_targetVersion} atualizado!" : "PCS5 instalado com sucesso!", h1, Brushes.White, r.X, r.Y + 90);
         using (var sb = new SolidBrush(Color.FromArgb(182, 202, 228)))
-            g.DrawString("Tudo está pronto. Ao abrir o PCS5, basta selecionar sua BIOS de PS2 e apontar a pasta com seus jogos.", sub, sb, new RectangleF(r.X, r.Y + 138, r.Width, 54));
+            g.DrawString(_autoUpdateMode
+                ? "Atualização concluída com sucesso! O console PCS5 está reiniciando automaticamente com seus jogos e saves preservados."
+                : "Tudo está pronto. Ao abrir o PCS5, basta selecionar sua BIOS de PS2 e apontar a pasta com seus jogos.", sub, sb, new RectangleF(r.X, r.Y + 138, r.Width, 54));
 
         var card = new Rectangle(r.X, r.Y + 204, r.Width, 86);
         FillRoundedRect(g, card, 14, Color.FromArgb(18, 255, 255, 255));

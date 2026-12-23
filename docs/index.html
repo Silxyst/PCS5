@@ -12,13 +12,21 @@
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
   <div class="bg-glow" aria-hidden="true"></div>
 
+  <!-- PlayStation-inspired Top Bar -->
+  <div class="ps-top-bar">
+    <div class="ps-top-bar-inner">
+      <span>PCS5 CONSOLE OS • PLAYSTATION 2 EMULATOR FOR WINDOWS</span>
+      <span class="ps-symbols" aria-hidden="true"><span>△</span><span>○</span><span>×</span><span>□</span></span>
+    </div>
+  </div>
+
   <!-- Sticky Glass Navbar -->
   <header class="nav-wrap">
     <nav class="nav">
       <a href="#topo" class="brand">
         <img src="assets/pcs5-icon.png" alt="PCS5" width="36" height="36" />
         <span>PCS5</span>
-        <span class="ver-pill" id="nav-ver">v1.4.0</span>
+        <span class="ver-pill" id="nav-ver">v1.4.1</span>
       </a>
       <div class="nav-links">
         <a href="#galeria">Galeria</a>
@@ -59,7 +67,7 @@
         <div class="hero-cta">
           <a class="btn-primary btn-lg" id="hero-download-btn" href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe">
             <span>⬇ Baixar Instalador Windows</span>
-            <small id="hero-dl-meta">PCS5-Setup.exe • v1.4.0 • Win 10/11 64-bit</small>
+            <small id="hero-dl-meta">PCS5-Setup.exe • v1.4.1 • Win 10/11 64-bit</small>
           </a>
           <a class="btn-ghost btn-lg" href="#recursos">Explorar Recursos →</a>
         </div>
@@ -80,6 +88,29 @@
         </div>
       </div>
     </section>
+
+    <!-- PlayStation Console Highlights Strip -->
+    <div class="ps-specs-strip">
+      <div class="ps-specs-grid">
+        <div class="ps-spec-item">
+          <span class="ps-spec-k">VULKAN 1.3 • DX12</span>
+          <span class="ps-spec-v">1080p / 4K UHD a 60 FPS</span>
+        </div>
+        <div class="ps-spec-item">
+          <span class="ps-spec-k">AUTO-UPDATE CONSOLE</span>
+          <span class="ps-spec-v">Baixa &amp; Instala Sem Cliques</span>
+        </div>
+        <div class="ps-spec-item">
+          <span class="ps-spec-k">PERSONALIZAÇÃO TOTAL</span>
+          <span class="ps-spec-v">Live Wallpapers + 7 Idiomas</span>
+        </div>
+        <div class="ps-spec-item">
+          <span class="ps-spec-k">STREAMING &amp; ONLINE</span>
+          <span class="ps-spec-v">OBS Studio + Discord + LAN</span>
+        </div>
+      </div>
+    </div>
+    <div class="ps-lightbar" aria-hidden="true"></div>
 
     <!-- Visual Showcase Gallery with Lightbox -->
     <section class="section" id="galeria">
@@ -219,7 +250,7 @@
           <h3>Instalador Moderno PCS5</h3>
           <p class="dl-desc">Inclui o aplicativo PCS5 Console OS, runtime .NET 10 self-contained, motor Vulkan 1.3 / DX12, atalhos automáticos e Auto-Updater embutido.</p>
           <div class="dl-meta-row">
-            <span>Versão: <strong id="dl-version">v1.4.0</strong></span>
+            <span>Versão: <strong id="dl-version">v1.4.1</strong></span>
             <span>Tamanho: <strong id="dl-size">145,0 MB</strong></span>
             <span>Formato: <strong>PCS5-Setup.exe</strong></span>
           </div>

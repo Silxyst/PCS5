@@ -299,6 +299,8 @@
       });
     });
   }
+  wireSubtabs('pers-subtabs', 'data-subpanel');
+  wireSubtabs('iface-subtabs', 'data-subpanel');
   wireSubtabs('gfx-subtabs', 'data-subpanel');
   wireSubtabs('pad-subtabs', 'data-subpanel');
 

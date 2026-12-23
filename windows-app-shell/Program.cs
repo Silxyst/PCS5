@@ -48,10 +48,12 @@ internal static class Program
 
         int port = 5252;
         string? captureShotsDir = null;
+        string? justUpdatedVersion = null;
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--port" && int.TryParse(args[i + 1], out int p)) port = p;
             if (args[i] == "--capture-shots") captureShotsDir = args[i + 1];
+            if (args[i] == "--just-updated") justUpdatedVersion = args[i + 1];
         }
 
         string? repoRoot = FindRepoRoot();
@@ -108,7 +110,7 @@ internal static class Program
         };
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new PS5ConsoleWindow(repoRoot, port, captureShotsDir));
+        Application.Run(new PS5ConsoleWindow(repoRoot, port, captureShotsDir, justUpdatedVersion));
         return 0;
     }
 
@@ -489,7 +491,7 @@ internal sealed class PS5ConsoleWindow : Form
     private bool _forceExit;
     private bool _trayBalloonShown;
 
-    public PS5ConsoleWindow(string repoRoot, int port, string? captureShotsDir = null)
+    public PS5ConsoleWindow(string repoRoot, int port, string? captureShotsDir = null, string? justUpdatedVersion = null)
     {
         _repoRoot = repoRoot;
         _captureShotsDir = captureShotsDir;
@@ -528,7 +530,18 @@ internal sealed class PS5ConsoleWindow : Form
         _pcsx2.LiveScreenshotProvider = CaptureLiveGamePngBytes;
         _pcsx2.GameStarted += OnExternalGameStarted;
         _pcsx2.GameStopped += OnExternalGameStopped;
-        _server = new PCS5Server(port, repoRoot, _native, _lrps2, _pcsx2, GetCaptureScreenRect);
+        _server = new PCS5Server(
+            port,
+            repoRoot,
+            _native,
+            _lrps2,
+            _pcsx2,
+            GetCaptureScreenRect,
+            onRequestExitForUpdate: () =>
+            {
+                try { if (!IsDisposed) BeginInvoke(ExitCompletely); } catch { }
+            },
+            justUpdatedVersion: justUpdatedVersion);
         TryApplyIcon(repoRoot);
         if (string.IsNullOrWhiteSpace(_captureShotsDir))
             InitializeSystemTray();
@@ -657,6 +670,16 @@ internal sealed class PS5ConsoleWindow : Form
             catch { }
         };
 
+        var checkUpdateItem = new ToolStripMenuItem("🔄 Verificar Atualizações")
+        {
+            ForeColor = Color.FromArgb(147, 215, 255),
+        };
+        checkUpdateItem.Click += (_, _) =>
+        {
+            RestoreFromTray();
+            try { _webView.CoreWebView2?.ExecuteScriptAsync("window.__pcs5OpenUpdateCheck && window.__pcs5OpenUpdateCheck();"); } catch { }
+        };
+
         _trayMinToTrayItem = new ToolStripMenuItem("📥 Minimizar para a bandeja ao fechar")
         {
             CheckOnClick = true,
@@ -704,6 +727,7 @@ internal sealed class PS5ConsoleWindow : Form
             _trayStopGameItem,
             gamesFolderItem,
             galleryFolderItem,
+            checkUpdateItem,
             new ToolStripSeparator(),
             _trayMinToTrayItem,
             new ToolStripSeparator(),

@@ -580,304 +580,346 @@
         </nav>
 
         <div class="settings-main-col" id="settings-panels">
-          <!-- 1. Personalização PS5 -->
+          <!-- 1. Personalização PS5 (Organizada em Sub-abas) -->
           <div class="settings-panel" data-panel="personalize">
-            <div style="margin-bottom: 18px;">
-              <div class="cc-card-eyebrow" style="margin-bottom: 10px;">Temas Prontos</div>
-              <div class="preset-grid" id="preset-grid">
-                <button class="preset-card active" data-preset="ps5-classic">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #003791, #58c4ff);"></div>
-                  <span>PS5 Clássico</span>
-                </button>
-                <button class="preset-card" data-preset="ps-30th">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #737b87, #d6dce5);"></div>
-                  <span>30º Aniversário PS</span>
-                </button>
-                <button class="preset-card" data-preset="obsidian-gold">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #18181b, #f5c451);"></div>
-                  <span>Obsidian &amp; Ouro</span>
-                </button>
-                <button class="preset-card" data-preset="crimson-ds">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #5c0f24, #fb3b6e);"></div>
-                  <span>Crimson DualSense</span>
-                </button>
-                <button class="preset-card" data-preset="emerald-pulse">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #083324, #34d399);"></div>
-                  <span>Emerald Pulse</span>
-                </button>
-                <button class="preset-card" data-preset="violet-neon">
-                  <div class="preset-swatch" style="background: linear-gradient(135deg, #2e1065, #c084fc);"></div>
-                  <span>Violet Neon</span>
-                </button>
-              </div>
+            <div class="subtab-bar" id="pers-subtabs">
+              <button class="subtab-btn active" data-subtab="pers-theme">🎨 Temas &amp; Cores</button>
+              <button class="subtab-btn" data-subtab="pers-media">🖼️ Papel de Parede &amp; Avatar</button>
+              <button class="subtab-btn" data-subtab="pers-layout">✨ Layout, Efeitos &amp; Áudio</button>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <label>Cor de Destaque e Anel de Foco</label>
-                <small>Personalize a cor primária da interface e da borda do jogo selecionado.</small>
-              </div>
-              <div style="display:flex; gap:12px; align-items:center;">
-                <span style="font-size:12px; color:var(--ps5-muted);">Destaque</span>
-                <input class="color-input" id="cfg-accent" type="color" value="#58c4ff" />
-                <span style="font-size:12px; color:var(--ps5-muted);">Foco</span>
-                <input class="color-input" id="cfg-focus-ring" type="color" value="#ffffff" />
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Modo do Plano de Fundo</label>
-                <small>Use a arte dinâmica de cada jogo, uma imagem sua do PC ou apenas as ondas PS5.</small>
-              </div>
-              <select class="ps5-select" id="cfg-bg-mode">
-                <option value="dynamic">Arte Dinâmica do Jogo</option>
-                <option value="custom">Papel de Parede Personalizado</option>
-                <option value="ambient">Apenas Ondas &amp; Partículas PS5</option>
-              </select>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Papel de Parede Personalizado</label>
-                <small id="cfg-wallpaper-label">Nenhuma imagem selecionada</small>
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn-pill" id="pick-wallpaper">Escolher Mídia (Foto / GIF / Vídeo)</button>
-                <button class="btn-pill" id="clear-wallpaper">Limpar</button>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Foto do Perfil (Avatar)</label>
-                <small id="cfg-avatar-label">Avatar padrão com inicial</small>
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn-pill" id="pick-avatar">Escolher Foto</button>
-                <button class="btn-pill" id="clear-avatar">Usar Inicial</button>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Tamanho dos Ícones da Home</label>
-                <small>Ajusta a escala dos blocos do carrossel horizontal (80% a 125%).</small>
-              </div>
-              <div class="range-wrap">
-                <input type="range" id="cfg-tile-scale" min="80" max="125" step="5" value="100" />
-                <span id="val-tile-scale">100%</span>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Desfoque de Vidro (Glassmorphism)</label>
-                <small>Intensidade do efeito fosco nos cartões, Centro de Controle e menus.</small>
-              </div>
-              <div class="range-wrap">
-                <input type="range" id="cfg-glass-blur" min="0" max="40" step="2" value="26" />
-                <span id="val-glass-blur">26px</span>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Vinheta Cinematográfica do Fundo</label>
-                <small>Escurecimento ao redor do texto para leitura ou brilho máximo da arte.</small>
-              </div>
-              <div class="range-wrap">
-                <input type="range" id="cfg-vignette" min="40" max="100" step="2" value="92" />
-                <span id="val-vignette">92%</span>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label>Volume do Áudio PS5</label>
-                <small>Controle independente da música ambiente e dos efeitos sonoros.</small>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:8px;">
-                <div class="range-wrap">
-                  <small style="min-width:66px;">Ambiente</small>
-                  <input type="range" id="cfg-ambient-vol" min="0" max="100" step="5" value="100" />
-                  <span id="val-ambient-vol">100%</span>
+            <div data-subpanel="pers-theme">
+              <div style="margin-bottom: 18px;">
+                <div class="cc-card-eyebrow" style="margin-bottom: 10px;">Temas Prontos</div>
+                <div class="preset-grid" id="preset-grid">
+                  <button class="preset-card active" data-preset="ps5-classic">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #003791, #58c4ff);"></div>
+                    <span>PS5 Clássico</span>
+                  </button>
+                  <button class="preset-card" data-preset="ps-30th">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #737b87, #d6dce5);"></div>
+                    <span>30º Aniversário PS</span>
+                  </button>
+                  <button class="preset-card" data-preset="obsidian-gold">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #18181b, #f5c451);"></div>
+                    <span>Obsidian &amp; Ouro</span>
+                  </button>
+                  <button class="preset-card" data-preset="crimson-ds">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #5c0f24, #fb3b6e);"></div>
+                    <span>Crimson DualSense</span>
+                  </button>
+                  <button class="preset-card" data-preset="emerald-pulse">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #083324, #34d399);"></div>
+                    <span>Emerald Pulse</span>
+                  </button>
+                  <button class="preset-card" data-preset="violet-neon">
+                    <div class="preset-swatch" style="background: linear-gradient(135deg, #2e1065, #c084fc);"></div>
+                    <span>Violet Neon</span>
+                  </button>
                 </div>
-                <div class="range-wrap">
-                  <small style="min-width:66px;">Efeitos UI</small>
-                  <input type="range" id="cfg-sfx-vol" min="0" max="100" step="5" value="100" />
-                  <span id="val-sfx-vol">100%</span>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Cor de Destaque e Anel de Foco</label>
+                  <small>Personalize a cor primária da interface e da borda do jogo selecionado.</small>
+                </div>
+                <div style="display:flex; gap:12px; align-items:center;">
+                  <span style="font-size:12px; color:var(--ps5-muted);">Destaque</span>
+                  <input class="color-input" id="cfg-accent" type="color" value="#58c4ff" />
+                  <span style="font-size:12px; color:var(--ps5-muted);">Foco</span>
+                  <input class="color-input" id="cfg-focus-ring" type="color" value="#ffffff" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Compartilhar ou Restaurar Aparência</label>
+                  <small>Exporte seu tema em JSON, importe outro ou volte ao PS5 original.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn-pill" id="export-theme">Exportar Tema</button>
+                  <button class="btn-pill" id="import-theme">Importar Tema</button>
+                  <button class="btn-pill" id="reset-theme">Restaurar Padrão</button>
+                  <input type="file" id="import-theme-file" accept=".json" class="hidden" />
                 </div>
               </div>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <label>Camadas Visuais e HUD</label>
-                <small>Ative ou oculte elementos na tela inicial.</small>
+            <div class="hidden" data-subpanel="pers-media">
+              <div class="setting-row">
+                <div>
+                  <label>Modo do Plano de Fundo</label>
+                  <small>Use a arte dinâmica de cada jogo, uma mídia sua do PC/Galeria ou apenas as ondas PS5.</small>
+                </div>
+                <select class="ps5-select" id="cfg-bg-mode">
+                  <option value="dynamic">Arte Dinâmica do Jogo</option>
+                  <option value="custom">Papel de Parede Personalizado</option>
+                  <option value="ambient">Apenas Ondas &amp; Partículas PS5</option>
+                </select>
               </div>
-              <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end; font-size:13px;">
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-waves" checked /> Ondas</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-dust" checked /> Poeira</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-trophy-widget" checked /> Troféus</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-footer-hints" checked /> Rodapé</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-boot-splash" checked /> Tela Boot</label>
+
+              <div class="setting-row">
+                <div>
+                  <label>Papel de Parede Personalizado</label>
+                  <small id="cfg-wallpaper-label">Nenhuma mídia selecionada</small>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn-pill" id="pick-wallpaper">Escolher Mídia (Foto / GIF / Vídeo)</button>
+                  <button class="btn-pill" id="clear-wallpaper">Limpar</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Foto do Perfil (Avatar)</label>
+                  <small id="cfg-avatar-label">Avatar padrão com inicial</small>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn-pill" id="pick-avatar">Escolher Foto</button>
+                  <button class="btn-pill" id="clear-avatar">Usar Inicial</button>
+                </div>
               </div>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <label>Compartilhar ou Restaurar Aparência</label>
-                <small>Exporte seu tema em JSON, importe outro ou volte ao PS5 original.</small>
+            <div class="hidden" data-subpanel="pers-layout">
+              <div class="setting-row">
+                <div>
+                  <label>Tamanho dos Ícones da Home</label>
+                  <small>Ajusta a escala dos blocos do carrossel horizontal (80% a 125%).</small>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="cfg-tile-scale" min="80" max="125" step="5" value="100" />
+                  <span id="val-tile-scale">100%</span>
+                </div>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-pill" id="export-theme">Exportar Tema</button>
-                <button class="btn-pill" id="import-theme">Importar Tema</button>
-                <button class="btn-pill" id="reset-theme">Restaurar Padrão</button>
-                <input type="file" id="import-theme-file" accept=".json" class="hidden" />
+
+              <div class="setting-row">
+                <div>
+                  <label>Desfoque de Vidro (Glassmorphism)</label>
+                  <small>Intensidade do efeito fosco nos cartões, Centro de Controle e menus.</small>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="cfg-glass-blur" min="0" max="40" step="2" value="26" />
+                  <span id="val-glass-blur">26px</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Vinheta Cinematográfica do Fundo</label>
+                  <small>Escurecimento ao redor do texto para leitura ou brilho máximo da arte.</small>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="cfg-vignette" min="40" max="100" step="2" value="92" />
+                  <span id="val-vignette">92%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Volume do Áudio PS5</label>
+                  <small>Controle independente da música ambiente e dos efeitos sonoros.</small>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <div class="range-wrap">
+                    <small style="min-width:66px;">Ambiente</small>
+                    <input type="range" id="cfg-ambient-vol" min="0" max="100" step="5" value="100" />
+                    <span id="val-ambient-vol">100%</span>
+                  </div>
+                  <div class="range-wrap">
+                    <small style="min-width:66px;">Efeitos UI</small>
+                    <input type="range" id="cfg-sfx-vol" min="0" max="100" step="5" value="100" />
+                    <span id="val-sfx-vol">100%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <label>Camadas Visuais e HUD</label>
+                  <small>Ative ou oculte elementos na tela inicial.</small>
+                </div>
+                <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end; font-size:13px;">
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-waves" checked /> Ondas</label>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-dust" checked /> Poeira</label>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-trophy-widget" checked /> Troféus</label>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-footer-hints" checked /> Rodapé</label>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="cfg-boot-splash" checked /> Tela Boot</label>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- 2. Interface (1:1 com Interface do PCSX2) -->
+          <!-- 2. Interface (Organizada em 4 Sub-abas) -->
           <div class="settings-panel hidden" data-panel="interface">
-            <div class="settings-group-title">Comportamento</div>
-            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.ConfirmShutdown" /> Confirmar Desligamento</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnFocusLoss" /> Pausar na Perda de Foco</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.InhibitScreensaver" /> Inibir a Proteção de Tela</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.StartPaused" /> Pausar ao Iniciar</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnControllerDisconnection" /> Pausar na Desconexão do Controle</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.UseSavestateSelector" /> Usar Seletor de Save States</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.BackupSavestate" /> Backup Automático de Save States</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.SaveStateOnShutdown" /> Auto Save State ao Sair</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PreferEnglishGameList" /> Optar por Títulos dos Jogos em Inglês</label>
-              <label class="ps5-check-item"><input type="checkbox" id="cfg-uiaudio" /> Efeitos Sonoros da Interface PS5</label>
-              <label class="ps5-check-item"><input type="checkbox" id="cfg-showcase" /> Jogos de Demonstração quando vazio</label>
+            <div class="subtab-bar" id="iface-subtabs">
+              <button class="subtab-btn active" data-subtab="iface-general">🌐 Geral &amp; Idioma</button>
+              <button class="subtab-btn" data-subtab="iface-behavior">🖥 Comportamento &amp; Tela</button>
+              <button class="subtab-btn" data-subtab="iface-integrations">🎥 Discord, OBS &amp; Mídia</button>
+              <button class="subtab-btn" data-subtab="iface-cloud-update">🔄 Nuvem &amp; Atualizações</button>
             </div>
 
-            <div class="settings-group-title">Exibição do Jogo</div>
-            <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
-              <label class="ps5-check-item"><input type="checkbox" id="cfg-fullscreen" /> Iniciar em Tela Cheia</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DoubleClickTogglesFullscreen" /> Clique Duplo Alterna pra Tela Cheia</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.RenderToSeparateWindow" /> Renderizar em Janela Separada</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMainWindowWhenRunning" /> Esconder a Janela Principal quando Executar</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DisableWindowResize" /> Desativar o Redimensionamento da Janela</label>
-              <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMouseCursor" /> Esconder o Cursor na Tela Cheia</label>
-            </div>
-
-            <div class="settings-group-title">Perfil, Idioma &amp; Atualizador Automático</div>
-            <div class="setting-row">
-              <div>
-                <label>Nome do Usuário no PS5</label>
-                <small>Exibido no topo do Console e nos cartões de boas-vindas.</small>
-              </div>
-              <input class="ps5-input" id="cfg-username" type="text" />
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Idioma do Console</label>
-                <small>Define o idioma da interface PCS5.</small>
-              </div>
-              <select class="ps5-select" id="cfg-language">
-                <option value="pt-BR">🇧🇷 Português (Brasil)</option>
-                <option value="en-US">🇺🇸 English (US)</option>
-                <option value="es-ES">🇪🇸 Español</option>
-                <option value="fr-FR">🇫🇷 Français</option>
-                <option value="de-DE">🇩🇪 Deutsch</option>
-                <option value="it-IT">🇮🇹 Italiano</option>
-                <option value="ja-JP">🇯🇵 日本語 (Japanese)</option>
-              </select>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Discord Rich Presence (PCS5 Oficial)</label>
-                <small id="discord-rpc-status">Exibe o jogo PS2 com capa 3D, ícone do PCS5, resolução Vulkan e botões clicáveis no Discord.</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-discord-rpc" checked /><span></span></label>
-            </div>
-            <div class="setting-row" style="flex-wrap:wrap; gap:10px;">
-              <div style="flex:1; min-width:240px;">
-                <label>Discord App ID (Nome "PCS5" no Discord)</label>
-                <small>Cole o Application ID criado gratuitamente em <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nomeie o app como <strong>PCS5</strong>).</small>
-              </div>
-              <input class="ps5-input" id="cfg-discord-client-id" type="text" placeholder="1585138790148866091 (Padrão Oficial PCS5)" style="min-width:250px;" />
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>🎥 Compatibilidade OBS Studio (Captura de Jogo Vulkan)</label>
-                <small>Desligado = Captura de Janela [PCS5.exe] via Windows 10 (WGC) • Ligado = Captura de Jogo [pcsx2-qt.exe] direto no Vulkan a 60 FPS (1 aba só).</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-obs-mode" /><span></span></label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>📥 Minimizar para a Bandeja do Windows ao Fechar</label>
-                <small>Mantém o PCS5 nos ícones ocultos da barra de tarefas ao clicar no X. Use o menu do ícone da bandeja para restaurar ou sair.</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-minimize-tray" /><span></span></label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Gravação de Clipes 30s (Botão Create / F8)</label>
-                <small>Mantém buffer leve dos últimos 30 segundos para salvar vídeo .MP4 direto na Galeria de Mídia.</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-clip-recorder" checked /><span></span></label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Modo "Voltar no Tempo" (Rewind • L2 + Select)</label>
-                <small>Desativado por padrão para evitar salvamentos automáticos constantes nos slots 7–9. Ative se quiser rebobinar erros (L2+Select).</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-rewind-enabled" /><span></span></label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Tela "Quem está jogando?" ao Iniciar (Perfis Múltiplos)</label>
-                <small>Exibe seletor de usuário estilo PS5 no boot com saves, favoritos e perfil separados.</small>
-              </div>
-              <label class="ps5-switch"><input type="checkbox" id="cfg-user-select-boot" /><span></span></label>
-            </div>
-            <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div data-subpanel="iface-general">
+              <div class="settings-group-title">Perfil, Idioma &amp; Sistema</div>
+              <div class="setting-row">
                 <div>
-                  <label>☁ Cloud Sync de Saves &amp; Memory Cards (Google Drive / OneDrive)</label>
-                  <small id="cloud-sync-dir-label">Nenhuma pasta de nuvem configurada ainda.</small>
+                  <label>Idioma do Console</label>
+                  <small>Define o idioma da interface PCS5.</small>
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <label class="ps5-check-item"><input type="checkbox" id="cfg-cloud-autosync" /> Auto-Sync ao Fechar</label>
-                  <button class="btn-pill" id="btn-cloud-pick">Escolher Pasta</button>
-                  <button class="btn-play" style="height:34px; min-width:130px; font-size:12.5px;" id="btn-cloud-sync-now">☁ Sincronizar Agora</button>
+                <select class="ps5-select" id="cfg-language">
+                  <option value="pt-BR">🇧🇷 Português (Brasil)</option>
+                  <option value="en-US">🇺🇸 English (US)</option>
+                  <option value="es-ES">🇪🇸 Español</option>
+                  <option value="fr-FR">🇫🇷 Français</option>
+                  <option value="de-DE">🇩🇪 Deutsch</option>
+                  <option value="it-IT">🇮🇹 Italiano</option>
+                  <option value="ja-JP">🇯🇵 日本語 (Japanese)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Nome do Usuário no PS5</label>
+                  <small>Exibido no topo do Console e nos cartões de boas-vindas.</small>
+                </div>
+                <input class="ps5-input" id="cfg-username" type="text" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Tela "Quem está jogando?" ao Iniciar (Perfis Múltiplos)</label>
+                  <small>Exibe seletor de usuário estilo PS5 no boot com saves, favoritos e perfil separados.</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-user-select-boot" /><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>📥 Minimizar para a Bandeja do Windows ao Fechar</label>
+                  <small>Mantém o PCS5 nos ícones ocultos da barra de tarefas ao clicar no X. Use o menu do ícone da bandeja para restaurar ou sair.</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-minimize-tray" /><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Modo "Voltar no Tempo" (Rewind • L2 + Select)</label>
+                  <small>Desativado por padrão para evitar salvamentos automáticos constantes nos slots 7–9. Ative se quiser rebobinar erros (L2+Select).</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-rewind-enabled" /><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Motor de Emulação PCS5</label>
+                  <small>Motor Gráfico Vulkan 1.3 / DX12 integrado + Núcleo MIPS R5900 nativo (.NET 10).</small>
+                </div>
+                <span class="bios-badge">100% Próprio</span>
+              </div>
+            </div>
+
+            <div class="hidden" data-subpanel="iface-behavior">
+              <div class="settings-group-title">Comportamento</div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.ConfirmShutdown" /> Confirmar Desligamento</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnFocusLoss" /> Pausar na Perda de Foco</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.InhibitScreensaver" /> Inibir a Proteção de Tela</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.StartPaused" /> Pausar ao Iniciar</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PauseOnControllerDisconnection" /> Pausar na Desconexão do Controle</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.UseSavestateSelector" /> Usar Seletor de Save States</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.BackupSavestate" /> Backup Automático de Save States</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="EmuCore.SaveStateOnShutdown" /> Auto Save State ao Sair</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.PreferEnglishGameList" /> Optar por Títulos dos Jogos em Inglês</label>
+                <label class="ps5-check-item"><input type="checkbox" id="cfg-uiaudio" /> Efeitos Sonoros da Interface PS5</label>
+                <label class="ps5-check-item"><input type="checkbox" id="cfg-showcase" /> Jogos de Demonstração quando vazio</label>
+              </div>
+
+              <div class="settings-group-title">Exibição do Jogo</div>
+              <div class="osd-check-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="ps5-check-item"><input type="checkbox" id="cfg-fullscreen" /> Iniciar em Tela Cheia</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DoubleClickTogglesFullscreen" /> Clique Duplo Alterna pra Tela Cheia</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.RenderToSeparateWindow" /> Renderizar em Janela Separada</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMainWindowWhenRunning" /> Esconder a Janela Principal quando Executar</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.DisableWindowResize" /> Desativar o Redimensionamento da Janela</label>
+                <label class="ps5-check-item"><input type="checkbox" data-ini="UI.HideMouseCursor" /> Esconder o Cursor na Tela Cheia</label>
+              </div>
+            </div>
+
+            <div class="hidden" data-subpanel="iface-integrations">
+              <div class="settings-group-title">Discord, Streaming, Clipes &amp; DualSense</div>
+              <div class="setting-row">
+                <div>
+                  <label>Discord Rich Presence (PCS5 Oficial)</label>
+                  <small id="discord-rpc-status">Exibe o jogo PS2 com capa 3D, ícone do PCS5, resolução Vulkan e botões clicáveis no Discord.</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-discord-rpc" checked /><span></span></label>
+              </div>
+              <div class="setting-row" style="flex-wrap:wrap; gap:10px;">
+                <div style="flex:1; min-width:240px;">
+                  <label>Discord App ID (Nome "PCS5" no Discord)</label>
+                  <small>Cole o Application ID criado gratuitamente em <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nomeie o app como <strong>PCS5</strong>).</small>
+                </div>
+                <input class="ps5-input" id="cfg-discord-client-id" type="text" placeholder="1585138790148866091 (Padrão Oficial PCS5)" style="min-width:250px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>🎥 Compatibilidade OBS Studio (Captura de Jogo Vulkan)</label>
+                  <small>Desligado = Captura de Janela [PCS5.exe] via Windows 10 (WGC) • Ligado = Captura de Jogo [pcsx2-qt.exe] direto no Vulkan a 60 FPS (1 aba só).</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-obs-mode" /><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Gravação de Clipes 30s (Botão Create / F8)</label>
+                  <small>Mantém buffer leve dos últimos 30 segundos para salvar vídeo .MP4 direto na Galeria de Mídia.</small>
+                </div>
+                <label class="ps5-switch"><input type="checkbox" id="cfg-clip-recorder" checked /><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>🎮 Barra de Luz RGB do DualSense (LED PS5)</label>
+                  <small>Sincroniza automaticamente o LED do DualSense (USB) com o tema PS5 e pisca dourado ao ganhar Troféus.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn-pill" id="btn-dualsense-sync-led">Sincronizar LED com Tema</button>
+                  <button class="btn-pill" id="btn-dualsense-test-gold">🏆 Testar Flash Dourado</button>
                 </div>
               </div>
-              <div id="cloud-detected-pills" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
             </div>
-            <div class="setting-row">
-              <div>
-                <label>🔄 Atualização de Software do Sistema PCS5 (Auto-Updater)</label>
-                <small id="sys-update-status">Versão atual: PCS5 v1.0.0 — verifique novas versões oficiais com 1 clique.</small>
+
+            <div class="hidden" data-subpanel="iface-cloud-update">
+              <div class="settings-group-title">Sincronização na Nuvem &amp; Atualização do Sistema</div>
+              <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div>
+                    <label>☁ Cloud Sync de Saves &amp; Memory Cards (Google Drive / OneDrive)</label>
+                    <small id="cloud-sync-dir-label">Nenhuma pasta de nuvem configurada ainda.</small>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <label class="ps5-check-item"><input type="checkbox" id="cfg-cloud-autosync" /> Auto-Sync ao Fechar</label>
+                    <button class="btn-pill" id="btn-cloud-pick">Escolher Pasta</button>
+                    <button class="btn-play" style="height:34px; min-width:130px; font-size:12.5px;" id="btn-cloud-sync-now">☁ Sincronizar Agora</button>
+                  </div>
+                </div>
+                <div id="cloud-detected-pills" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-pill" id="btn-check-system-update">Verificar Atualização</button>
-                <button class="btn-play hidden" style="height:34px; min-width:140px; font-size:12.5px;" id="btn-install-system-update">⬇ Instalar Nova Versão</button>
+              <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                  <div>
+                    <label>🔄 Atualização Automática do Sistema PCS5 (Estilo Console)</label>
+                    <small id="sys-update-status">Versão atual: PCS5 v1.4.1 — verifica, baixa e instala novas versões automaticamente.</small>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-pill" id="btn-check-system-update">Verificar Atualização</button>
+                    <button class="btn-play hidden" style="height:34px; min-width:160px; font-size:12.5px;" id="btn-install-system-update">⬇ Atualizar e Reiniciar</button>
+                  </div>
+                </div>
+                <div class="upd-inline-bar hidden" id="sys-update-inline-wrap">
+                  <div class="upd-progress-track"><div class="upd-progress-fill" id="sys-update-inline-fill" style="width:0%"></div></div>
+                  <small id="sys-update-inline-meta" style="color:#93c5fd;"></small>
+                </div>
+                <div style="display:flex; gap:16px; flex-wrap:wrap; padding-top:4px; border-top:1px solid rgba(255,255,255,0.07);">
+                  <label class="ps5-check-item"><input type="checkbox" id="cfg-auto-update-check" checked /> Verificar ao ligar o console</label>
+                  <label class="ps5-check-item"><input type="checkbox" id="cfg-auto-update-download" checked /> Baixar automaticamente em 2º plano</label>
+                  <label class="ps5-check-item"><input type="checkbox" id="cfg-auto-update-install" checked /> Instalar e reiniciar automaticamente</label>
+                </div>
               </div>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>🎮 Barra de Luz RGB do DualSense (LED PS5)</label>
-                <small>Sincroniza automaticamente o LED do DualSense (USB) com o tema PS5 e pisca dourado ao ganhar Troféus.</small>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-pill" id="btn-dualsense-sync-led">Sincronizar LED com Tema</button>
-                <button class="btn-pill" id="btn-dualsense-test-gold">🏆 Testar Flash Dourado</button>
-              </div>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label>Motor de Emulação PCS5</label>
-                <small>Motor Gráfico Vulkan 1.3 / DX12 integrado + Núcleo MIPS R5900 nativo (.NET 10).</small>
-              </div>
-              <span class="bios-badge">100% Próprio</span>
             </div>
           </div>
 
@@ -2940,6 +2982,59 @@
         <div class="inspector-card">
           <h3>Console Kernel HLE &amp; Saída EE (stdout)</h3>
           <pre class="hwmon-pre" id="hwmon-log" style="max-height:380px; overflow-y:auto;"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PS5 System Software Auto-Update Floating Notification Pill -->
+  <button class="sys-update-pill hidden" id="sys-update-pill" title="Atualização de Software do Sistema PCS5">
+    <span class="sys-update-dot"></span>
+    <span id="sys-update-pill-text">Atualização do Sistema disponível</span>
+  </button>
+
+  <!-- PS5 Console System Software Update Modal -->
+  <section class="modal-sheet" id="modal-system-update">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <h2>Atualização de Software do Sistema PCS5</h2>
+        <span class="bios-badge" id="upd-ver-badge">v1.4.1</span>
+      </div>
+      <button class="btn-pill" id="close-system-update">Fechar (○ / Esc)</button>
+    </div>
+    <div class="modal-body" style="max-width:780px; margin:0 auto;">
+      <div class="upd-card">
+        <div class="upd-card-head">
+          <div class="upd-icon-orb">🔄</div>
+          <div>
+            <h3 id="upd-title" style="margin:0 0 4px; font-size:21px; color:#fff;">Nova Atualização do Console Disponível</h3>
+            <div id="upd-sub" style="font-size:13px; color:var(--ps5-muted);">Verificando pacote oficial no GitHub Releases...</div>
+          </div>
+        </div>
+
+        <div class="upd-countdown-banner hidden" id="upd-countdown-box">
+          <span id="upd-countdown-text">⚡ Reiniciando o console para instalar automaticamente em 10s...</span>
+        </div>
+
+        <div class="upd-progress-block hidden" id="upd-progress-wrap">
+          <div class="upd-progress-track"><div class="upd-progress-fill" id="upd-progress-fill" style="width:0%"></div></div>
+          <div class="upd-progress-meta">
+            <span id="upd-progress-text">Preparando download...</span>
+            <span id="upd-progress-pct">0%</span>
+          </div>
+        </div>
+
+        <div class="upd-notes-label">O que há de novo nesta atualização</div>
+        <pre class="upd-notes-box" id="upd-notes">Carregando notas da versão...</pre>
+
+        <div class="upd-safe-note">
+          🛡 <strong>Atualização segura estilo Console:</strong> todos os seus jogos (<code>Games\</code>), Memory Cards, Save States, capturas, tema e perfil ficam 100% preservados.
+        </div>
+
+        <div class="upd-actions">
+          <button class="btn-pill" id="upd-btn-later">Mais Tarde</button>
+          <button class="btn-pill hidden" id="upd-btn-cancel" style="border-color:rgba(248,113,113,0.45); color:#fca5a5;">Cancelar</button>
+          <button class="btn-play" id="upd-btn-primary" style="height:44px; min-width:240px; padding:0 24px; font-size:14.5px;">⬇ Baixar e Instalar Agora</button>
         </div>
       </div>
     </div>

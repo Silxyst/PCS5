@@ -166,6 +166,9 @@ public sealed class PCS5ConfigData
     public Dictionary<string, GameOverrideEntry> GameOverrides { get; set; } = new();
     public List<ActivityCardEntry> ActivityCards { get; set; } = new();
     public string UpdateRepo { get; set; } = "Silxyst/PCS5";
+    public bool AutoUpdateCheck { get; set; } = true;
+    public bool AutoUpdateDownload { get; set; } = true;
+    public bool AutoUpdateInstall { get; set; } = true;
     public CustomizationConfig Customization { get; set; } = new();
     public ProfileConfig Profile { get; set; } = new();
 }

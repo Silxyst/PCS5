@@ -417,6 +417,9 @@ function syncConfigUI() {
   setElVal('cfg-discord-client-id', c.discordClientId || '');
   setElCheck('cfg-obs-mode', Boolean(c.obsGameCaptureMode));
   setElCheck('cfg-minimize-tray', Boolean(c.minimizeToTrayOnClose));
+  setElCheck('cfg-auto-update-check', c.autoUpdateCheck !== false);
+  setElCheck('cfg-auto-update-download', c.autoUpdateDownload !== false);
+  setElCheck('cfg-auto-update-install', c.autoUpdateInstall !== false);
   window.pcs5I18n?.apply(lang);
   setElVal('cfg-emu-vol', String(c.emuVolume ?? 100));
   setElText('val-emu-vol', `${c.emuVolume ?? 100}%`);
@@ -760,7 +763,7 @@ function applyCustomWallpaperToBackdrop(cust, bgImg) {
       vid.muted = true;
       vid.loop = true;
     }
-    if (!state.externalGameRunning) {
+    if (!externalGameRunning) {
       vid.play().then(() => vid.classList.add('visible')).catch(() => vid.classList.add('visible'));
     } else {
       try { vid.pause(); } catch {}
@@ -1238,7 +1241,7 @@ function openProjectInspector() {
 }
 
 function closeAllModals(silent = false) {
-  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.guideOpen || state.userSwitcherOpen;
+  const anyOpen = state.controlCenterOpen || state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.guideOpen || state.userSwitcherOpen || state.systemUpdateOpen;
   state.controlCenterOpen = false;
   state.settingsOpen = false;
   state.libraryOpen = false;
@@ -1254,6 +1257,8 @@ function closeAllModals(silent = false) {
   state.netplayOpen = false;
   state.guideOpen = false;
   state.userSwitcherOpen = false;
+  state.systemUpdateOpen = false;
+  if (typeof stopUpdateCountdown === 'function') stopUpdateCountdown();
   if (!silent && window.__pcs5SetLiveGameBg) window.__pcs5SetLiveGameBg(null);
   $('control-center').classList.remove('open');
   $('modal-settings').classList.remove('open');
@@ -1269,6 +1274,7 @@ function closeAllModals(silent = false) {
   if ($('modal-store')) $('modal-store').classList.remove('open');
   if ($('modal-netplay')) $('modal-netplay').classList.remove('open');
   if ($('modal-guide')) $('modal-guide').classList.remove('open');
+  if ($('modal-system-update')) $('modal-system-update').classList.remove('open');
   if ($('user-switcher-overlay')) $('user-switcher-overlay').classList.add('hidden');
   if ($('gallery-lightbox')) $('gallery-lightbox').classList.add('hidden');
   $('overlay-backdrop').classList.remove('open');
@@ -1675,6 +1681,9 @@ if (window.chrome && window.chrome.webview) {
       setControlCenter(false);
       loadAll().catch(() => {});
       showToast('Jogo encerrado — de volta ao Console PS5');
+      if (typeof onReturnedFromGameCheckPendingUpdate === 'function') {
+        setTimeout(() => onReturnedFromGameCheckPendingUpdate(), 1200);
+      }
     }
   });
 }
@@ -1791,6 +1800,9 @@ onEl('cfg-minimize-tray', 'change', (e) => {
   saveConfigPatch({ minimizeToTrayOnClose: enabled });
   showToast(enabled ? '📥 Fechar (X) agora minimiza o PCS5 para a bandeja do Windows' : 'Fechar (X) encerra o PCS5 normalmente');
 });
+onEl('cfg-auto-update-check', 'change', (e) => saveConfigPatch({ autoUpdateCheck: Boolean(e.target.checked) }));
+onEl('cfg-auto-update-download', 'change', (e) => saveConfigPatch({ autoUpdateDownload: Boolean(e.target.checked) }));
+onEl('cfg-auto-update-install', 'change', (e) => saveConfigPatch({ autoUpdateInstall: Boolean(e.target.checked) }));
 onEl('cfg-emu-vol', 'input', (e) => saveConfigPatch({ emuVolume: Number(e.target.value) }));
 onEl('cfg-fastboot', 'change', (e) => saveConfigPatch({ fastBoot: e.target.checked }));
 onEl('cfg-cheats', 'change', (e) => saveConfigPatch({ cheats: e.target.checked }));
@@ -4976,44 +4988,377 @@ onEl('cc-btn-create-activity', 'click', async () => {
   }
 });
 
-// 4. PS5 System Software Auto-Updater
-let latestUpdateUrl = '';
-onEl('btn-check-system-update', 'click', async () => {
-  setElText('sys-update-status', 'Verificando atualizações do PCS5 System Software...');
-  try {
-    const res = await api('/api/system/check-update');
-    const installBtn = $('btn-install-system-update');
-    if (res && res.updateAvailable) {
-      latestUpdateUrl = res.downloadUrl || '';
-      setElText('sys-update-status', `✨ Nova versão disponível: PCS5 v${res.latestVersion} (atual: v${res.currentVersion})`);
-      installBtn?.classList.remove('hidden');
-      window.ps5Audio.playNotification();
-      showToast(`🔄 Atualização PCS5 v${res.latestVersion} disponível!`, 4500);
+// 4. PS5 Console-Grade Automatic System Software Updater
+let latestUpdateStatus = null;
+let updatePollTimer = null;
+let updateCountdownTimer = null;
+let updateCountdownSec = 0;
+let updateDismissedVersion = '';
+let pendingAutoInstallPrompt = false;
+
+function stopUpdateCountdown() {
+  if (updateCountdownTimer) {
+    clearInterval(updateCountdownTimer);
+    updateCountdownTimer = null;
+  }
+  updateCountdownSec = 0;
+  $('upd-countdown-box')?.classList.add('hidden');
+}
+
+function startUpdateCountdown(seconds = 10) {
+  stopUpdateCountdown();
+  if (externalGameRunning) {
+    pendingAutoInstallPrompt = true;
+    return;
+  }
+  const st = latestUpdateStatus;
+  if (!st || !st.ready) return;
+  updateCountdownSec = seconds;
+  const box = $('upd-countdown-box');
+  const txt = $('upd-countdown-text');
+  box?.classList.remove('hidden');
+  if (txt) txt.textContent = `⚡ Reiniciando o console para instalar PCS5 v${st.latestVersion} automaticamente em ${updateCountdownSec}s...`;
+  updateCountdownTimer = setInterval(() => {
+    if (externalGameRunning) {
+      stopUpdateCountdown();
+      pendingAutoInstallPrompt = true;
+      return;
+    }
+    updateCountdownSec--;
+    if (updateCountdownSec <= 0) {
+      stopUpdateCountdown();
+      triggerApplyUpdateNow();
+      return;
+    }
+    if (txt) txt.textContent = `⚡ Reiniciando o console para instalar PCS5 v${st.latestVersion} automaticamente em ${updateCountdownSec}s...`;
+  }, 1000);
+}
+
+function formatEtaShort(sec) {
+  if (!sec || sec <= 0) return '';
+  if (sec < 60) return ` • ~${sec}s`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return ` • ~${m}m ${s}s`;
+}
+
+function syncUpdateUi(st) {
+  if (!st) return;
+  latestUpdateStatus = st;
+  const cur = st.currentVersion || '1.4.0';
+  const lat = st.latestVersion || cur;
+  const pill = $('sys-update-pill');
+  const pillTxt = $('sys-update-pill-text');
+  const installBtn = $('btn-install-system-update');
+  const inlineWrap = $('sys-update-inline-wrap');
+  const inlineFill = $('sys-update-inline-fill');
+  const inlineMeta = $('sys-update-inline-meta');
+
+  // Update Settings row
+  if (st.state === 'downloading' || st.state === 'verifying') {
+    setElText('sys-update-status', st.message || `Baixando PCS5 v${lat}... ${st.progress || 0}%`);
+    installBtn?.classList.add('hidden');
+    inlineWrap?.classList.remove('hidden');
+    if (inlineFill) inlineFill.style.width = `${st.progress || 0}%`;
+    if (inlineMeta) {
+      inlineMeta.textContent = st.state === 'verifying'
+        ? 'Verificando integridade SHA-256...'
+        : `${st.progress || 0}% • ${st.downloadedMB || 0} / ${st.totalMB || 0} MB • ${st.speedMBps || 0} MB/s${formatEtaShort(st.etaSeconds)}`;
+    }
+  } else if (st.ready) {
+    setElText('sys-update-status', `✨ PCS5 v${lat} baixado e pronto para instalar automaticamente!`);
+    if (installBtn) {
+      installBtn.textContent = `⚡ Reiniciar e Instalar v${lat}`;
+      installBtn.classList.remove('hidden');
+    }
+    inlineWrap?.classList.add('hidden');
+  } else if (st.updateAvailable) {
+    setElText('sys-update-status', `✨ Nova versão disponível: PCS5 v${lat} (atual: v${cur})`);
+    if (installBtn) {
+      installBtn.textContent = `⬇ Baixar e Instalar v${lat}`;
+      installBtn.classList.remove('hidden');
+    }
+    inlineWrap?.classList.add('hidden');
+  } else if (st.state === 'error') {
+    setElText('sys-update-status', st.message || `Erro: ${st.error || 'falha na rede'}`);
+    inlineWrap?.classList.add('hidden');
+  } else {
+    setElText('sys-update-status', `✅ Software do Sistema atualizado (PCS5 v${cur}).`);
+    installBtn?.classList.add('hidden');
+    inlineWrap?.classList.add('hidden');
+  }
+
+  // Update Floating Top-Right PS5 Pill
+  if (pill && pillTxt) {
+    if (st.state === 'downloading' || st.state === 'verifying') {
+      pill.classList.remove('hidden', 'ready');
+      pillTxt.textContent = st.state === 'verifying'
+        ? `Verificando PCS5 v${lat}...`
+        : `Baixando PCS5 v${lat} • ${st.progress || 0}%`;
+    } else if (st.ready) {
+      pill.classList.remove('hidden');
+      pill.classList.add('ready');
+      pillTxt.textContent = `✨ PCS5 v${lat} pronto • Clique para atualizar`;
+    } else if (st.updateAvailable && updateDismissedVersion !== lat) {
+      pill.classList.remove('hidden', 'ready');
+      pillTxt.textContent = `Nova atualização: PCS5 v${lat}`;
     } else {
-      latestUpdateUrl = '';
-      installBtn?.classList.add('hidden');
-      setElText('sys-update-status', `✅ Sistema atualizado (PCS5 v${res?.currentVersion || '1.0.0'}).`);
-      showToast('Seu PCS5 já está na versão mais recente!');
+      pill.classList.add('hidden');
+    }
+  }
+
+  // Update Modal content
+  setElText('upd-ver-badge', st.updateAvailable ? `v${cur} → v${lat}` : `v${cur}`);
+  setElText('upd-title', st.ready
+    ? `PCS5 v${lat} Pronto para Instalar`
+    : st.state === 'downloading'
+      ? `Baixando Software do Sistema PCS5 v${lat}...`
+      : st.updateAvailable
+        ? (st.releaseTitle || `Nova Atualização PCS5 v${lat}`)
+        : `PCS5 v${cur} Atualizado`);
+  setElText('upd-sub', st.message || '');
+  setElText('upd-notes', st.releaseNotes || 'Melhorias de desempenho Vulkan 1.3 e estabilidade do Console OS.');
+
+  const progWrap = $('upd-progress-wrap');
+  const progFill = $('upd-progress-fill');
+  const progTxt = $('upd-progress-text');
+  const progPct = $('upd-progress-pct');
+  const primBtn = $('upd-btn-primary');
+  const cancelBtn = $('upd-btn-cancel');
+
+  if (st.state === 'downloading' || st.state === 'verifying' || st.state === 'installing') {
+    progWrap?.classList.remove('hidden');
+    if (progFill) progFill.style.width = `${st.state === 'installing' ? 100 : (st.progress || 0)}%`;
+    if (progPct) progPct.textContent = `${st.state === 'installing' ? 100 : (st.progress || 0)}%`;
+    if (progTxt) {
+      progTxt.textContent = st.state === 'installing'
+        ? 'Reiniciando o console para aplicar a atualização...'
+        : st.state === 'verifying'
+          ? 'Verificando integridade do pacote...'
+          : `${st.downloadedMB || 0} / ${st.totalMB || 0} MB • ${st.speedMBps || 0} MB/s${formatEtaShort(st.etaSeconds)}`;
+    }
+    if (primBtn) {
+      primBtn.disabled = true;
+      primBtn.textContent = st.state === 'installing' ? 'Reiniciando console...' : 'Baixando atualização...';
+    }
+    if (cancelBtn) cancelBtn.classList.toggle('hidden', st.state === 'installing');
+  } else if (st.ready) {
+    progWrap?.classList.remove('hidden');
+    if (progFill) progFill.style.width = '100%';
+    if (progPct) progPct.textContent = '100%';
+    if (progTxt) progTxt.textContent = `Download verificado (${st.totalMB || st.downloadedMB || 0} MB) — pronto para reiniciar`;
+    if (primBtn) {
+      primBtn.disabled = false;
+      primBtn.textContent = `⚡ Reiniciar e Instalar v${lat}`;
+    }
+    cancelBtn?.classList.add('hidden');
+  } else if (st.updateAvailable) {
+    progWrap?.classList.add('hidden');
+    if (primBtn) {
+      primBtn.disabled = false;
+      primBtn.textContent = `⬇ Baixar e Instalar v${lat}`;
+    }
+    cancelBtn?.classList.add('hidden');
+  } else {
+    progWrap?.classList.add('hidden');
+    if (primBtn) {
+      primBtn.disabled = true;
+      primBtn.textContent = '✅ Sistema Atualizado';
+    }
+    cancelBtn?.classList.add('hidden');
+  }
+}
+
+function openSystemUpdateModal(autoCountdown = false) {
+  closeAllModals(true);
+  if (latestUpdateStatus) syncUpdateUi(latestUpdateStatus);
+  state.systemUpdateOpen = true;
+  $('modal-system-update')?.classList.add('open');
+  $('overlay-backdrop')?.classList.add('open');
+  window.ps5Audio.playConfirm();
+  if (autoCountdown && latestUpdateStatus && latestUpdateStatus.ready) {
+    startUpdateCountdown(10);
+  }
+}
+
+function ensureUpdatePolling() {
+  if (updatePollTimer) return;
+  updatePollTimer = setInterval(async () => {
+    try {
+      const st = await api('/api/system/update-status');
+      const wasReady = latestUpdateStatus && latestUpdateStatus.ready;
+      syncUpdateUi(st);
+
+      if (st.state !== 'downloading' && st.state !== 'verifying' && st.state !== 'checking') {
+        clearInterval(updatePollTimer);
+        updatePollTimer = null;
+      }
+
+      if (st.ready && !wasReady) {
+        window.ps5Audio.playNotification();
+        const autoInstall = !state.config || state.config.autoUpdateInstall !== false;
+        if (autoInstall && updateDismissedVersion !== st.latestVersion) {
+          if (externalGameRunning) {
+            pendingAutoInstallPrompt = true;
+            showToast(`✨ PCS5 v${st.latestVersion} baixado! Será instalado quando você sair do jogo.`, 4500);
+          } else {
+            openSystemUpdateModal(true);
+          }
+        } else {
+          showToast(`✨ PCS5 v${st.latestVersion} baixado e pronto para instalar!`, 4500);
+        }
+      }
+    } catch {
+      clearInterval(updatePollTimer);
+      updatePollTimer = null;
+    }
+  }, 650);
+}
+
+async function triggerApplyUpdateNow() {
+  stopUpdateCountdown();
+  try {
+    const res = await api('/api/system/apply-update', { method: 'POST', body: '{}' });
+    if (res && res.ok) {
+      window.ps5Audio.playConfirm();
+      syncUpdateUi({ ...(latestUpdateStatus || {}), state: 'installing', progress: 100, message: res.message });
+      showToast(res.message || 'Reiniciando PCS5 para instalar atualização...', 6000);
+    } else {
+      showToast(res?.error || 'Falha ao iniciar atualização automática.');
     }
   } catch (err) {
-    setElText('sys-update-status', `Erro ao verificar: ${err.message}`);
+    showToast(`Erro ao aplicar atualização: ${err.message}`);
   }
-});
+}
+
+async function runSystemUpdateCheck({ manual = false, auto = false } = {}) {
+  if (manual) setElText('sys-update-status', 'Verificando atualizações do Software do Sistema PCS5...');
+  try {
+    const qs = auto ? '?auto=1' : '';
+    const st = await api(`/api/system/check-update${qs}`);
+    syncUpdateUi(st);
+
+    if (st && (st.state === 'downloading' || st.state === 'verifying')) {
+      ensureUpdatePolling();
+      if (manual) openSystemUpdateModal(false);
+    } else if (st && st.ready) {
+      const autoInstall = !state.config || state.config.autoUpdateInstall !== false;
+      if (manual) {
+        openSystemUpdateModal(false);
+      } else if (autoInstall && updateDismissedVersion !== st.latestVersion) {
+        if (externalGameRunning) pendingAutoInstallPrompt = true;
+        else openSystemUpdateModal(true);
+      }
+    } else if (st && st.updateAvailable) {
+      if (manual) {
+        window.ps5Audio.playNotification();
+        openSystemUpdateModal(false);
+      }
+    } else if (manual) {
+      showToast(`✅ Seu PCS5 já está atualizado (v${st?.currentVersion || '1.4.0'})!`);
+    }
+  } catch (err) {
+    if (manual) {
+      setElText('sys-update-status', `Erro ao verificar: ${err.message}`);
+      showToast(`Erro ao verificar atualização: ${err.message}`);
+    }
+  }
+}
+
+function onReturnedFromGameCheckPendingUpdate() {
+  if (pendingAutoInstallPrompt && latestUpdateStatus && latestUpdateStatus.ready && !externalGameRunning) {
+    pendingAutoInstallPrompt = false;
+    openSystemUpdateModal(true);
+  }
+}
+
+window.__pcs5OpenUpdateCheck = () => runSystemUpdateCheck({ manual: true, auto: false });
+
+onEl('btn-check-system-update', 'click', () => runSystemUpdateCheck({ manual: true, auto: false }));
 
 onEl('btn-install-system-update', 'click', async () => {
-  if (!latestUpdateUrl) return;
-  setElText('sys-update-status', 'Baixando atualização do PCS5...');
-  try {
-    const res = await api('/api/system/install-update', {
-      method: 'POST',
-      body: JSON.stringify({ downloadUrl: latestUpdateUrl }),
-    });
-    showToast(res?.message || res?.error || 'Atualização iniciada!', 4500);
-    setElText('sys-update-status', res?.message || res?.error || 'Pronto.');
-  } catch (err) {
-    showToast(err.message);
+  if (latestUpdateStatus && latestUpdateStatus.ready) {
+    openSystemUpdateModal(false);
+    await triggerApplyUpdateNow();
+    return;
   }
+  const url = (latestUpdateStatus && latestUpdateStatus.downloadUrl) || '';
+  if (!url) {
+    await runSystemUpdateCheck({ manual: true, auto: false });
+    return;
+  }
+  const st = await api('/api/system/download-update', {
+    method: 'POST',
+    body: JSON.stringify({ downloadUrl: url, autoApply: true }),
+  }).catch((e) => ({ ok: false, error: e.message }));
+  syncUpdateUi(st);
+  openSystemUpdateModal(false);
+  ensureUpdatePolling();
 });
+
+onEl('sys-update-pill', 'click', () => openSystemUpdateModal(false));
+
+onEl('close-system-update', 'click', () => {
+  stopUpdateCountdown();
+  if (latestUpdateStatus && latestUpdateStatus.latestVersion)
+    updateDismissedVersion = latestUpdateStatus.latestVersion;
+  closeAllModals();
+});
+
+onEl('upd-btn-later', 'click', () => {
+  stopUpdateCountdown();
+  if (latestUpdateStatus && latestUpdateStatus.latestVersion)
+    updateDismissedVersion = latestUpdateStatus.latestVersion;
+  closeAllModals();
+  showToast('Atualização adiada. Você pode instalar pelo aviso no canto superior quando quiser.');
+});
+
+onEl('upd-btn-cancel', 'click', async () => {
+  stopUpdateCountdown();
+  const st = await api('/api/system/cancel-update', { method: 'POST', body: '{}' }).catch(() => null);
+  if (st) syncUpdateUi(st);
+  showToast('Download da atualização cancelado.');
+});
+
+onEl('upd-btn-primary', 'click', async () => {
+  stopUpdateCountdown();
+  if (latestUpdateStatus && latestUpdateStatus.ready) {
+    await triggerApplyUpdateNow();
+    return;
+  }
+  const url = (latestUpdateStatus && latestUpdateStatus.downloadUrl) || '';
+  if (!url) return;
+  const st = await api('/api/system/download-update', {
+    method: 'POST',
+    body: JSON.stringify({ downloadUrl: url, autoApply: true }),
+  }).catch((e) => ({ ok: false, error: e.message }));
+  syncUpdateUi(st);
+  ensureUpdatePolling();
+});
+
+// Automatic console startup check + post-update celebration + periodic 2-hour background check
+setTimeout(async () => {
+  try {
+    const curSt = await api('/api/system/update-status');
+    if (curSt) {
+      syncUpdateUi(curSt);
+      if (curSt.justUpdatedVersion) {
+        window.ps5Audio.playTrophyUnlock('gold');
+        showToast(`✨ Software do Sistema atualizado para PCS5 v${curSt.justUpdatedVersion}!`, 6500);
+        api('/api/system/dismiss-just-updated', { method: 'POST', body: '{}' }).catch(() => {});
+      }
+    }
+    if (!state.config || state.config.autoUpdateCheck !== false) {
+      await runSystemUpdateCheck({ manual: false, auto: true });
+    }
+  } catch {}
+}, 4500);
+
+setInterval(() => {
+  if (!externalGameRunning && (!state.config || state.config.autoUpdateCheck !== false)) {
+    runSystemUpdateCheck({ manual: false, auto: true }).catch(() => {});
+  }
+}, 2 * 60 * 60 * 1000);
 
 // 5. DualSense RGB Lightbar Sync & Trophy Flash
 onEl('btn-dualsense-sync-led', 'click', async () => {

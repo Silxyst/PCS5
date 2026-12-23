@@ -13,7 +13,9 @@ namespace PCS5;
 public sealed class PCS5Server : IDisposable
 {
     private int _port;
+    private readonly string _repoRoot;
     private readonly string _publicDir;
+    private readonly Action? _requestExitForUpdate;
     private readonly PCS5Storage _storage;
     private readonly PS2System _native;
     private readonly Lrps2Engine _lrps2;
@@ -24,7 +26,7 @@ public sealed class PCS5Server : IDisposable
     private readonly ClipRecorderService _clipRecorder;
     private readonly CloudSyncService _cloudSync = new();
     private readonly NetplayService _netplay;
-    private readonly SystemUpdateService _updater = new();
+    private readonly SystemUpdateService _updater;
     private readonly ChdConverterService _chd;
     private readonly DualSenseLedService _dualsense = new();
     private IEmulatorEngine _active;
@@ -38,15 +40,26 @@ public sealed class PCS5Server : IDisposable
 
     public string BaseUrl => $"http://127.0.0.1:{_port}";
 
-    public PCS5Server(int port, string repoRoot, PS2System native, Lrps2Engine lrps2, Pcsx2Engine pcsx2, Func<System.Drawing.Rectangle?>? captureRectProvider = null)
+    public PCS5Server(
+        int port,
+        string repoRoot,
+        PS2System native,
+        Lrps2Engine lrps2,
+        Pcsx2Engine pcsx2,
+        Func<System.Drawing.Rectangle?>? captureRectProvider = null,
+        Action? onRequestExitForUpdate = null,
+        string? justUpdatedVersion = null)
     {
         _port = port;
+        _repoRoot = repoRoot;
         _publicDir = Path.Combine(repoRoot, "web-ps5-ui", "public");
+        _requestExitForUpdate = onRequestExitForUpdate;
         _storage = new PCS5Storage(repoRoot);
         _native = native;
         _lrps2 = lrps2;
         _pcsx2 = pcsx2;
         _active = _native;
+        _updater = new SystemUpdateService(justUpdatedVersion);
 
         _discord = new DiscordRpcService();
         _trophies = new TrophyPollerService(_storage);
@@ -1256,13 +1269,17 @@ public sealed class PCS5Server : IDisposable
             }
 
             // =========================================================================
-            // 1. System Software Auto-Updater (GitHub Releases)
+            // 1. System Software Auto-Updater (GitHub Releases + Console Auto-Apply)
             // =========================================================================
             if (path == "/api/system/check-update" && req.HttpMethod == "GET")
             {
                 var cfg = _storage.LoadConfig();
                 string? customRepo = req.QueryString["repo"];
-                await SendJsonAsync(res, 200, await _updater.CheckForUpdateAsync(string.IsNullOrWhiteSpace(customRepo) ? cfg.UpdateRepo : customRepo));
+                bool autoMode = req.QueryString["auto"] == "1";
+                bool autoDl = req.QueryString["autoDownload"] == "1" || (autoMode && cfg.AutoUpdateDownload);
+                await SendJsonAsync(res, 200, await _updater.CheckForUpdateAsync(
+                    string.IsNullOrWhiteSpace(customRepo) ? cfg.UpdateRepo : customRepo,
+                    autoDownload: autoDl));
                 return;
             }
 
@@ -1272,11 +1289,39 @@ public sealed class PCS5Server : IDisposable
                 return;
             }
 
+            if (path == "/api/system/download-update" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string url = doc.RootElement.TryGetProperty("downloadUrl", out var up) ? (up.GetString() ?? "") : "";
+                bool autoApply = doc.RootElement.TryGetProperty("autoApply", out var ap) && ap.GetBoolean();
+                await SendJsonAsync(res, 200, _updater.StartBackgroundDownload(url, autoApply, _repoRoot, _requestExitForUpdate));
+                return;
+            }
+
+            if (path == "/api/system/cancel-update" && req.HttpMethod == "POST")
+            {
+                await SendJsonAsync(res, 200, _updater.CancelDownload());
+                return;
+            }
+
+            if (path == "/api/system/apply-update" && req.HttpMethod == "POST")
+            {
+                await SendJsonAsync(res, 200, _updater.ApplyUpdateAndRestart(_repoRoot, _requestExitForUpdate));
+                return;
+            }
+
             if (path == "/api/system/install-update" && req.HttpMethod == "POST")
             {
                 using var doc = await ReadJsonDocAsync(req);
                 string url = doc.RootElement.TryGetProperty("downloadUrl", out var up) ? (up.GetString() ?? "") : "";
-                await SendJsonAsync(res, 200, await _updater.DownloadAndLaunchUpdateAsync(url));
+                await SendJsonAsync(res, 200, _updater.StartBackgroundDownload(url, autoApply: true, _repoRoot, _requestExitForUpdate));
+                return;
+            }
+
+            if (path == "/api/system/dismiss-just-updated" && req.HttpMethod == "POST")
+            {
+                _updater.DismissJustUpdated();
+                await SendJsonAsync(res, 200, new { ok = true });
                 return;
             }
 
@@ -2424,6 +2469,9 @@ public sealed class PCS5Server : IDisposable
         if (root.TryGetProperty("discordClientId", out var dcid)) cfg.DiscordClientId = (dcid.GetString() ?? "").Trim();
         if (root.TryGetProperty("obsGameCaptureMode", out var obsM)) cfg.ObsGameCaptureMode = obsM.GetBoolean();
         if (root.TryGetProperty("minimizeToTrayOnClose", out var mtt)) cfg.MinimizeToTrayOnClose = mtt.GetBoolean();
+        if (root.TryGetProperty("autoUpdateCheck", out var auc)) cfg.AutoUpdateCheck = auc.GetBoolean();
+        if (root.TryGetProperty("autoUpdateDownload", out var aud)) cfg.AutoUpdateDownload = aud.GetBoolean();
+        if (root.TryGetProperty("autoUpdateInstall", out var aui)) cfg.AutoUpdateInstall = aui.GetBoolean();
         if (root.TryGetProperty("memcardSlot1Enable", out var m1e)) cfg.MemcardSlot1Enable = m1e.GetBoolean();
         if (root.TryGetProperty("memcardSlot2Enable", out var m2e)) cfg.MemcardSlot2Enable = m2e.GetBoolean();
         if (root.TryGetProperty("memcardSlot1", out var m1)) cfg.MemcardSlot1 = m1.GetString() ?? cfg.MemcardSlot1;

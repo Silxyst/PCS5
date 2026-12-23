@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/Silxyst/PCS5/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v1.4.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.4.0" />
+    <img src="https://img.shields.io/badge/RELEASE-v1.4.1-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.4.1" />
   </a>
   <img src="https://img.shields.io/badge/WINDOWS-10%20%7C%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
@@ -51,7 +51,7 @@
 > O **PCS5** é um emulador focado em **experiência real de console na TV ou no monitor**, controlado 100% pelo controle **DualSense**, **Xbox** ou **Switch Pro**, com instalador moderno próprio (`PCS5-Setup.exe`) em arquivo único que já inclui o `.NET 10` e o motor gráfico **Vulkan 1.3 / DirectX 12**.
 
 > [!TIP]
-> **🆕 Novidades da v1.4.0:** **Live Wallpapers** (foto, GIF animado e vídeo em loop `.mp4`/`.webm`/`.mkv`/`.mov` + 1 clique direto da Galeria), **Bandeja do Windows (System Tray)** com menu escuro PS5, **Compatibilidade OBS Studio (Captura de Jogo Vulkan 60 FPS)** com janela única, **Discord Rich Presence Oficial PCS5** com capas 3D e **7 idiomas nativos offline**.
+> **🆕 Novidades da v1.4.1:** **Atualização Automática de Software do Sistema (Estilo Console)** que verifica, baixa em 2º plano com verificação SHA-256, instala automaticamente sem cliques (`--auto-update`) e reinicia o PCS5 preservando 100% dos jogos/saves • **Configurações reorganizadas em Sub-abas PS5** • **Live Wallpapers** (Foto/GIF/Vídeo + Galeria) • **Bandeja do Windows** • **OBS Studio Vulkan 60 FPS**.
 
 ---
 

@@ -47,6 +47,13 @@
       'Click to enlarge the real PCS5 interface ↗', 'Haz clic para ampliar la interfaz real de PCS5 ↗', 'Cliquez pour agrandir la vraie interface PCS5 ↗',
       'Klicken zum Vergrößern der echten PCS5-UI ↗', 'Clicca per ingrandire la vera interfaccia PCS5 ↗', 'クリックして実際のPCS5画面を拡大 ↗',
     ]],
+    ['.ps-spec-item:nth-child(1) .ps-spec-v', ['1080p / 4K UHD at 60 FPS', '1080p / 4K UHD a 60 FPS', '1080p / 4K UHD à 60 FPS', '1080p / 4K UHD mit 60 FPS', '1080p / 4K UHD a 60 FPS', '1080p / 4K UHD・60 FPS']],
+    ['.ps-spec-item:nth-child(2) .ps-spec-k', ['CONSOLE AUTO-UPDATE', 'AUTO-UPDATE CONSOLA', 'MISE À JOUR CONSOLE', 'KONSOLEN AUTO-UPDATE', 'AUTO-UPDATE CONSOLE', 'コンソール自動更新']],
+    ['.ps-spec-item:nth-child(2) .ps-spec-v', ['Downloads & Installs Automatically', 'Descarga e Instala sin Clics', 'Télécharge & Installe Tout Seul', 'Lädt & Installiert Automatisch', 'Scarica e Installa in Automatico', '自動ダウンロード＆インストール']],
+    ['.ps-spec-item:nth-child(3) .ps-spec-k', ['FULL PERSONALIZATION', 'PERSONALIZACIÓN TOTAL', 'PERSONNALISATION TOTALE', 'VOLLE ANPASSUNG', 'PERSONALIZZAZIONE TOTALE', '完全カスタマイズ']],
+    ['.ps-spec-item:nth-child(3) .ps-spec-v', ['Live Wallpapers + 7 Languages', 'Fondos Animados + 7 Idiomas', 'Fonds Animés + 7 Langues', 'Live-Wallpaper + 7 Sprachen', 'Sfondi Animati + 7 Lingue', 'ライブ壁紙 + 7言語対応']],
+    ['.ps-spec-item:nth-child(4) .ps-spec-k', ['STREAMING & ONLINE', 'STREAMING Y ONLINE', 'STREAMING & EN LIGNE', 'STREAMING & ONLINE', 'STREAMING E ONLINE', '配信 & オンライン']],
+    ['.ps-spec-item:nth-child(4) .ps-spec-v', ['OBS Studio + Discord + LAN', 'OBS Studio + Discord + LAN', 'OBS Studio + Discord + LAN', 'OBS Studio + Discord + LAN', 'OBS Studio + Discord + LAN', 'OBS Studio + Discord + LAN']],
 
     // Gallery
     ['#galeria .eyebrow', ['INSIDE THE CONSOLE', 'POR DENTRO DE LA CONSOLA', 'AU CŒUR DE LA CONSOLE', 'IM INNEREN DER KONSOLE', 'DENTRO LA CONSOLE', 'コンソール内部']],
