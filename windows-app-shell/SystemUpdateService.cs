@@ -8,7 +8,7 @@ namespace PCS5;
 
 public sealed class SystemUpdateService : IDisposable
 {
-    public const string CurrentVersion = "1.4.1";
+    public const string CurrentVersion = "1.4.2";
 
     private readonly HttpClient _apiHttp;
     private readonly HttpClient _dlHttp;

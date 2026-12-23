@@ -117,6 +117,8 @@
     ['#gfx-detail .gfx-stat:nth-child(2) span', ['Active Filters', 'Filtros Activos', 'Filtres Actifs', 'Aktive Filter', 'Filtri Attivi', '適用フィルター']],
     ['#gfx-detail .gfx-stat:nth-child(3) span', ['Aspect & Patches', 'Proporción y Parches', 'Format & Patchs', 'Format & Patches', 'Formato e Patch', '画面比 & パッチ']],
     ['#gfx-detail .gfx-stat:nth-child(4) span', ['Recommended GPU', 'GPU Recomendada', 'GPU Recommandé', 'Empfohlene GPU', 'GPU Consigliata', '推奨GPU']],
+    ['#gfx-pills button[data-preset="1x"]', ['1x Original (480p)', '1x Original (480p)', '1x Original (480p)', '1x Original (480p)', '1x Originale (480p)', '1x オリジナル (480p)']],
+    ['#gfx-pills button[data-preset="3x"]', ['3x PS5 Remaster (1080p ★)', '3x PS5 Remaster (1080p ★)', '3x PS5 Remaster (1080p ★)', '3x PS5 Remaster (1080p ★)', '3x PS5 Remaster (1080p ★)', '3x PS5 リマスター (1080p ★)']],
 
     // Download Center
     ['#download .eyebrow', ['OFFICIAL DOWNLOAD', 'DESCARGA OFICIAL', 'TÉLÉCHARGEMENT OFFICIEL', 'OFFIZIELLER DOWNLOAD', 'DOWNLOAD UFFICIALE', '公式ダウンロード']],
@@ -232,6 +234,20 @@
       } else if (idx !== undefined && translations[idx]) {
         el.innerHTML = translations[idx];
       }
+    }
+    if (typeof window.__pcs5RefreshGfxPreset === 'function') {
+      window.__pcs5RefreshGfxPreset();
+    }
+    const metaLabels = [
+      ['.dl-meta-row span:nth-child(1)', ['Version: ', 'Versión: ', 'Version : ', 'Version: ', 'Versione: ', 'バージョン: ']],
+      ['.dl-meta-row span:nth-child(2)', ['Size: ', 'Tamaño: ', 'Taille : ', 'Größe: ', 'Dimensione: ', 'サイズ: ']],
+      ['.dl-meta-row span:nth-child(3)', ['Format: ', 'Formato: ', 'Format : ', 'Format: ', 'Formato: ', '形式: ']],
+    ];
+    for (const [sel, arr] of metaLabels) {
+      const sp = document.querySelector(sel);
+      if (!sp || !sp.firstChild || sp.firstChild.nodeType !== 3) continue;
+      if (sp.__pcs5PtLbl === undefined) sp.__pcs5PtLbl = sp.firstChild.nodeValue;
+      sp.firstChild.nodeValue = lang === 'pt-BR' ? sp.__pcs5PtLbl : (idx !== undefined && arr[idx] ? arr[idx] : sp.__pcs5PtLbl);
     }
   }
 

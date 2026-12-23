@@ -13,7 +13,7 @@
   // Match ONLY real leading icon/emoji/symbol prefixes followed by whitespace (never strips (, ", ., —)
   const PREFIX_RE = /^([\p{Extended_Pictographic}\p{So}\u2600-\u27BF◆▶▸►●○◎★☆✦⚡⚠✓✕•+↻⬇⏳\uFE0F\u200D]+\s+)(.+)$/u;
 
-  // Dynamic template translators for runtime strings with live numbers, IPs, or titles
+  // Dynamic template translators for runtime strings with live numbers, IPs, versions, or titles
   const DYNAMIC_RULES = [
     { re: /^(\d+)%\s+Pronto$/i, tr: { 'en-US': '$1% Ready', 'es-ES': '$1% Listo', 'fr-FR': '$1% Prêt', 'de-DE': '$1% Bereit', 'it-IT': '$1% Pronto', 'ja-JP': '$1% 準備完了' } },
     { re: /^Total:\s*(\d+)$/i, tr: { 'en-US': 'Total: $1', 'es-ES': 'Total: $1', 'fr-FR': 'Total : $1', 'de-DE': 'Gesamt: $1', 'it-IT': 'Totale: $1', 'ja-JP': '合計: $1' } },
@@ -33,6 +33,25 @@
     { re: /^(\d+)\s+controle\(s\)$/i, tr: { 'en-US': '$1 controller(s)', 'es-ES': '$1 mando(s)', 'fr-FR': '$1 manette(s)', 'de-DE': '$1 Controller', 'it-IT': '$1 controller', 'ja-JP': 'コントローラー $1台' } },
     { re: /^(\d+)\s+controle\(s\)\s+pronto\(s\):\s*(.+)$/i, tr: { 'en-US': '$1 controller(s) ready: $2', 'es-ES': '$1 mando(s) listos: $2', 'fr-FR': '$1 manette(s) prêtes : $2', 'de-DE': '$1 Controller bereit: $2', 'it-IT': '$1 controller pronti: $2', 'ja-JP': 'コントローラー $1台準備完了: $2' } },
     { re: /^Saves dentro de\s+(.+)$/i, tr: { 'en-US': 'Saves inside $1', 'es-ES': 'Partidas en $1', 'fr-FR': 'Sauvegardes dans $1', 'de-DE': 'Spielstände in $1', 'it-IT': 'Salvataggi in $1', 'ja-JP': '$1 内のセーブデータ' } },
+    { re: /^Controle:\s*Teclado\s*\/\s*Mouse$/i, tr: { 'en-US': 'Input: Keyboard / Mouse', 'es-ES': 'Control: Teclado / Ratón', 'fr-FR': 'Entrée : Clavier / Souris', 'de-DE': 'Eingabe: Tastatur / Maus', 'it-IT': 'Input: Tastiera / Mouse', 'ja-JP': '入力: キーボード / マウス' } },
+    { re: /^Controle:\s*(.+)$/i, tr: { 'en-US': 'Controller: $1', 'es-ES': 'Mando: $1', 'fr-FR': 'Manette : $1', 'de-DE': 'Controller: $1', 'it-IT': 'Controller: $1', 'ja-JP': 'コントローラー: $1' } },
+    { re: /^Versão atual:\s*PCS5 v([^\s]+)\s*—.+$/i, tr: { 'en-US': 'Current version: PCS5 v$1 — automatically checks, downloads and installs updates.', 'es-ES': 'Versión actual: PCS5 v$1 — busca, descarga e instala actualizaciones automáticamente.', 'fr-FR': 'Version actuelle : PCS5 v$1 — vérifie, télécharge et installe automatiquement.', 'de-DE': 'Aktuelle Version: PCS5 v$1 — prüft, lädt und installiert Updates automatisch.', 'it-IT': 'Versione attuale: PCS5 v$1 — controlla, scarica e installa aggiornamenti in automatico.', 'ja-JP': '現在のバージョン: PCS5 v$1 — 更新を自動で検出・ダウンロード・インストールします。' } },
+    { re: /^Software do Sistema atualizado \(PCS5 v([^)]+)\)\.?$/i, tr: { 'en-US': 'System Software up to date (PCS5 v$1).', 'es-ES': 'Software del Sistema actualizado (PCS5 v$1).', 'fr-FR': 'Logiciel Système à jour (PCS5 v$1).', 'de-DE': 'Systemsoftware aktuell (PCS5 v$1).', 'it-IT': 'Software di Sistema aggiornato (PCS5 v$1).', 'ja-JP': 'システムソフトウェアは最新です (PCS5 v$1)。' } },
+    { re: /^Nova versão disponível:\s*PCS5 v([^\s]+)\s*\(atual:\s*v([^)]+)\)$/i, tr: { 'en-US': 'New version available: PCS5 v$1 (current: v$2)', 'es-ES': 'Nueva versión disponible: PCS5 v$1 (actual: v$2)', 'fr-FR': 'Nouvelle version disponible : PCS5 v$1 (actuelle : v$2)', 'de-DE': 'Neue Version verfügbar: PCS5 v$1 (aktuell: v$2)', 'it-IT': 'Nuova versione disponibile: PCS5 v$1 (attuale: v$2)', 'ja-JP': '新バージョン利用可能: PCS5 v$1（現在: v$2）' } },
+    { re: /^PCS5 v([^\s]+)\s+baixado e pronto para instalar automaticamente!?$/i, tr: { 'en-US': 'PCS5 v$1 downloaded and ready for automatic install!', 'es-ES': '¡PCS5 v$1 descargado y listo para instalar automáticamente!', 'fr-FR': 'PCS5 v$1 téléchargé et prêt pour installation automatique !', 'de-DE': 'PCS5 v$1 heruntergeladen und bereit zur Installation!', 'it-IT': 'PCS5 v$1 scaricato e pronto per l\'installazione automatica!', 'ja-JP': 'PCS5 v$1 ダウンロード完了・自動インストール準備完了！' } },
+    { re: /^PCS5 v([^\s]+)\s+pronto\s*•\s*Clique para atualizar$/i, tr: { 'en-US': 'PCS5 v$1 ready • Click to update', 'es-ES': 'PCS5 v$1 listo • Clic para actualizar', 'fr-FR': 'PCS5 v$1 prêt • Cliquez pour mettre à jour', 'de-DE': 'PCS5 v$1 bereit • Klicken zum Aktualisieren', 'it-IT': 'PCS5 v$1 pronto • Clicca per aggiornare', 'ja-JP': 'PCS5 v$1 準備完了 • クリックして更新' } },
+    { re: /^PCS5 v([^\s]+)\s+Pronto para Instalar$/i, tr: { 'en-US': 'PCS5 v$1 Ready to Install', 'es-ES': 'PCS5 v$1 Listo para Instalar', 'fr-FR': 'PCS5 v$1 Prêt à Installer', 'de-DE': 'PCS5 v$1 Bereit zur Installation', 'it-IT': 'PCS5 v$1 Pronto per l\'Installazione', 'ja-JP': 'PCS5 v$1 インストール準備完了' } },
+    { re: /^Baixando PCS5 v([^\s]+)\s*•\s*(\d+)%$/i, tr: { 'en-US': 'Downloading PCS5 v$1 • $2%', 'es-ES': 'Descargando PCS5 v$1 • $2%', 'fr-FR': 'Téléchargement PCS5 v$1 • $2%', 'de-DE': 'Lade PCS5 v$1 • $2%', 'it-IT': 'Download PCS5 v$1 • $2%', 'ja-JP': 'PCS5 v$1 ダウンロード中 • $2%' } },
+    { re: /^Baixando Software do Sistema PCS5 v([^\s.]+(?:\.[^\s.]+)*)\.\.\.$/i, tr: { 'en-US': 'Downloading PCS5 System Software v$1...', 'es-ES': 'Descargando Software del Sistema PCS5 v$1...', 'fr-FR': 'Téléchargement du Système PCS5 v$1...', 'de-DE': 'Lade PCS5 Systemsoftware v$1...', 'it-IT': 'Download Software di Sistema PCS5 v$1...', 'ja-JP': 'PCS5 システムソフトウェア v$1 をダウンロード中...' } },
+    { re: /^Verificando PCS5 v([^\s.]+(?:\.[^\s.]+)*)\.\.\.$/i, tr: { 'en-US': 'Verifying PCS5 v$1...', 'es-ES': 'Verificando PCS5 v$1...', 'fr-FR': 'Vérification de PCS5 v$1...', 'de-DE': 'Prüfe PCS5 v$1...', 'it-IT': 'Verifica PCS5 v$1...', 'ja-JP': 'PCS5 v$1 を検証中...' } },
+    { re: /^Nova atualização:\s*PCS5 v(.+)$/i, tr: { 'en-US': 'New update: PCS5 v$1', 'es-ES': 'Nueva actualización: PCS5 v$1', 'fr-FR': 'Nouvelle mise à jour : PCS5 v$1', 'de-DE': 'Neues Update: PCS5 v$1', 'it-IT': 'Nuovo aggiornamento: PCS5 v$1', 'ja-JP': '新しいアップデート: PCS5 v$1' } },
+    { re: /^Reiniciando o console para instalar(?: PCS5 v([^\s]+))? automaticamente em (\d+)s\.\.\.$/i, tr: { 'en-US': 'Restarting console to install automatically in $2s...', 'es-ES': 'Reiniciando la consola para instalar automáticamente en $2s...', 'fr-FR': 'Redémarrage automatique pour installation dans $2s...', 'de-DE': 'Automatischer Neustart zur Installation in $2s...', 'it-IT': 'Riavvio automatico per installare tra $2s...', 'ja-JP': '$2秒後に自動で再起動してインストールします...' } },
+    { re: /^Baixar e Instalar v(.+)$/i, tr: { 'en-US': 'Download & Install v$1', 'es-ES': 'Descargar e Instalar v$1', 'fr-FR': 'Télécharger & Installer v$1', 'de-DE': 'Laden & Installieren v$1', 'it-IT': 'Scarica e Installa v$1', 'ja-JP': 'v$1 をダウンロード＆インストール' } },
+    { re: /^Reiniciar e Instalar v(.+)$/i, tr: { 'en-US': 'Restart & Install v$1', 'es-ES': 'Reiniciar e Instalar v$1', 'fr-FR': 'Redémarrer & Installer v$1', 'de-DE': 'Neustarten & Installieren v$1', 'it-IT': 'Riavvia e Installa v$1', 'ja-JP': '再起動して v$1 をインストール' } },
+    { re: /^PCS5 v([^\s]+)\s+Atualizado$/i, tr: { 'en-US': 'PCS5 v$1 Up to Date', 'es-ES': 'PCS5 v$1 Actualizado', 'fr-FR': 'PCS5 v$1 à Jour', 'de-DE': 'PCS5 v$1 Aktuell', 'it-IT': 'PCS5 v$1 Aggiornato', 'ja-JP': 'PCS5 v$1 最新バージョン' } },
+    { re: /^Download verificado \((.+)\)\s*—\s*pronto para reiniciar$/i, tr: { 'en-US': 'Verified download ($1) — ready to restart', 'es-ES': 'Descarga verificada ($1) — listo para reiniciar', 'fr-FR': 'Téléchargement vérifié ($1) — prêt à redémarrer', 'de-DE': 'Download geprüft ($1) — bereit zum Neustart', 'it-IT': 'Download verificato ($1) — pronto al riavvio', 'ja-JP': '検証済みダウンロード ($1) — 再起動の準備完了' } },
+    { re: /^Software do Sistema atualizado para PCS5 v(.+)!$/i, tr: { 'en-US': 'System Software updated to PCS5 v$1!', 'es-ES': '¡Software del Sistema actualizado a PCS5 v$1!', 'fr-FR': 'Logiciel Système mis à jour vers PCS5 v$1 !', 'de-DE': 'Systemsoftware auf PCS5 v$1 aktualisiert!', 'it-IT': 'Software di Sistema aggiornato a PCS5 v$1!', 'ja-JP': 'システムソフトウェアを PCS5 v$1 に更新しました！' } },
+    { re: /^Papel de parede aplicado \((.+)\)(.*)$/i, tr: { 'en-US': 'Wallpaper applied ($1)$2', 'es-ES': 'Fondo aplicado ($1)$2', 'fr-FR': 'Fond d\'écran appliqué ($1)$2', 'de-DE': 'Hintergrund angewendet ($1)$2', 'it-IT': 'Sfondo applicato ($1)$2', 'ja-JP': '壁紙を適用しました ($1)$2' } },
   ];
 
   // Whole-block rich HTML translations for instruction paragraphs with inline <strong>/<code>/<br>
@@ -94,6 +113,22 @@
       '• <strong>Gioco non parte / manca BIOS:</strong> importa un <code>.bin</code> da 4 MB in <em>Impostazioni → BIOS PS2</em>.<br/>• <strong>FPS bassi:</strong> imposta <code>2x</code> o <code>3x</code> con <strong>Vulkan</strong>.<br/>• <strong>Stanza LAN non visibile:</strong> installa <strong>Npcap</strong> e scegli <code>PCAP Switched</code>.<br/>• <strong>Risparmia spazio:</strong> usa <em>Converti .ISO in .CHD</em>.',
       '• <strong>ゲームが起動しない／BIOSエラー：</strong><em>設定 → PS2 BIOS</em> で4MBの <code>.bin</code> を読み込んでください。<br/>• <strong>60 FPS未満：</strong><em>グラフィック</em> で解像度を <code>2x</code> / <code>3x</code> に下げ、<strong>Vulkan</strong> を使用。<br/>• <strong>LANルームが見えない：</strong><strong>Npcap</strong> を導入し <code>PCAP Switched</code> を選択。<br/>• <strong>容量節約：</strong><em>ゲーム設定 → .ISO を .CHD に変換</em> で最大55%削減。',
     ]],
+    ['[data-subpanel="iface-integrations"] .setting-row:nth-of-type(2) small', [
+      'Paste the Application ID created for free at <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (name the app <strong>PCS5</strong>).',
+      'Pega el Application ID creado gratis en <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nombra la app <strong>PCS5</strong>).',
+      'Collez l\'Application ID créé gratuitement sur <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nommez l\'app <strong>PCS5</strong>).',
+      'Füge die kostenlos erstellte Application ID von <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> ein (App-Name <strong>PCS5</strong>).',
+      'Incolla l\'Application ID creato gratis su <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (chiama l\'app <strong>PCS5</strong>).',
+      '<a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> で無料作成した Application ID を貼り付けます（アプリ名は <strong>PCS5</strong>）。',
+    ]],
+    ['#modal-system-update .upd-safe-note', [
+      '🛡 <strong>Console-safe automatic update:</strong> all your games (<code>Games\\</code>), Memory Cards, Save States, captures, theme and profile are 100% preserved.',
+      '🛡 <strong>Actualización segura estilo Consola:</strong> todos tus juegos (<code>Games\\</code>), Memory Cards, Save States, capturas, tema y perfil se conservan al 100%.',
+      '🛡 <strong>Mise à jour sécurisée style Console :</strong> tous vos jeux (<code>Games\\</code>), cartes mémoire, sauvegardes, captures, thème et profil sont préservés à 100%.',
+      '🛡 <strong>Sicheres Konsolen-Update:</strong> Alle Spiele (<code>Games\\</code>), Memory Cards, Spielstände, Aufnahmen, Theme und Profil bleiben zu 100% erhalten.',
+      '🛡 <strong>Aggiornamento sicuro stile Console:</strong> tutti i tuoi giochi (<code>Games\\</code>), Memory Card, Save State, catture, tema e profilo restano preservati al 100%.',
+      '🛡 <strong>安全なコンソール更新：</strong>ゲーム（<code>Games\\</code>）、メモリーカード、セーブステート、キャプチャ、テーマ、プロフィールは100%保護されます。',
+    ]],
   ];
   const LANG_IDX = { 'en-US': 0, 'es-ES': 1, 'fr-FR': 2, 'de-DE': 3, 'it-IT': 4, 'ja-JP': 5 };
 
@@ -125,7 +160,7 @@
     if (lang === 'pt-BR') return null;
     if (packCache[lang]) return packCache[lang];
     try {
-      const res = await fetch(`/locales/${encodeURIComponent(lang)}.json`, { cache: 'force-cache' });
+      const res = await fetch(`/locales/${encodeURIComponent(lang)}.json`, { cache: 'no-cache' });
       if (!res.ok) return null;
       const obj = await res.json();
       const exact = new Map();
@@ -237,7 +272,7 @@
       fn();
     } finally {
       if (observer && document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
     }
   }
@@ -258,8 +293,13 @@
         if (!activePack) return;
         for (const rec of records) {
           const t = rec.target;
-          if (!t || (t.closest && (t.closest('#osd-overlay') || t.closest('#cfg-language')))) continue;
-          pendingRoots.add(t.nodeType === 1 ? t : t.parentElement || document.body);
+          if (!t) continue;
+          if (rec.type === 'characterData') {
+            if (t.__pcs5Pt !== undefined && t.nodeValue !== t.__pcs5Pt) t.__pcs5Pt = t.nodeValue;
+          }
+          const el = t.nodeType === 1 ? t : t.parentElement;
+          if (!el || (el.closest && (el.closest('#osd-overlay') || el.closest('#cfg-language')))) continue;
+          pendingRoots.add(el);
         }
         if (pendingRoots.size === 0) return;
         if (pendingTimer) clearTimeout(pendingTimer);

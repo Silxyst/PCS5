@@ -97,7 +97,7 @@ internal sealed class Ps5SetupForm : Form
     {
         _autoUpdateMode = autoUpdateMode;
         _waitPid = waitPid;
-        _targetVersion = string.IsNullOrWhiteSpace(targetVersion) ? "1.4.1" : targetVersion.Trim().TrimStart('v', 'V');
+        _targetVersion = string.IsNullOrWhiteSpace(targetVersion) ? "1.4.2" : targetVersion.Trim().TrimStart('v', 'V');
         if (!string.IsNullOrWhiteSpace(customDir))
             _installDir = Path.GetFullPath(customDir.Trim().Trim('"'));
 

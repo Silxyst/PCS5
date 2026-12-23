@@ -10,49 +10,81 @@
   tickClock();
   setInterval(tickClock, 15000);
 
-  // 2. Interactive Graphics Presets Showcase
-  const PRESETS = {
-    '1x': {
-      res: '640 × 448 (1x Nativo PS2)',
-      filters: 'Bilinear PS2 Clássico • Sem filtros extras',
-      wide: '4:3 Original de Tubo • GameDB Automático',
-      gpu: 'Qualquer GPU integrada (Intel UHD / Vega)',
+  // 2. Interactive Graphics Presets Showcase (Multi-Language aware!)
+  const PRESETS_I18N = {
+    'pt-BR': {
+      '1x': { res: '640 × 448 (1x Nativo PS2)', filters: 'Bilinear PS2 Clássico • Sem filtros extras', wide: '4:3 Original de Tubo • GameDB Automático', gpu: 'Qualquer GPU integrada (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotrópico + FXAA + AMD CAS 35%', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 ou superior (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + Blending Alto', wide: '16:9 Widescreen + No-Interlacing + Texturas HD', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT ou superior' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + Blending Alto', wide: '16:9 Widescreen + No-Interlacing + Texturas HD', gpu: 'RTX 3060 / RX 6600 XT ou superior (4K 60 FPS)' },
     },
-    '2x': {
-      res: '1280 × 896 (2x HD 720p)',
-      filters: '8x Anisotrópico + FXAA + AMD CAS 35%',
-      wide: '16:9 Widescreen + No-Interlacing + GameDB',
-      gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)',
+    'en-US': {
+      '1x': { res: '640 × 448 (1x Native PS2)', filters: 'Classic PS2 Bilinear • No extra filters', wide: '4:3 Original CRT • Automatic GameDB', gpu: 'Any integrated GPU (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotropic + FXAA + AMD CAS 35%', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 or better (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + High Blending', wide: '16:9 Widescreen + No-Interlacing + HD Textures', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT or better' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + High Blending', wide: '16:9 Widescreen + No-Interlacing + HD Textures', gpu: 'RTX 3060 / RX 6600 XT or better (4K 60 FPS)' },
     },
-    '3x': {
-      res: '1920 × 1344 (3x Full HD 1080p)',
-      filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur',
-      wide: '16:9 Widescreen + No-Interlacing + GameDB',
-      gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 ou superior (60 FPS)',
+    'es-ES': {
+      '1x': { res: '640 × 448 (1x Nativo PS2)', filters: 'Bilineal PS2 Clásico • Sin filtros extra', wide: '4:3 Original CRT • GameDB Automático', gpu: 'Cualquier GPU integrada (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotrópico + FXAA + AMD CAS 35%', wide: '16:9 Widescreen + Sin Entrelazado + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur', wide: '16:9 Widescreen + Sin Entrelazado + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 o superior (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + Blending Alto', wide: '16:9 Widescreen + Sin Entrelazado + Texturas HD', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT o superior' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + Blending Alto', wide: '16:9 Widescreen + Sin Entrelazado + Texturas HD', gpu: 'RTX 3060 / RX 6600 XT o superior (4K 60 FPS)' },
     },
-    '4x': {
-      res: '2560 × 1792 (4x Ultra QHD 1440p)',
-      filters: '16x AF + FXAA + AMD CAS 55% + Blending Alto',
-      wide: '16:9 Widescreen + No-Interlacing + Texturas HD',
-      gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT ou superior',
+    'fr-FR': {
+      '1x': { res: '640 × 448 (1x Natif PS2)', filters: 'Bilinéaire PS2 Classique • Sans filtres', wide: '4:3 Original • GameDB Automatique', gpu: 'Tout GPU intégré (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotrope + FXAA + AMD CAS 35%', wide: '16:9 + Désentrelacement + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Flou', wide: '16:9 + Désentrelacement + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 ou supérieur (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + Blending Haut', wide: '16:9 + Désentrelacement + Textures HD', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT ou supérieur' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + Blending Haut', wide: '16:9 + Désentrelacement + Textures HD', gpu: 'RTX 3060 / RX 6600 XT ou supérieur (4K 60 FPS)' },
     },
-    '6x': {
-      res: '3840 × 2688 (6x 4K UHD)',
-      filters: '16x AF + FXAA + AMD CAS 60% + Blending Alto',
-      wide: '16:9 Widescreen + No-Interlacing + Texturas HD',
-      gpu: 'RTX 3060 / RX 6600 XT ou superior (4K 60 FPS)',
+    'de-DE': {
+      '1x': { res: '640 × 448 (1x Nativ PS2)', filters: 'Klassisches PS2 Bilinear • Keine Filter', wide: '4:3 Original CRT • Automatisches GameDB', gpu: 'Jede integrierte GPU (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotrop + FXAA + AMD CAS 35%', wide: '16:9 Widescreen + Kein Interlacing + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur', wide: '16:9 Widescreen + Kein Interlacing + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 oder besser (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + Hohes Blending', wide: '16:9 Widescreen + Kein Interlacing + HD-Texturen', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT oder besser' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + Hohes Blending', wide: '16:9 Widescreen + Kein Interlacing + HD-Texturen', gpu: 'RTX 3060 / RX 6600 XT oder besser (4K 60 FPS)' },
+    },
+    'it-IT': {
+      '1x': { res: '640 × 448 (1x Nativo PS2)', filters: 'Bilineare PS2 Classico • Nessun filtro', wide: '4:3 Originale CRT • GameDB Automatico', gpu: 'Qualsiasi GPU integrata (Intel UHD / Vega)' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x Anisotropico + FXAA + AMD CAS 35%', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + Anti-Blur', wide: '16:9 Widescreen + No-Interlacing + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 o superiore (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + Blending Alto', wide: '16:9 Widescreen + No-Interlacing + Texture HD', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT o superiore' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + Blending Alto', wide: '16:9 Widescreen + No-Interlacing + Texture HD', gpu: 'RTX 3060 / RX 6600 XT o superiore (4K 60 FPS)' },
+    },
+    'ja-JP': {
+      '1x': { res: '640 × 448 (1x PS2ネイティブ)', filters: 'クラシックPS2バイリニア • 追加フィルターなし', wide: '4:3 オリジナル • GameDB自動補正', gpu: '内蔵GPU (Intel UHD / Vega) で動作' },
+      '2x': { res: '1280 × 896 (2x HD 720p)', filters: '8x 異方性 + FXAA + AMD CAS 35%', wide: '16:9 ワイド + インターレース解除 + GameDB', gpu: 'GT 1030 / GTX 750 Ti / Vega 8 (60 FPS)' },
+      '3x': { res: '1920 × 1344 (3x Full HD 1080p)', filters: '16x AF + FXAA + AMD CAS 50% + アンチブラー', wide: '16:9 ワイド + インターレース解除 + GameDB', gpu: 'GTX 1050 Ti / GTX 1650 / RX 570 以上 (60 FPS)' },
+      '4x': { res: '2560 × 1792 (4x Ultra QHD 1440p)', filters: '16x AF + FXAA + AMD CAS 55% + 高精度ブレンディング', wide: '16:9 ワイド + インターレース解除 + HDテクスチャ', gpu: 'GTX 1660 / RTX 2060 / RX 5600 XT 以上' },
+      '6x': { res: '3840 × 2688 (6x 4K UHD)', filters: '16x AF + FXAA + AMD CAS 60% + 高精度ブレンディング', wide: '16:9 ワイド + インターレース解除 + HDテクスチャ', gpu: 'RTX 3060 / RX 6600 XT 以上 (4K 60 FPS)' },
     },
   };
 
+  let activeGfxPreset = '3x';
+  function renderGfxPreset(presetKey) {
+    activeGfxPreset = presetKey || activeGfxPreset;
+    const lang = document.documentElement.lang || 'pt-BR';
+    const table = PRESETS_I18N[lang] || PRESETS_I18N['pt-BR'];
+    const p = table[activeGfxPreset] || table['3x'];
+    if (!p) return;
+    const r = document.getElementById('gs-res');
+    const f = document.getElementById('gs-filters');
+    const w = document.getElementById('gs-wide');
+    const g = document.getElementById('gs-gpu');
+    if (r) r.textContent = p.res;
+    if (f) f.textContent = p.filters;
+    if (w) w.textContent = p.wide;
+    if (g) g.textContent = p.gpu;
+  }
+  window.__pcs5RefreshGfxPreset = () => renderGfxPreset(activeGfxPreset);
+
   document.querySelectorAll('.gfx-pill:not(.tut-pill)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const p = PRESETS[btn.dataset.preset];
-      if (!p) return;
       document.querySelectorAll('.gfx-pill:not(.tut-pill)').forEach((b) => b.classList.toggle('active', b === btn));
-      document.getElementById('gs-res').textContent = p.res;
-      document.getElementById('gs-filters').textContent = p.filters;
-      document.getElementById('gs-wide').textContent = p.wide;
-      document.getElementById('gs-gpu').textContent = p.gpu;
+      renderGfxPreset(btn.dataset.preset);
     });
   });
 
