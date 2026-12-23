@@ -50,6 +50,9 @@
 > [!IMPORTANT]
 > O **PCS5** é um emulador focado em **experiência real de console na TV ou no monitor**, controlado 100% pelo controle **DualSense**, **Xbox** ou **Switch Pro**, com instalador moderno próprio (`PCS5-Setup.exe`) em arquivo único que já inclui o `.NET 10` e o motor gráfico **Vulkan 1.3 / DirectX 12**.
 
+> [!TIP]
+> **🆕 Novidades da v1.4.0:** **Live Wallpapers** (foto, GIF animado e vídeo em loop `.mp4`/`.webm`/`.mkv`/`.mov` + 1 clique direto da Galeria), **Bandeja do Windows (System Tray)** com menu escuro PS5, **Compatibilidade OBS Studio (Captura de Jogo Vulkan 60 FPS)** com janela única, **Discord Rich Presence Oficial PCS5** com capas 3D e **7 idiomas nativos offline**.
+
 ---
 
 ## 🖼️ Galeria Visual
@@ -91,10 +94,11 @@
       <h3>🎮 Interface & Console OS PS5</h3>
       <ul>
         <li><b>Tela Inicial & Game Hub:</b> carrossel de capas 3D, música tema por jogo, vídeo de fundo em loop e intro de inicialização estilo console.</li>
+        <li><b>Papel de Parede Personalizado (Live Wallpapers):</b> use qualquer imagem, GIF animado ou vídeo em loop (<code>.mp4</code>, <code>.webm</code>, <code>.mkv</code>, <code>.mov</code>) — ou aplique prints e clipes de 30s com 1 clique direto da Galeria de Mídia.</li>
         <li><b>100% Navegável por Controle:</b> DualSense, Xbox, Switch e USB com ícones dinâmicos e botão central (Guide / PS) abrindo o Menu Rápido.</li>
         <li><b>Menu Rápido por Cima do Jogo:</b> pausa nativa no frame exato sem fechar a janela, Save/Load States (Slots 1–5), Câmera Lenta (<code>F4</code>), Turbo (<code>F6</code>) e Reiniciar (<code>F10</code>).</li>
-        <li><b>Múltiplos Usuários ("Quem está jogando?"):</b> perfis independentes com avatar, favoritos e Memory Card exclusivos.</li>
-        <li><b>LED RGB do DualSense:</b> sincroniza a barra de luz via HID nativo com o tema PS5 e pisca dourado ao ganhar Troféus.</li>
+        <li><b>7 Idiomas Offline &amp; Bandeja do Windows:</b> PT-BR, English, Español, Français, Deutsch, Italiano e 日本語 + ícone oficial nos ícones ocultos do Windows com menu escuro PS5.</li>
+        <li><b>Múltiplos Usuários &amp; LED RGB DualSense:</b> perfis independentes com Memory Card próprio e sincronização da barra de luz RGB via HID nativo.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -116,7 +120,8 @@
         <li><b>Gravação de Clipes 30s (Botão Create / <code>F8</code>):</b> grava vídeo <code>.mp4</code> (H.264 via Windows Media Foundation) direto para a Galeria de Mídia.</li>
         <li><b>Cartões de Atividade PS5 Reais:</b> salve fases/momentos favoritos com miniatura e pule direto do Game Hub para aquele segundo exato.</li>
         <li><b>Multiplayer LAN (Radmin VPN) &amp; 2 Jogadores no PC:</b> adaptador de rede PS2 (DEV9) nativo a 60 FPS sem lag com detecção automática do Radmin VPN, além de modo Tela Dividida (2 Controles, Controle + Teclado e Multitap 4P).</li>
-        <li><b>Discord Rich Presence:</b> mostra no Discord o jogo atual, renderizador, resolução e tempo de sessão.</li>
+        <li><b>Discord Rich Presence Oficial PCS5:</b> exibe o nome PCS5, capa 3D real do jogo PS2, ícone oficial, resolução Vulkan, timer e botões clicáveis no Discord.</li>
+        <li><b>Compatibilidade OBS Studio (60 FPS):</b> janela única limpa na barra de tarefas + modo dedicado de Captura de Jogo Vulkan nativa para lives e gravações.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -145,6 +150,8 @@
 | **Clipes & Capturas** | Não possui | **Clipes 30s em `.mp4` (`F8`) + Galeria de Mídia** |
 | **Save States & Fases** | Apenas Memory Card 8 MB | **Memory Card + Save States + Cartões de Atividade + Cloud Sync** |
 | **Tamanho das Imagens** | ~4,3 GB por `.ISO` | **Conversor `.ISO → .CHD` embutido (~1,8 GB)** |
+| **Personalização &amp; Idiomas** | Menu fixo padrão | **Live Wallpapers (Foto/GIF/Vídeo) + 7 Idiomas + Bandeja do Windows** |
+| **Streaming &amp; Discord** | Não possui | **OBS Studio Vulkan 60 FPS + Discord Rich Presence Oficial (Capas 3D)** |
 
 ---
 
@@ -257,9 +264,10 @@ powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 - [x] Motor Vulkan 1.3 / DirectX 12 embutido sem bordas + Perfis Gráficos 1-Clique até 8x (5K)
 - [x] RetroAchievements nativo + Pop-up de Troféus PS5 + LED RGB do DualSense
 - [x] Gravação de Clipes 30s (`.mp4`), Cartões de Atividade, Conversor `.ISO → .CHD` e Navegador de Memory Cards `.ps2`
-- [x] Biblioteca de Cheats ON/OFF, Perfis Individuais por Jogo, Netplay Co-op, Cloud Sync e Discord RPC
-- [x] Instalador Moderno próprio estilo PS5 (`PCS5-Setup.exe`) + Auto-Updater + Site Oficial (`docs/`)
-- [x] Publicação oficial no GitHub Pages ([silxyst.github.io/PCS5](https://silxyst.github.io/PCS5/))
+- [x] Biblioteca de Cheats ON/OFF, Perfis Individuais por Jogo, LAN Radmin VPN + 2 Jogadores, Cloud Sync e Discord Rich Presence Oficial
+- [x] Suporte Multi-Idioma completo offline (PT-BR, EN, ES, FR, DE, IT, JA) no Emulador e no Site Oficial
+- [x] Live Wallpapers (Foto, GIF &amp; Vídeo + 1-Clique da Galeria), Bandeja do Windows (System Tray) e Compatibilidade OBS Studio Vulkan 60 FPS
+- [x] Instalador Moderno próprio estilo PS5 (`PCS5-Setup.exe`) + Auto-Updater + Site Oficial ([silxyst.github.io/PCS5](https://silxyst.github.io/PCS5/))
 - [ ] Gatilhos adaptativos (Adaptive Triggers) por perfil no DualSense
 - [ ] Exportação/importação individual de saves `.psu` dentro do Navegador de Memory Cards
 
@@ -294,6 +302,14 @@ PCS5/
 <summary><b>O botão central do controle Xbox abre a Game Bar do Windows em vez do Menu do PCS5</b></summary>
 
 Vá em **Configurações do Windows → Jogos → Game Bar** e desative **"Permitir que o controle abra a Game Bar"**. Depois disso, o botão central do Xbox passa a abrir e fechar o Centro de Controle do PCS5 instantaneamente tanto na Home quanto dentro dos jogos.
+
+</details>
+
+<details>
+<summary><b>Como capturar o PCS5 no OBS Studio sem tela preta?</b></summary>
+
+1. **Captura de Janela (padrão):** no OBS adicione **Captura de Janela** → selecione `[PCS5.exe]` → em *Método de Captura* escolha **Windows 10 (1903 e superior)**.
+2. **Captura de Jogo Vulkan 60 FPS:** em **Configurações → Interface** ative **🎥 Compatibilidade OBS Studio (Captura de Jogo Vulkan)**, reinicie o jogo e use **Captura de Jogo → Capturar janela específica → `[pcsx2-qt.exe]`** no OBS.
 
 </details>
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PCS5 — Emulador de PlayStation 2 com Interface PS5</title>
-  <meta name="description" content="Jogue clássicos de PlayStation 2 em 1080p, 1440p e 4K UHD com interface completa de PlayStation 5, motor Vulkan 1.3, RetroAchievements, Netplay Co-op e instalador moderno para Windows." />
+  <meta name="description" content="Jogue clássicos de PlayStation 2 em 1080p, 1440p e 4K UHD com interface completa de PlayStation 5, motor Vulkan 1.3, Live Wallpapers, Bandeja do Windows, OBS Studio 60 FPS, 7 idiomas, RetroAchievements e LAN." />
   <link rel="icon" href="assets/favicon.ico" />
   <link rel="stylesheet" href="site.css" />
 </head>
@@ -18,7 +18,7 @@
       <a href="#topo" class="brand">
         <img src="assets/pcs5-icon.png" alt="PCS5" width="36" height="36" />
         <span>PCS5</span>
-        <span class="ver-pill" id="nav-ver">v1.0.0</span>
+        <span class="ver-pill" id="nav-ver">v1.4.0</span>
       </a>
       <div class="nav-links">
         <a href="#galeria">Galeria</a>
@@ -52,14 +52,14 @@
         <h1>PlayStation 2 em <span class="grad-text">4K UHD</span>.<br />Com a alma do <span class="grad-text-gold">PS5</span>.</h1>
         <p class="hero-sub">
           O <strong>PCS5</strong> transforma seus clássicos de PS2 em uma experiência de console de nova geração no Windows:
-          interface completa estilo PS5 100% controlável pelo DualSense/Xbox, motor Vulkan 1.3 sem bordas,
-          RetroAchievements com pop-up de troféus, gravação de clipes 30s e Multiplayer LAN.
+          interface completa estilo PS5 em 7 idiomas, Live Wallpapers (foto/GIF/vídeo), motor Vulkan 1.3 pronto para OBS Studio,
+          Discord Rich Presence oficial, RetroAchievements, Bandeja do Windows e Multiplayer LAN.
         </p>
 
         <div class="hero-cta">
           <a class="btn-primary btn-lg" id="hero-download-btn" href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe">
             <span>⬇ Baixar Instalador Windows</span>
-            <small id="hero-dl-meta">PCS5-Setup.exe • v1.0.0 • Win 10/11 64-bit</small>
+            <small id="hero-dl-meta">PCS5-Setup.exe • v1.4.0 • Win 10/11 64-bit</small>
           </a>
           <a class="btn-ghost btn-lg" href="#recursos">Explorar Recursos →</a>
         </div>
@@ -156,6 +156,26 @@
           <div class="feat-ico">🌐</div>
           <h3>Multiplayer LAN (Radmin) &amp; 2 Jogadores</h3>
           <p>Jogue em LAN com amigos via Radmin VPN a 60 FPS reais (DEV9 nativo), ou em tela dividida no mesmo PC com 2 controles, Controle + Teclado ou Multitap 4P.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🖼️</div>
+          <h3>Live Wallpapers &amp; Galeria 1-Clique</h3>
+          <p>Personalize o fundo da Home com qualquer foto, GIF animado ou vídeo em loop (<code>.mp4</code>, <code>.webm</code>, <code>.mkv</code>, <code>.mov</code>) — ou aplique seus próprios prints e clipes de 30s direto da Galeria.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">🎥</div>
+          <h3>Compatível com OBS Studio (60 FPS)</h3>
+          <p>Janela única limpa na barra de tarefas + modo dedicado de <strong>Captura de Jogo Vulkan 60 FPS</strong> para fazer lives e gravações no OBS Studio sem tela preta.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">💬</div>
+          <h3>Discord Rich Presence Oficial</h3>
+          <p>Mostra no seu perfil do Discord o jogo de PS2 com capa 3D real, ícone oficial do PCS5, resolução Vulkan ativa, tempo de jogo e botões clicáveis.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-ico">📥</div>
+          <h3>7 Idiomas &amp; Bandeja do Windows</h3>
+          <p>Interface 100% offline em 7 idiomas (PT-BR, EN, ES, FR, DE, IT e JA) e ícone oficial nos ícones ocultos do Windows com menu escuro estilo PS5.</p>
         </article>
       </div>
     </section>
@@ -333,6 +353,14 @@
         <details class="faq-item">
           <summary>Meus saves são perdidos se eu atualizar ou desinstalar o PCS5?</summary>
           <p>Não. Tanto o atualizador quanto o desinstalador do PCS5 preservam integralmente suas pastas <code>Games\</code> e <code>data\</code> (Memory Cards, Save States, capas, clipes e perfil).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Como capturar o PCS5 no OBS Studio sem tela preta?</summary>
+          <p>Você tem duas opções: use <strong>Captura de Janela</strong> selecionando <code>PCS5.exe</code> com método <em>Windows 10 (1903+)</em>, ou ative <strong>Compatibilidade OBS Studio (Captura de Jogo Vulkan)</strong> em <strong>Configurações → Interface</strong> para capturar <code>pcsx2-qt.exe</code> direto no Vulkan a 60 FPS.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Posso usar vídeos, GIFs ou meus próprios clipes como papel de parede?</summary>
+          <p>Sim! Em <strong>Personalização PS5 (🎨)</strong> você escolhe qualquer imagem, GIF ou vídeo (<code>.mp4</code>, <code>.webm</code>, <code>.mkv</code>, <code>.mov</code>), ou clica em <strong>🖼️ Fundo</strong> direto em qualquer print ou clipe de 30s da sua <strong>Galeria de Mídia</strong>.</p>
         </details>
       </div>
     </section>
