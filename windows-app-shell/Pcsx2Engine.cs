@@ -184,6 +184,7 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
             return (false, $"Arquivo de jogo não encontrado: {gamePath}");
 
         Stop();
+        KillOrphanRuntimePcsx2(exe);
         SyncPortableIni(exe);
 
         // -batch hides the Qt main GUI completely and runs ONLY the game viewport.
@@ -245,6 +246,30 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
         {
             return (false, $"Erro ao iniciar motor gráfico Vulkan: {ex.Message}");
         }
+    }
+
+    private static void KillOrphanRuntimePcsx2(string exePath)
+    {
+        try
+        {
+            string fullExe = Path.GetFullPath(exePath);
+            foreach (var p in Process.GetProcessesByName("pcsx2-qt"))
+            {
+                try
+                {
+                    string? pPath = p.MainModule?.FileName;
+                    if (!string.IsNullOrEmpty(pPath) &&
+                        string.Equals(Path.GetFullPath(pPath), fullExe, StringComparison.OrdinalIgnoreCase))
+                    {
+                        p.Kill(entireProcessTree: true);
+                        p.WaitForExit(1500);
+                    }
+                }
+                catch { }
+                finally { try { p.Dispose(); } catch { } }
+            }
+        }
+        catch { }
     }
 
     private void SyncPortableIni(string exePath)

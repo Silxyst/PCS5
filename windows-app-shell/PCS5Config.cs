@@ -145,6 +145,8 @@ public sealed class PCS5ConfigData
     public string RaApiKey { get; set; } = "";
     public bool DiscordRpcEnabled { get; set; } = true;
     public string DiscordClientId { get; set; } = "";
+    public bool ObsGameCaptureMode { get; set; } = false;
+    public bool MinimizeToTrayOnClose { get; set; } = false;
     public bool TrophyPopupsEnabled { get; set; } = true;
     public bool ClipRecorderEnabled { get; set; } = true;
     public bool RewindEnabled { get; set; } = false;

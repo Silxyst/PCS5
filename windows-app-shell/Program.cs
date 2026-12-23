@@ -20,6 +20,14 @@ internal static class Program
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    internal static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    internal static readonly uint WM_PCS5_RESTORE_TRAY = RegisterWindowMessage("PCS5_RESTORE_FROM_TRAY_V1");
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -69,12 +77,13 @@ internal static class Program
             return 0;
         }
 
-        // Single-instance guard: if PCS5 is already open, focus its window instead of colliding on port 5252
+        // Single-instance guard: if PCS5 is already open (even hidden in tray), restore and focus it
         using var singleInstance = new Mutex(true, @"Local\PCS5_Console_SingleInstance_v1", out bool isFirstInstance);
         if (!isFirstInstance)
         {
             try
             {
+                PostMessage((IntPtr)0xFFFF /* HWND_BROADCAST */, WM_PCS5_RESTORE_TRAY, IntPtr.Zero, IntPtr.Zero);
                 int myPid = Environment.ProcessId;
                 foreach (var proc in System.Diagnostics.Process.GetProcessesByName("PCS5"))
                 {
@@ -353,9 +362,18 @@ internal sealed class PS5ConsoleWindow : Form
     private const uint WS_MAXIMIZEBOX = 0x00010000;
     private const uint WS_SYSMENU = 0x00080000;
     private const uint WS_EX_APPWINDOW = 0x00040000;
+    private const uint WS_EX_TOOLWINDOW = 0x00000080;
+    private const int GWLP_HWNDPARENT = -8;
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_FRAMECHANGED = 0x0020;
     private const uint SWP_SHOWWINDOW = 0x0040;
+    private const uint SWP_NOACTIVATE = 0x0010;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -458,12 +476,22 @@ internal sealed class PS5ConsoleWindow : Form
     private readonly Pcsx2Engine _pcsx2;
     private readonly PCS5Server _server;
     private IntPtr _embeddedGameHwnd;
+    private bool _embeddedInObsOwnedMode;
     private bool _showingGameView;
     private bool _isFullscreen = true;
+    private readonly string _repoRoot;
     private readonly string? _captureShotsDir;
+    private NotifyIcon? _trayIcon;
+    private ContextMenuStrip? _trayMenu;
+    private ToolStripMenuItem? _trayToggleVisibleItem;
+    private ToolStripMenuItem? _trayStopGameItem;
+    private ToolStripMenuItem? _trayMinToTrayItem;
+    private bool _forceExit;
+    private bool _trayBalloonShown;
 
     public PS5ConsoleWindow(string repoRoot, int port, string? captureShotsDir = null)
     {
+        _repoRoot = repoRoot;
         _captureShotsDir = captureShotsDir;
         Text = "PCS5 — PlayStation 2 Emulator";
         BackColor = Color.FromArgb(4, 7, 16);
@@ -502,6 +530,8 @@ internal sealed class PS5ConsoleWindow : Form
         _pcsx2.GameStopped += OnExternalGameStopped;
         _server = new PCS5Server(port, repoRoot, _native, _lrps2, _pcsx2, GetCaptureScreenRect);
         TryApplyIcon(repoRoot);
+        if (string.IsNullOrWhiteSpace(_captureShotsDir))
+            InitializeSystemTray();
 
         _gameHostPanel.Dock = DockStyle.Fill;
         _gameHostPanel.BackColor = Color.Black;
@@ -523,7 +553,240 @@ internal sealed class PS5ConsoleWindow : Form
 
         Load += OnWindowLoad;
         KeyDown += OnWindowKeyDown;
+        LocationChanged += (_, _) => ResizeEmbeddedGame();
+        SizeChanged += (_, _) => ResizeEmbeddedGame();
+        FormClosing += OnWindowClosing;
         FormClosed += OnWindowClosed;
+    }
+
+    private sealed class TrayDarkColorTable : ProfessionalColorTable
+    {
+        public override Color MenuBorder => Color.FromArgb(46, 62, 92);
+        public override Color MenuItemBorder => Color.FromArgb(88, 196, 255);
+        public override Color MenuItemSelected => Color.FromArgb(26, 48, 82);
+        public override Color MenuItemSelectedGradientBegin => Color.FromArgb(26, 48, 82);
+        public override Color MenuItemSelectedGradientEnd => Color.FromArgb(20, 38, 66);
+        public override Color ToolStripDropDownBackground => Color.FromArgb(14, 20, 34);
+        public override Color ImageMarginGradientBegin => Color.FromArgb(14, 20, 34);
+        public override Color ImageMarginGradientMiddle => Color.FromArgb(14, 20, 34);
+        public override Color ImageMarginGradientEnd => Color.FromArgb(14, 20, 34);
+        public override Color SeparatorDark => Color.FromArgb(38, 52, 78);
+        public override Color SeparatorLight => Color.FromArgb(38, 52, 78);
+        public override Color CheckBackground => Color.FromArgb(0, 112, 209);
+        public override Color CheckSelectedBackground => Color.FromArgb(36, 138, 226);
+    }
+
+    private void InitializeSystemTray()
+    {
+        _trayMenu = new ContextMenuStrip
+        {
+            Renderer = new ToolStripProfessionalRenderer(new TrayDarkColorTable()),
+            BackColor = Color.FromArgb(14, 20, 34),
+            ForeColor = Color.FromArgb(238, 244, 255),
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Regular),
+            ShowImageMargin = true,
+            ShowCheckMargin = true,
+        };
+
+        var openItem = new ToolStripMenuItem("🎮 Abrir / Restaurar PCS5")
+        {
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            ForeColor = Color.White,
+        };
+        openItem.Click += (_, _) => RestoreFromTray();
+
+        _trayToggleVisibleItem = new ToolStripMenuItem("📥 Ocultar na Bandeja")
+        {
+            ForeColor = Color.FromArgb(220, 232, 250),
+        };
+        _trayToggleVisibleItem.Click += (_, _) =>
+        {
+            if (Visible && WindowState != FormWindowState.Minimized) HideToTray(showTip: false);
+            else RestoreFromTray();
+        };
+
+        var fullscreenItem = new ToolStripMenuItem("🖥️ Alternar Tela Cheia (F11)")
+        {
+            ForeColor = Color.FromArgb(220, 232, 250),
+        };
+        fullscreenItem.Click += (_, _) =>
+        {
+            RestoreFromTray();
+            ToggleFullscreen();
+        };
+
+        _trayStopGameItem = new ToolStripMenuItem("⏹️ Encerrar Jogo Atual")
+        {
+            ForeColor = Color.FromArgb(255, 170, 140),
+            Enabled = false,
+        };
+        _trayStopGameItem.Click += (_, _) =>
+        {
+            try { _pcsx2.Stop(); } catch { }
+        };
+
+        var gamesFolderItem = new ToolStripMenuItem("📂 Abrir Pasta de Jogos")
+        {
+            ForeColor = Color.FromArgb(220, 232, 250),
+        };
+        gamesFolderItem.Click += (_, _) =>
+        {
+            try
+            {
+                var cfg = new PCS5Storage(_repoRoot).LoadConfig();
+                string dir = cfg.IsoDirs.FirstOrDefault(Directory.Exists) ?? Path.Combine(_repoRoot, "Games");
+                Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
+            }
+            catch { }
+        };
+
+        var galleryFolderItem = new ToolStripMenuItem("📸 Abrir Pasta de Capturas")
+        {
+            ForeColor = Color.FromArgb(220, 232, 250),
+        };
+        galleryFolderItem.Click += (_, _) =>
+        {
+            try
+            {
+                var cfg = new PCS5Storage(_repoRoot).LoadConfig();
+                string dir = !string.IsNullOrWhiteSpace(cfg.SnapshotsDir) ? cfg.SnapshotsDir : Path.Combine(_repoRoot, "data", "snaps");
+                Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
+            }
+            catch { }
+        };
+
+        _trayMinToTrayItem = new ToolStripMenuItem("📥 Minimizar para a bandeja ao fechar")
+        {
+            CheckOnClick = true,
+            ForeColor = Color.FromArgb(220, 232, 250),
+        };
+        _trayMinToTrayItem.Click += (_, _) =>
+        {
+            try
+            {
+                var storage = new PCS5Storage(_repoRoot);
+                var cfg = storage.LoadConfig();
+                cfg.MinimizeToTrayOnClose = _trayMinToTrayItem.Checked;
+                storage.SaveConfig(cfg);
+            }
+            catch { }
+        };
+
+        var exitItem = new ToolStripMenuItem("❌ Sair do PCS5")
+        {
+            ForeColor = Color.FromArgb(255, 115, 130),
+        };
+        exitItem.Click += (_, _) => ExitCompletely();
+
+        _trayMenu.Opening += (_, _) =>
+        {
+            try
+            {
+                bool shown = Visible && WindowState != FormWindowState.Minimized;
+                if (_trayToggleVisibleItem != null)
+                    _trayToggleVisibleItem.Text = shown ? "📥 Ocultar na Bandeja" : "🔼 Mostrar Janela do PCS5";
+                if (_trayStopGameItem != null)
+                    _trayStopGameItem.Enabled = _pcsx2.IsRunning;
+                if (_trayMinToTrayItem != null)
+                    _trayMinToTrayItem.Checked = new PCS5Storage(_repoRoot).LoadConfig().MinimizeToTrayOnClose;
+            }
+            catch { }
+        };
+
+        _trayMenu.Items.AddRange(new ToolStripItem[]
+        {
+            openItem,
+            _trayToggleVisibleItem,
+            new ToolStripSeparator(),
+            fullscreenItem,
+            _trayStopGameItem,
+            gamesFolderItem,
+            galleryFolderItem,
+            new ToolStripSeparator(),
+            _trayMinToTrayItem,
+            new ToolStripSeparator(),
+            exitItem,
+        });
+
+        _trayIcon = new NotifyIcon
+        {
+            Icon = Icon ?? SystemIcons.Application,
+            Text = "PCS5 — PlayStation 2 Emulator",
+            ContextMenuStrip = _trayMenu,
+            Visible = true,
+        };
+        _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+        _trayIcon.MouseUp += (_, ev) =>
+        {
+            if (ev.Button == MouseButtons.Left) RestoreFromTray();
+        };
+    }
+
+    private void HideToTray(bool showTip)
+    {
+        try
+        {
+            if (_embeddedInObsOwnedMode && _embeddedGameHwnd != IntPtr.Zero)
+                ShowWindow(_embeddedGameHwnd, 0 /* SW_HIDE */);
+            ShowInTaskbar = false;
+            Hide();
+            if (showTip && !_trayBalloonShown && _trayIcon != null)
+            {
+                _trayBalloonShown = true;
+                _trayIcon.ShowBalloonTip(2500, "PCS5 na Bandeja do Windows",
+                    "O emulador continua ativo nos ícones ocultos. Clique no ícone para abrir ou sair.",
+                    ToolTipIcon.Info);
+            }
+        }
+        catch { }
+    }
+
+    private void RestoreFromTray()
+    {
+        try
+        {
+            ShowInTaskbar = true;
+            if (!Visible) Show();
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = _isFullscreen ? FormWindowState.Maximized : FormWindowState.Normal;
+            Activate();
+            BringToFront();
+            if (_showingGameView && _embeddedGameHwnd != IntPtr.Zero)
+            {
+                if (_embeddedInObsOwnedMode)
+                    ShowWindow(_embeddedGameHwnd, 5 /* SW_SHOW */);
+                ResizeEmbeddedGame();
+                SetFocus(_embeddedGameHwnd);
+            }
+            else
+            {
+                _webView.Focus();
+            }
+        }
+        catch { }
+    }
+
+    private void ExitCompletely()
+    {
+        _forceExit = true;
+        Close();
+    }
+
+    private void OnWindowClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (_forceExit || e.CloseReason != CloseReason.UserClosing || !string.IsNullOrWhiteSpace(_captureShotsDir))
+            return;
+        try
+        {
+            if (new PCS5Storage(_repoRoot).LoadConfig().MinimizeToTrayOnClose)
+            {
+                e.Cancel = true;
+                HideToTray(showTip: true);
+            }
+        }
+        catch { }
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -560,6 +823,11 @@ internal sealed class PS5ConsoleWindow : Form
 
     protected override void WndProc(ref Message m)
     {
+        if ((uint)m.Msg == Program.WM_PCS5_RESTORE_TRAY && Program.WM_PCS5_RESTORE_TRAY != 0)
+        {
+            RestoreFromTray();
+            return;
+        }
         if (m.Msg == WM_HOTKEY)
         {
             int id = m.WParam.ToInt32();
@@ -658,7 +926,7 @@ internal sealed class PS5ConsoleWindow : Form
         _webView.CoreWebView2.WebMessageReceived += (_, args) =>
         {
             string msg = args.TryGetWebMessageAsString();
-            if (msg == "exit-app") BeginInvoke(Close);
+            if (msg == "exit-app") BeginInvoke(ExitCompletely);
             else if (msg == "toggle-fullscreen") BeginInvoke(ToggleFullscreen);
             else if (msg == "set-fullscreen-true") BeginInvoke(() => ApplyFullscreen(true));
             else if (msg == "set-fullscreen-false") BeginInvoke(() => ApplyFullscreen(false));
@@ -756,6 +1024,9 @@ internal sealed class PS5ConsoleWindow : Form
                             ShowWindow(hWnd, 0 /* SW_HIDE */);
                             return true;
                         }
+                        // Ignore tiny 1x1 / splash Qt helper windows — wait for the real game viewport (>= 200x150)
+                        if (GetClientRect(hWnd, out RECT cr) && ((cr.Right - cr.Left) < 200 || (cr.Bottom - cr.Top) < 150))
+                            return true;
                         foundHwnd = hWnd;
                         return false;
                     }
@@ -779,6 +1050,20 @@ internal sealed class PS5ConsoleWindow : Form
                 BeginInvoke(() => EmbedGameWindow(foundHwnd));
             }
             catch { }
+
+            // Post-embed sweep: hide any stray secondary Qt window from proc.Id so Windows NEVER shows 2 tabs!
+            for (int sweep = 0; sweep < 8; sweep++)
+            {
+                await Task.Delay(300);
+                try { if (IsDisposed || proc.HasExited) break; } catch { break; }
+                EnumWindows((hWnd, _) =>
+                {
+                    if (hWnd == foundHwnd || !IsWindowVisible(hWnd)) return true;
+                    GetWindowThreadProcessId(hWnd, out uint pid);
+                    if (pid == (uint)proc.Id) ShowWindow(hWnd, 0 /* SW_HIDE */);
+                    return true;
+                }, IntPtr.Zero);
+            }
         });
     }
 
@@ -788,20 +1073,53 @@ internal sealed class PS5ConsoleWindow : Form
         _embeddedGameHwnd = gameHwnd;
         _pcsx2.EmbeddedWindowHandle = gameHwnd;
 
+        bool obsMode = false;
+        try { obsMode = new PCS5Storage(_repoRoot).LoadConfig().ObsGameCaptureMode; } catch { }
+        _embeddedInObsOwnedMode = obsMode;
+
+        // CRITICAL: Hide top-level window BEFORE changing styles so Windows Taskbar & Alt+Tab
+        // immediately remove the duplicate second tab!
+        ShowWindow(gameHwnd, 0 /* SW_HIDE */);
+
         long style = GetWindowLongPtr(gameHwnd, GWL_STYLE).ToInt64();
-        style &= ~(long)(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_POPUP);
-        style |= (long)(WS_CHILD | WS_VISIBLE);
-        SetWindowLongPtr(gameHwnd, GWL_STYLE, new IntPtr(style));
+        style &= ~(long)(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU);
 
         long exStyle = GetWindowLongPtr(gameHwnd, GWL_EXSTYLE).ToInt64();
         exStyle &= ~(long)WS_EX_APPWINDOW;
-        SetWindowLongPtr(gameHwnd, GWL_EXSTYLE, new IntPtr(exStyle));
 
         _gameHostPanel.Visible = true;
         _gameHostPanel.BringToFront();
-        SetParent(gameHwnd, _gameHostPanel.Handle);
-        SetWindowPos(gameHwnd, IntPtr.Zero, 0, 0, _gameHostPanel.Width, _gameHostPanel.Height,
-            SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+
+        if (obsMode)
+        {
+            // OBS Studio Game Capture Mode:
+            // Do NOT set WS_EX_TOOLWINDOW (OBS explicitly filters out WS_EX_TOOLWINDOW!).
+            // Setting GWLP_HWNDPARENT (owned window) without WS_EX_APPWINDOW keeps it off the
+            // Windows Taskbar while allowing OBS Game Capture to hook pcsx2-qt.exe Vulkan natively!
+            exStyle &= ~(long)WS_EX_TOOLWINDOW;
+            style &= ~(long)WS_CHILD;
+            style |= (long)(WS_POPUP | WS_VISIBLE);
+            SetWindowLongPtr(gameHwnd, GWL_STYLE, new IntPtr(style));
+            SetWindowLongPtr(gameHwnd, GWL_EXSTYLE, new IntPtr(exStyle));
+            SetWindowLongPtr(gameHwnd, GWLP_HWNDPARENT, Handle);
+            Rectangle r = _gameHostPanel.RectangleToScreen(_gameHostPanel.ClientRectangle);
+            SetWindowPos(gameHwnd, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height,
+                SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        }
+        else
+        {
+            // Standard Single-Window Embedded Mode (works in OBS via Window Capture -> WGC Windows 10+)
+            exStyle |= (long)WS_EX_TOOLWINDOW;
+            style &= ~(long)WS_POPUP;
+            style |= (long)(WS_CHILD | WS_VISIBLE);
+            SetWindowLongPtr(gameHwnd, GWL_STYLE, new IntPtr(style));
+            SetWindowLongPtr(gameHwnd, GWL_EXSTYLE, new IntPtr(exStyle));
+            SetParent(gameHwnd, _gameHostPanel.Handle);
+            SetWindowPos(gameHwnd, IntPtr.Zero, 0, 0, _gameHostPanel.Width, _gameHostPanel.Height,
+                SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        }
+
+        ShowWindow(gameHwnd, 5 /* SW_SHOW */);
         TopMost = false;
         _showingGameView = true;
         SetEscHotkey(true);
@@ -944,7 +1262,16 @@ internal sealed class PS5ConsoleWindow : Form
     {
         if (_embeddedGameHwnd != IntPtr.Zero && _gameHostPanel.Visible)
         {
-            MoveWindow(_embeddedGameHwnd, 0, 0, _gameHostPanel.Width, _gameHostPanel.Height, true);
+            if (_embeddedInObsOwnedMode)
+            {
+                Rectangle r = _gameHostPanel.RectangleToScreen(_gameHostPanel.ClientRectangle);
+                SetWindowPos(_embeddedGameHwnd, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height,
+                    SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            else
+            {
+                MoveWindow(_embeddedGameHwnd, 0, 0, _gameHostPanel.Width, _gameHostPanel.Height, true);
+            }
         }
     }
 
@@ -975,6 +1302,8 @@ internal sealed class PS5ConsoleWindow : Form
         // natively and cleanly pauses PCSX2 at the exact frame (zero double-toggle glitches!).
         _showingGameView = false;
         SetEscHotkey(false);
+        if (_embeddedInObsOwnedMode && _embeddedGameHwnd != IntPtr.Zero)
+            ShowWindow(_embeddedGameHwnd, 0 /* SW_HIDE */);
         _webView.BringToFront();
         Activate();
         _webView.Focus();
@@ -997,6 +1326,8 @@ internal sealed class PS5ConsoleWindow : Form
             SetEscHotkey(true);
             _gameHostPanel.Visible = true;
             _gameHostPanel.BringToFront();
+            if (_embeddedInObsOwnedMode)
+                ShowWindow(_embeddedGameHwnd, 5 /* SW_SHOW */);
             ResizeEmbeddedGame();
             SetFocus(_embeddedGameHwnd);
         }
@@ -1058,6 +1389,18 @@ internal sealed class PS5ConsoleWindow : Form
 
     private void OnWindowClosed(object? sender, FormClosedEventArgs e)
     {
+        try
+        {
+            if (_trayIcon != null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+                _trayIcon = null;
+            }
+            _trayMenu?.Dispose();
+            _trayMenu = null;
+        }
+        catch { }
         _padMenuTimer.Stop();
         _padMenuTimer.Dispose();
         SetEscHotkey(false);

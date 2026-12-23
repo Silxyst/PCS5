@@ -2039,7 +2039,7 @@ public sealed class PCS5Server : IDisposable
                     return;
                 }
                 string ext = Path.GetExtension(file).ToLowerInvariant();
-                if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".mp4" or ".webm" or ".mkv" or ".avi" or ".mp3" or ".ogg" or ".wav" or ".m4a" or ".flac"))
+                if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".bmp" or ".avif" or ".mp4" or ".webm" or ".mkv" or ".avi" or ".mov" or ".m4v" or ".ogv" or ".mp3" or ".ogg" or ".wav" or ".m4a" or ".flac"))
                 {
                     res.StatusCode = 403;
                     res.Close();
@@ -2422,6 +2422,8 @@ public sealed class PCS5Server : IDisposable
         if (root.TryGetProperty("swapConfirmCancel", out var sw)) cfg.SwapConfirmCancel = sw.GetBoolean();
         if (root.TryGetProperty("language", out var lg)) cfg.Language = lg.GetString() ?? "pt-BR";
         if (root.TryGetProperty("discordClientId", out var dcid)) cfg.DiscordClientId = (dcid.GetString() ?? "").Trim();
+        if (root.TryGetProperty("obsGameCaptureMode", out var obsM)) cfg.ObsGameCaptureMode = obsM.GetBoolean();
+        if (root.TryGetProperty("minimizeToTrayOnClose", out var mtt)) cfg.MinimizeToTrayOnClose = mtt.GetBoolean();
         if (root.TryGetProperty("memcardSlot1Enable", out var m1e)) cfg.MemcardSlot1Enable = m1e.GetBoolean();
         if (root.TryGetProperty("memcardSlot2Enable", out var m2e)) cfg.MemcardSlot2Enable = m2e.GetBoolean();
         if (root.TryGetProperty("memcardSlot1", out var m1)) cfg.MemcardSlot1 = m1.GetString() ?? cfg.MemcardSlot1;
@@ -2468,7 +2470,8 @@ public sealed class PCS5Server : IDisposable
                     dlg.Filter = mode switch
                     {
                         "bios" => "BIOS PS2 (*.bin;*.rom;*.rom1;*.rom2;*.erom)|*.bin;*.rom;*.rom1;*.rom2;*.erom|Todos (*.*)|*.*",
-                        "image" => "Imagens (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|Todos (*.*)|*.*",
+                        "image" => "Imagens (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif|Todos (*.*)|*.*",
+                        "wallpaper" => "Papel de Parede (Foto, GIF ou Vídeo)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif;*.mp4;*.webm;*.mkv;*.mov;*.m4v;*.ogv|Imagens (*.png;*.jpg;*.webp;*.gif)|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.avif|Vídeos (*.mp4;*.webm;*.mkv;*.mov)|*.mp4;*.webm;*.mkv;*.mov;*.m4v;*.ogv|Todos (*.*)|*.*",
                         "audio" => "Áudio Tema (*.mp3;*.ogg;*.wav;*.m4a;*.flac)|*.mp3;*.ogg;*.wav;*.m4a;*.flac|Todos (*.*)|*.*",
                         "video" => "Vídeo de Fundo (*.mp4;*.webm)|*.mp4;*.webm|Todos (*.*)|*.*",
                         "zip" => "Pacote de Texturas HD (*.zip)|*.zip|Todos (*.*)|*.*",
@@ -2519,9 +2522,15 @@ public sealed class PCS5Server : IDisposable
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".webp" => "image/webp",
+            ".gif" => "image/gif",
+            ".bmp" => "image/bmp",
+            ".avif" => "image/avif",
             ".svg" => "image/svg+xml",
-            ".mp4" => "video/mp4",
+            ".mp4" or ".m4v" => "video/mp4",
             ".webm" => "video/webm",
+            ".mkv" => "video/x-matroska",
+            ".mov" => "video/quicktime",
+            ".ogv" => "video/ogg",
             ".mp3" => "audio/mpeg",
             ".ogg" => "audio/ogg",
             ".wav" => "audio/wav",

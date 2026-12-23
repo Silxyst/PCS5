@@ -643,7 +643,7 @@
                 <small id="cfg-wallpaper-label">Nenhuma imagem selecionada</small>
               </div>
               <div style="display:flex; gap:8px;">
-                <button class="btn-pill" id="pick-wallpaper">Escolher Imagem</button>
+                <button class="btn-pill" id="pick-wallpaper">Escolher Mídia (Foto / GIF / Vídeo)</button>
                 <button class="btn-pill" id="clear-wallpaper">Limpar</button>
               </div>
             </div>
@@ -802,6 +802,20 @@
                 <small>Cole o Application ID criado gratuitamente em <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#7dd3fc;">discord.com/developers/applications</a> (nomeie o app como <strong>PCS5</strong>).</small>
               </div>
               <input class="ps5-input" id="cfg-discord-client-id" type="text" placeholder="1585138790148866091 (Padrão Oficial PCS5)" style="min-width:250px;" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>🎥 Compatibilidade OBS Studio (Captura de Jogo Vulkan)</label>
+                <small>Desligado = Captura de Janela [PCS5.exe] via Windows 10 (WGC) • Ligado = Captura de Jogo [pcsx2-qt.exe] direto no Vulkan a 60 FPS (1 aba só).</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-obs-mode" /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label>📥 Minimizar para a Bandeja do Windows ao Fechar</label>
+                <small>Mantém o PCS5 nos ícones ocultos da barra de tarefas ao clicar no X. Use o menu do ícone da bandeja para restaurar ou sair.</small>
+              </div>
+              <label class="ps5-switch"><input type="checkbox" id="cfg-minimize-tray" /><span></span></label>
             </div>
             <div class="setting-row">
               <div>
@@ -2102,6 +2116,7 @@
       <div class="lightbox-head">
         <span id="lightbox-title">Captura PCS5</span>
         <div style="display:flex; gap:8px;">
+          <button class="btn-pill" style="background:rgba(0,112,209,0.28); border-color:rgba(88,196,255,0.55); color:#fff;" id="lightbox-set-wallpaper">🖼️ Usar como Papel de Parede</button>
           <button class="btn-pill" style="border-color:rgba(248,113,113,0.45); color:#fca5a5;" id="lightbox-delete">Excluir</button>
           <button class="btn-pill" id="lightbox-close">Fechar (Esc)</button>
         </div>

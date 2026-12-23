@@ -415,6 +415,8 @@ function syncConfigUI() {
   const lang = c.language || 'pt-BR';
   setElVal('cfg-language', lang);
   setElVal('cfg-discord-client-id', c.discordClientId || '');
+  setElCheck('cfg-obs-mode', Boolean(c.obsGameCaptureMode));
+  setElCheck('cfg-minimize-tray', Boolean(c.minimizeToTrayOnClose));
   window.pcs5I18n?.apply(lang);
   setElVal('cfg-emu-vol', String(c.emuVolume ?? 100));
   setElText('val-emu-vol', `${c.emuVolume ?? 100}%`);
@@ -440,8 +442,8 @@ function syncConfigUI() {
   $('cfg-focus-ring').value = cust.focusRingColor || '#ffffff';
   $('cfg-bg-mode').value = cust.bgMode || 'dynamic';
   $('cfg-wallpaper-label').textContent = cust.customWallpaper
-    ? cust.customWallpaper.split('\\').pop()
-    : 'Nenhuma imagem selecionada';
+    ? formatWallpaperLabel(cust.customWallpaper)
+    : 'Nenhuma mídia selecionada';
   $('cfg-avatar-label').textContent = cust.avatarImage
     ? cust.avatarImage.split('\\').pop()
     : 'Avatar padrão com inicial';
@@ -707,6 +709,87 @@ function renderActivityCards(game) {
   }
 }
 
+function isVideoWallpaperPath(p) {
+  return /\.(mp4|webm|mkv|mov|m4v|ogv)(\?.*)?$/i.test(String(p || '').trim());
+}
+
+function formatWallpaperLabel(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'Nenhuma mídia selecionada';
+  try {
+    if (s.startsWith('/api/')) {
+      const u = new URL(s, 'http://127.0.0.1');
+      const qp = u.searchParams.get('name') || u.searchParams.get('file') || '';
+      if (qp) return decodeURIComponent(qp).split(/[\\/]/).pop();
+      return decodeURIComponent(u.pathname.split('/').pop() || s);
+    }
+  } catch {}
+  return s.split(/[\\/]/).pop() || s;
+}
+
+function resolveWallpaperUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/api/') || s.startsWith('http://') || s.startsWith('https://')) return s;
+  return `/api/cover?file=${encodeURIComponent(s)}`;
+}
+
+function applyCustomWallpaperToBackdrop(cust, bgImg) {
+  const vid = $('backdrop-video');
+  const wp = cust && cust.bgMode === 'custom' ? (cust.customWallpaper || '') : '';
+  if (!wp) {
+    if (vid && vid.dataset.customWp === '1') {
+      vid.classList.remove('visible');
+      try { vid.pause(); } catch {}
+      vid.removeAttribute('src');
+      vid.dataset.customWp = '0';
+      vid.dataset.customWpSrc = '';
+      vid.load();
+    }
+    return false;
+  }
+
+  const url = resolveWallpaperUrl(wp);
+  if (isVideoWallpaperPath(wp) && vid) {
+    bgImg.classList.remove('visible');
+    bgImg.style.backgroundImage = '';
+    if (vid.dataset.customWpSrc !== url) {
+      vid.dataset.customWp = '1';
+      vid.dataset.customWpSrc = url;
+      vid.src = url;
+      vid.muted = true;
+      vid.loop = true;
+    }
+    if (!state.externalGameRunning) {
+      vid.play().then(() => vid.classList.add('visible')).catch(() => vid.classList.add('visible'));
+    } else {
+      try { vid.pause(); } catch {}
+    }
+  } else {
+    if (vid && vid.dataset.customWp === '1') {
+      vid.classList.remove('visible');
+      try { vid.pause(); } catch {}
+      vid.removeAttribute('src');
+      vid.dataset.customWp = '0';
+      vid.dataset.customWpSrc = '';
+      vid.load();
+    }
+    bgImg.style.backgroundImage = `url('${url}')`;
+    bgImg.classList.add('visible');
+  }
+  return true;
+}
+
+function setMediaAsWallpaper(pathOrUrl, label = '') {
+  const target = String(pathOrUrl || '').trim();
+  if (!target) return;
+  saveCustomizationPatch({ customWallpaper: target, bgMode: 'custom' }).then(() => {
+    renderHero();
+    const kind = isVideoWallpaperPath(target) ? 'Vídeo (Live Wallpaper)' : 'Imagem';
+    showToast(`🖼️ Papel de parede aplicado (${kind})${label ? ': ' + label : ''}!`);
+  });
+}
+
 function renderHero() {
   const cust = { ...DEFAULT_CUSTOMIZATION, ...((state.config && state.config.customization) || {}) };
   const game = getActiveGame();
@@ -728,10 +811,7 @@ function renderHero() {
     };
     $('strip-active-name').textContent = (utilType && utilLabels[utilType]) || 'Boas-vindas';
     $('backdrop-layer').style.background = 'radial-gradient(ellipse at 65% 24%, #1a2d4e 0%, #091224 52%, #03060d 100%)';
-    if (cust.bgMode === 'custom' && cust.customWallpaper) {
-      bgImg.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(cust.customWallpaper)}')`;
-      bgImg.classList.add('visible');
-    } else {
+    if (!applyCustomWallpaperToBackdrop(cust, bgImg)) {
       bgImg.classList.remove('visible');
       bgImg.style.backgroundImage = '';
     }
@@ -739,9 +819,8 @@ function renderHero() {
     const [c1, c2, c3] = game.gradient || ['#0d2238', '#1f4e5f', '#070d19'];
     $('backdrop-layer').style.background = `radial-gradient(ellipse at 72% 26%, ${c2} 0%, ${c1} 48%, ${c3} 100%)`;
 
-    if (cust.bgMode === 'custom' && cust.customWallpaper) {
-      bgImg.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(cust.customWallpaper)}')`;
-      bgImg.classList.add('visible');
+    if (applyCustomWallpaperToBackdrop(cust, bgImg)) {
+      // Custom image/GIF/video wallpaper active
     } else if (cust.bgMode === 'dynamic' && game.coverUrl) {
       bgImg.style.backgroundImage = `url('${game.coverUrl}')`;
       bgImg.classList.add('visible');
@@ -1702,6 +1781,16 @@ onEl('cfg-discord-client-id', 'change', (e) => {
   saveConfigPatch({ discordClientId: id });
   showToast(id ? '💬 Discord App ID salvo! Conectando ao Discord...' : 'Discord App ID limpo.');
 });
+onEl('cfg-obs-mode', 'change', (e) => {
+  const enabled = Boolean(e.target.checked);
+  saveConfigPatch({ obsGameCaptureMode: enabled });
+  showToast(enabled ? '🎥 Modo OBS Captura de Jogo Vulkan ativado (reabra o jogo)' : 'Modo Integrado padrão ativado (use OBS Captura de Janela WGC)');
+});
+onEl('cfg-minimize-tray', 'change', (e) => {
+  const enabled = Boolean(e.target.checked);
+  saveConfigPatch({ minimizeToTrayOnClose: enabled });
+  showToast(enabled ? '📥 Fechar (X) agora minimiza o PCS5 para a bandeja do Windows' : 'Fechar (X) encerra o PCS5 normalmente');
+});
 onEl('cfg-emu-vol', 'input', (e) => saveConfigPatch({ emuVolume: Number(e.target.value) }));
 onEl('cfg-fastboot', 'change', (e) => saveConfigPatch({ fastBoot: e.target.checked }));
 onEl('cfg-cheats', 'change', (e) => saveConfigPatch({ cheats: e.target.checked }));
@@ -1783,11 +1872,18 @@ function renderGallery() {
       : `<div class="gallery-thumb" style="background-image:url('${item.url}')"></div>`;
     card.innerHTML = `
       ${thumbHtml}
-      <div class="gallery-meta">
-        <h4>${item.name}</h4>
-        <span>${item.ext} • ${when}</span>
+      <div class="gallery-meta" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="min-width:0;">
+          <h4 style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.name}</h4>
+          <span>${item.ext} • ${when}</span>
+        </div>
+        <button class="btn-pill gal-wp-btn" title="Definir como Papel de Parede" style="padding:4px 10px; font-size:11.5px; white-space:nowrap;">🖼️ Fundo</button>
       </div>
     `;
+    card.querySelector('.gal-wp-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      setMediaAsWallpaper(item.path || item.url, item.name);
+    });
     card.addEventListener('click', () => openLightbox(item));
     grid.appendChild(card);
   }
@@ -2368,13 +2464,16 @@ $('cfg-focus-ring').addEventListener('input', (e) => saveCustomizationPatch({ fo
 $('cfg-bg-mode').addEventListener('change', (e) => saveCustomizationPatch({ bgMode: e.target.value }).then(renderHero));
 
 $('pick-wallpaper').addEventListener('click', async () => {
-  showToast('Abrindo seletor de imagem do Windows...');
-  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'image' }) });
+  showToast('Abrindo seletor de mídia do Windows (Foto, GIF ou Vídeo)...');
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'wallpaper' }) });
   if (res.path) {
-    await saveCustomizationPatch({ customWallpaper: res.path, bgMode: 'custom' });
-    renderHero();
-    showToast('Papel de parede personalizado aplicado!');
+    setMediaAsWallpaper(res.path);
   }
+});
+onEl('lightbox-set-wallpaper', 'click', () => {
+  const it = state.lightboxItem;
+  if (!it) return;
+  setMediaAsWallpaper(it.path || it.url, it.name);
 });
 
 $('clear-wallpaper').addEventListener('click', async () => {
@@ -3465,7 +3564,8 @@ function stopGameHubPreview() {
     hubPreviewTimer = null;
   }
   const vid = $('backdrop-video');
-  if (vid) {
+  const hasCustomVideoWp = Boolean(vid && vid.dataset.customWp === '1' && state.config?.customization?.bgMode === 'custom');
+  if (vid && !hasCustomVideoWp) {
     vid.classList.remove('visible');
     try { vid.pause(); } catch {}
     if (currentPreviewVideoUrl) {
@@ -3498,7 +3598,8 @@ function scheduleGameHubPreview(game) {
     if (externalGameRunning || emuActive) return;
 
     const vid = $('backdrop-video');
-    if (vid) {
+    const hasCustomVideoWp = Boolean(state.config?.customization?.bgMode === 'custom' && isVideoWallpaperPath(state.config?.customization?.customWallpaper));
+    if (vid && !hasCustomVideoWp) {
       if (game.previewVideoUrl) {
         if (currentPreviewVideoUrl !== game.previewVideoUrl) {
           currentPreviewVideoUrl = game.previewVideoUrl;
