@@ -400,6 +400,7 @@ public sealed class PCS5Server : IDisposable
                 if (root.TryGetProperty("tag", out var tg)) cfg.Profile.Tag = tg.GetString() ?? "#PCS5";
                 if (root.TryGetProperty("pronouns", out var pr)) cfg.Profile.Pronouns = pr.GetString() ?? "";
                 if (root.TryGetProperty("clanTag", out var ct)) cfg.Profile.ClanTag = ct.GetString() ?? "";
+                if (root.TryGetProperty("clanIcon", out var ci)) cfg.Profile.ClanIcon = ci.GetString() ?? "💎";
                 if (root.TryGetProperty("bio", out var bi)) cfg.Profile.Bio = bi.GetString() ?? "";
                 if (root.TryGetProperty("privateNote", out var pn)) cfg.Profile.PrivateNote = pn.GetString() ?? "";
                 if (root.TryGetProperty("statusMode", out var sm)) cfg.Profile.StatusMode = sm.GetString() ?? "online";
@@ -410,11 +411,32 @@ public sealed class PCS5Server : IDisposable
                 if (root.TryGetProperty("accentColor", out var ac)) cfg.Profile.AccentColor = ac.GetString() ?? cfg.Profile.AccentColor;
                 if (root.TryGetProperty("avatarDecoration", out var ad)) cfg.Profile.AvatarDecoration = ad.GetString() ?? "none";
                 if (root.TryGetProperty("nameStyle", out var ns)) cfg.Profile.NameStyle = ns.GetString() ?? "default";
+                if (root.TryGetProperty("nameplate", out var np)) cfg.Profile.Nameplate = np.GetString() ?? "none";
+                if (root.TryGetProperty("cardStyle", out var cst)) cfg.Profile.CardStyle = cst.GetString() ?? "glass";
                 if (root.TryGetProperty("profileEffect", out var pe)) cfg.Profile.ProfileEffect = pe.GetString() ?? "none";
+                if (root.TryGetProperty("customBadge", out var cb)) cfg.Profile.CustomBadge = cb.GetString() ?? "";
+                if (root.TryGetProperty("socialLinks", out var sl) && sl.ValueKind == JsonValueKind.Array)
+                {
+                    var links = new List<ProfileLinkEntry>();
+                    foreach (var el in sl.EnumerateArray())
+                    {
+                        if (el.ValueKind != JsonValueKind.Object) continue;
+                        string lbl = el.TryGetProperty("label", out var lp) ? (lp.GetString()?.Trim() ?? "") : "";
+                        string url = el.TryGetProperty("url", out var up) ? (up.GetString()?.Trim() ?? "") : "";
+                        if (url.Length > 0 && (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            links.Add(new ProfileLinkEntry { Label = lbl.Length > 0 ? lbl : url, Url = url });
+                            if (links.Count >= 4) break;
+                        }
+                    }
+                    cfg.Profile.SocialLinks = links;
+                }
                 if (root.TryGetProperty("favoriteGameId", out var fg)) cfg.Profile.FavoriteGameId = fg.GetString() ?? "";
                 if (root.TryGetProperty("favoriteGameNote", out var fn)) cfg.Profile.FavoriteGameNote = fn.GetString() ?? "";
                 if (root.TryGetProperty("favoriteGameTags", out var ft) && ft.ValueKind == JsonValueKind.Array)
                     cfg.Profile.FavoriteGameTags = ft.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).Take(6).ToList();
+                EnsureUsersInitialized(cfg);
+                SaveActiveUserSnapshot(cfg);
                 _storage.SaveConfig(cfg);
                 await SendJsonAsync(res, 200, new { ok = true, profile = cfg.Profile });
                 return;
@@ -945,6 +967,7 @@ public sealed class PCS5Server : IDisposable
             {
                 var cfg = _storage.LoadConfig();
                 EnsureUsersInitialized(cfg);
+                SaveActiveUserSnapshot(cfg);
                 await SendJsonAsync(res, 200, new
                 {
                     ok = true,
@@ -954,12 +977,25 @@ public sealed class PCS5Server : IDisposable
                     {
                         id = u.Id,
                         displayName = u.DisplayName,
+                        handle = u.Profile?.Handle ?? "",
+                        clanIcon = u.Profile?.ClanIcon ?? "💎",
+                        clanTag = u.Profile?.ClanTag ?? "",
                         avatarImage = u.AvatarImage,
                         avatarGradient = u.AvatarGradient,
+                        avatarDecoration = u.Profile?.AvatarDecoration ?? "ps5-ring",
+                        nameStyle = u.Profile?.NameStyle ?? "default",
+                        primaryColor = u.Profile?.PrimaryColor ?? "#111626",
+                        accentColor = u.Profile?.AccentColor ?? "#58c4ff",
+                        bannerImage = u.Profile?.BannerImage ?? "",
+                        bannerGradient = u.Profile?.BannerGradient ?? "",
+                        customStatus = u.Profile?.CustomStatus ?? "",
+                        customBadge = u.Profile?.CustomBadge ?? "",
+                        language = u.Settings?.HasSnapshot == true ? u.Settings.Language : cfg.Language,
+                        upscale = u.Settings?.HasSnapshot == true ? u.Settings.Upscale : cfg.Upscale,
+                        themePreset = u.Settings?.HasSnapshot == true ? (u.Settings.Customization?.Preset ?? "ps5-classic") : cfg.Customization.Preset,
                         memcardSlot1 = u.MemcardSlot1,
                         favoritesCount = u.Favorites.Count,
                         totalMinutes = u.PlayTimes.Values.Sum(),
-                        customStatus = u.Profile.CustomStatus,
                     }),
                 });
                 return;
@@ -969,39 +1005,115 @@ public sealed class PCS5Server : IDisposable
             {
                 using var doc = await ReadJsonDocAsync(req);
                 string name = doc.RootElement.TryGetProperty("displayName", out var np) ? (np.GetString()?.Trim() ?? "") : "";
+                string themePreset = doc.RootElement.TryGetProperty("preset", out var prP) ? (prP.GetString()?.Trim() ?? "ps5-classic") : "ps5-classic";
                 if (string.IsNullOrWhiteSpace(name)) name = $"Jogador {Random.Shared.Next(2, 99)}";
                 var cfg = _storage.LoadConfig();
                 EnsureUsersInitialized(cfg);
                 SaveActiveUserSnapshot(cfg);
                 string newId = "usr-" + Guid.NewGuid().ToString("N")[..8];
                 string mcdName = $"Mcd-{newId}.ps2";
-                Directory.CreateDirectory(cfg.MemcardsDir);
-                string mcdPath = Path.Combine(cfg.MemcardsDir, mcdName);
-                if (!File.Exists(mcdPath))
+                await EnsureMemcardFileExistsAsync(cfg.MemcardsDir, mcdName);
+                var palette = GetProfilePresetPalette(themePreset, cfg.Users.Count);
+                var freshCust = new CustomizationConfig
                 {
-                    byte[] blank = new byte[8 * 1024 * 1024];
-                    Array.Fill(blank, (byte)0xFF);
-                    await File.WriteAllBytesAsync(mcdPath, blank);
-                }
-                var gradients = new[]
-                {
-                    "linear-gradient(135deg, #0070d1 0%, #38bdf8 100%)",
-                    "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)",
-                    "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
-                    "linear-gradient(135deg, #10b981 0%, #06b6d4 100%)",
+                    Preset = palette.preset,
+                    AccentColor = palette.accent,
+                    AvatarGradient = palette.grad,
                 };
+                var freshSettings = CaptureSettingsSnapshot(cfg);
+                freshSettings.Customization = freshCust;
+                freshSettings.ActivityCards = new List<ActivityCardEntry>();
+                freshSettings.RaUsername = "";
+                freshSettings.RaToken = "";
+                freshSettings.RaApiKey = "";
+                freshSettings.RaScore = 0;
+                freshSettings.RaSoftcoreScore = 0;
+
                 var user = new UserAccountEntry
                 {
                     Id = newId,
                     DisplayName = name,
-                    AvatarGradient = gradients[cfg.Users.Count % gradients.Length],
+                    AvatarGradient = palette.grad,
                     MemcardSlot1 = mcdName,
-                    Profile = new ProfileConfig { DisplayName = name, Handle = name.ToLowerInvariant().Replace(' ', '.') + ".ps2" },
+                    Profile = new ProfileConfig
+                    {
+                        DisplayName = name,
+                        Handle = name.ToLowerInvariant().Replace(' ', '.') + ".ps2",
+                        PrimaryColor = palette.primary,
+                        AccentColor = palette.accent,
+                        BannerGradient = palette.grad,
+                        AvatarDecoration = palette.deco,
+                        NameStyle = palette.nameStyle,
+                        ProfileEffect = palette.effect,
+                    },
+                    Settings = freshSettings,
                 };
                 cfg.Users.Add(user);
+                if (cfg.Users.Count >= 2) cfg.ShowUserSelectOnBoot = true;
                 ApplyUserToConfig(cfg, user);
                 _storage.SaveConfig(cfg);
                 await SendJsonAsync(res, 200, new { ok = true, activeUserId = cfg.ActiveUserId, user });
+                return;
+            }
+
+            if (path == "/api/users/rename" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string targetId = doc.RootElement.TryGetProperty("userId", out var up) ? (up.GetString() ?? "") : "";
+                string newName = doc.RootElement.TryGetProperty("displayName", out var np) ? (np.GetString()?.Trim() ?? "") : "";
+                if (string.IsNullOrWhiteSpace(newName))
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, error = "Informe um nome válido." });
+                    return;
+                }
+                var cfg = _storage.LoadConfig();
+                EnsureUsersInitialized(cfg);
+                var target = cfg.Users.FirstOrDefault(u => u.Id == targetId);
+                if (target == null)
+                {
+                    await SendJsonAsync(res, 404, new { ok = false, error = "Perfil não encontrado." });
+                    return;
+                }
+                target.DisplayName = newName;
+                target.Profile.DisplayName = newName;
+                if (target.Id == cfg.ActiveUserId)
+                {
+                    cfg.Username = newName;
+                    cfg.Profile.DisplayName = newName;
+                }
+                _storage.SaveConfig(cfg);
+                await SendJsonAsync(res, 200, new { ok = true, displayName = newName });
+                return;
+            }
+
+            if (path == "/api/users/duplicate" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string sourceId = doc.RootElement.TryGetProperty("userId", out var up) ? (up.GetString() ?? "") : "";
+                var cfg = _storage.LoadConfig();
+                EnsureUsersInitialized(cfg);
+                SaveActiveUserSnapshot(cfg);
+                var src = cfg.Users.FirstOrDefault(u => u.Id == sourceId);
+                if (src == null)
+                {
+                    await SendJsonAsync(res, 404, new { ok = false, error = "Perfil de origem não encontrado." });
+                    return;
+                }
+                string newId = "usr-" + Guid.NewGuid().ToString("N")[..8];
+                string mcdName = $"Mcd-{newId}.ps2";
+                await EnsureMemcardFileExistsAsync(cfg.MemcardsDir, mcdName);
+
+                var copy = CloneJson(src);
+                copy.Id = newId;
+                copy.DisplayName = $"{src.DisplayName} (Cópia)";
+                copy.Profile.DisplayName = copy.DisplayName;
+                copy.MemcardSlot1 = mcdName;
+                copy.PlayTimes = new Dictionary<string, int>();
+                copy.RecentGames = new List<RecentGameEntry>();
+                cfg.Users.Add(copy);
+                if (cfg.Users.Count >= 2) cfg.ShowUserSelectOnBoot = true;
+                _storage.SaveConfig(cfg);
+                await SendJsonAsync(res, 200, new { ok = true, userId = newId, displayName = copy.DisplayName });
                 return;
             }
 
@@ -1020,7 +1132,7 @@ public sealed class PCS5Server : IDisposable
                 SaveActiveUserSnapshot(cfg);
                 ApplyUserToConfig(cfg, target);
                 _storage.SaveConfig(cfg);
-                await SendJsonAsync(res, 200, new { ok = true, activeUserId = cfg.ActiveUserId, displayName = target.DisplayName });
+                await SendJsonAsync(res, 200, new { ok = true, activeUserId = cfg.ActiveUserId, displayName = target.DisplayName, language = cfg.Language });
                 return;
             }
 
@@ -1030,14 +1142,19 @@ public sealed class PCS5Server : IDisposable
                 string targetId = doc.RootElement.TryGetProperty("userId", out var up) ? (up.GetString() ?? "") : "";
                 var cfg = _storage.LoadConfig();
                 EnsureUsersInitialized(cfg);
-                if (cfg.Users.Count <= 1 || targetId == cfg.ActiveUserId)
+                if (cfg.Users.Count <= 1)
                 {
-                    await SendJsonAsync(res, 200, new { ok = false, error = "Não é possível remover o usuário ativo ou o único perfil." });
+                    await SendJsonAsync(res, 200, new { ok = false, error = "Você precisa manter pelo menos 1 perfil no PCS5." });
                     return;
                 }
+                bool deletingActive = targetId == cfg.ActiveUserId;
                 cfg.Users.RemoveAll(u => u.Id == targetId);
+                if (deletingActive && cfg.Users.Count > 0)
+                {
+                    ApplyUserToConfig(cfg, cfg.Users[0]);
+                }
                 _storage.SaveConfig(cfg);
-                await SendJsonAsync(res, 200, new { ok = true });
+                await SendJsonAsync(res, 200, new { ok = true, activeUserId = cfg.ActiveUserId });
                 return;
             }
 
@@ -1701,6 +1818,8 @@ public sealed class PCS5Server : IDisposable
                 {
                     cfg = _storage.LoadConfig();
                     ApplyConfigPatch(cfg, bodyStr);
+                    EnsureUsersInitialized(cfg);
+                    SaveActiveUserSnapshot(cfg);
                     _storage.SaveConfig(cfg);
                     ConfigureEngines(cfg);
                     SyncPatchedKeysToPcsx2Ini(bodyStr, cfg);
@@ -2650,6 +2769,75 @@ public sealed class PCS5Server : IDisposable
         _storage.SaveConfig(cfg);
     }
 
+    private static T CloneJson<T>(T value)
+    {
+        string raw = JsonSerializer.Serialize(value, PCS5Storage.JsonOpts);
+        return JsonSerializer.Deserialize<T>(raw, PCS5Storage.JsonOpts)!;
+    }
+
+    private static async Task EnsureMemcardFileExistsAsync(string memcardsDir, string mcdName)
+    {
+        Directory.CreateDirectory(memcardsDir);
+        string mcdPath = Path.Combine(memcardsDir, mcdName);
+        if (!File.Exists(mcdPath))
+        {
+            byte[] blank = new byte[8 * 1024 * 1024];
+            Array.Fill(blank, (byte)0xFF);
+            await File.WriteAllBytesAsync(mcdPath, blank);
+        }
+    }
+
+    private static (string preset, string primary, string accent, string grad, string deco, string nameStyle, string effect) GetProfilePresetPalette(string key, int idx)
+    {
+        return key switch
+        {
+            "sakura" => ("crimson-ds", "#260f1c", "#f472b6", "linear-gradient(135deg, #2a0f1f 0%, #f472b6 100%)", "sakura", "sakura", "sakura"),
+            "gold" => ("obsidian-gold", "#1b140a", "#facc15", "linear-gradient(135deg, #1c160c 0%, #facc15 100%)", "gold-aura", "gold", "ps5-dust"),
+            "emerald" => ("emerald-pulse", "#071d15", "#34d399", "linear-gradient(135deg, #072219 0%, #34d399 100%)", "emerald-plasma", "cyber", "matrix"),
+            "violet" => ("violet-neon", "#170e2e", "#a855f7", "linear-gradient(135deg, #1b1033 0%, #a855f7 100%)", "glitch", "cyber", "cyber-rain"),
+            _ => (idx % 4) switch
+            {
+                1 => ("crimson-ds", "#260f1c", "#f472b6", "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)", "sakura", "sakura", "sakura"),
+                2 => ("obsidian-gold", "#1b140a", "#facc15", "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)", "gold-aura", "gold", "ps5-dust"),
+                3 => ("emerald-pulse", "#071d15", "#34d399", "linear-gradient(135deg, #10b981 0%, #06b6d4 100%)", "emerald-plasma", "neon", "stars"),
+                _ => ("ps5-classic", "#0f172a", "#38bdf8", "linear-gradient(135deg, #0070d1 0%, #38bdf8 100%)", "ps5-ring", "neon", "ps5-dust"),
+            }
+        };
+    }
+
+    private static UserSettingsSnapshot CaptureSettingsSnapshot(PCS5ConfigData cfg) => new()
+    {
+        HasSnapshot = true,
+        Language = cfg.Language,
+        Renderer = cfg.Renderer,
+        Upscale = cfg.Upscale,
+        Widescreen = cfg.Widescreen,
+        LinearFilter = cfg.LinearFilter,
+        FrameLimiter = cfg.FrameLimiter,
+        SpeedMultiplier = cfg.SpeedMultiplier,
+        Vsync = cfg.Vsync,
+        Anisotropy = cfg.Anisotropy,
+        NoInterlacing = cfg.NoInterlacing,
+        ShowFps = cfg.ShowFps,
+        ShowResolution = cfg.ShowResolution,
+        EmuVolume = cfg.EmuVolume,
+        FastBoot = cfg.FastBoot,
+        Cheats = cfg.Cheats,
+        UiAudio = cfg.UiAudio,
+        ObsGameCaptureMode = cfg.ObsGameCaptureMode,
+        RewindEnabled = cfg.RewindEnabled,
+        ControllerLayout = cfg.ControllerLayout,
+        SwapConfirmCancel = cfg.SwapConfirmCancel,
+        PerformanceProfile = cfg.PerformanceProfile,
+        RaUsername = cfg.RaUsername,
+        RaToken = cfg.RaToken,
+        RaApiKey = cfg.RaApiKey,
+        RaScore = cfg.RaScore,
+        RaSoftcoreScore = cfg.RaSoftcoreScore,
+        Customization = CloneJson(cfg.Customization),
+        ActivityCards = CloneJson(cfg.ActivityCards),
+    };
+
     private static void SaveActiveUserSnapshot(PCS5ConfigData cfg)
     {
         var cur = cfg.Users.FirstOrDefault(u => u.Id == cfg.ActiveUserId);
@@ -2660,22 +2848,61 @@ public sealed class PCS5Server : IDisposable
         cur.MemcardSlot1 = cfg.MemcardSlot1;
         cur.Favorites = new List<string>(cfg.Favorites);
         cur.PlayTimes = new Dictionary<string, int>(cfg.PlayTimes);
-        cur.RecentGames = new List<RecentGameEntry>(cfg.RecentGames);
-        cur.Profile = cfg.Profile;
+        cur.RecentGames = CloneJson(cfg.RecentGames);
+        cur.Profile = CloneJson(cfg.Profile);
+        cur.Settings = CaptureSettingsSnapshot(cfg);
     }
 
     private void ApplyUserToConfig(PCS5ConfigData cfg, UserAccountEntry user)
     {
         cfg.ActiveUserId = user.Id;
         cfg.Username = user.DisplayName;
-        cfg.Customization.AvatarImage = user.AvatarImage;
-        cfg.Customization.AvatarGradient = user.AvatarGradient;
         cfg.MemcardSlot1 = user.MemcardSlot1;
         cfg.Favorites = new List<string>(user.Favorites);
         cfg.PlayTimes = new Dictionary<string, int>(user.PlayTimes);
-        cfg.RecentGames = new List<RecentGameEntry>(user.RecentGames);
-        cfg.Profile = user.Profile;
+        cfg.RecentGames = CloneJson(user.RecentGames);
+        cfg.Profile = CloneJson(user.Profile);
+
+        if (user.Settings != null && user.Settings.HasSnapshot)
+        {
+            var s = user.Settings;
+            cfg.Language = s.Language;
+            cfg.Renderer = s.Renderer;
+            cfg.Upscale = s.Upscale;
+            cfg.Widescreen = s.Widescreen;
+            cfg.LinearFilter = s.LinearFilter;
+            cfg.FrameLimiter = s.FrameLimiter;
+            cfg.SpeedMultiplier = s.SpeedMultiplier;
+            cfg.Vsync = s.Vsync;
+            cfg.Anisotropy = s.Anisotropy;
+            cfg.NoInterlacing = s.NoInterlacing;
+            cfg.ShowFps = s.ShowFps;
+            cfg.ShowResolution = s.ShowResolution;
+            cfg.EmuVolume = s.EmuVolume;
+            cfg.FastBoot = s.FastBoot;
+            cfg.Cheats = s.Cheats;
+            cfg.UiAudio = s.UiAudio;
+            cfg.ObsGameCaptureMode = s.ObsGameCaptureMode;
+            cfg.RewindEnabled = s.RewindEnabled;
+            cfg.ControllerLayout = s.ControllerLayout;
+            cfg.SwapConfirmCancel = s.SwapConfirmCancel;
+            cfg.PerformanceProfile = s.PerformanceProfile;
+            cfg.RaUsername = s.RaUsername;
+            cfg.RaToken = s.RaToken;
+            cfg.RaApiKey = s.RaApiKey;
+            cfg.RaScore = s.RaScore;
+            cfg.RaSoftcoreScore = s.RaSoftcoreScore;
+            cfg.Customization = CloneJson(s.Customization);
+            cfg.ActivityCards = CloneJson(s.ActivityCards);
+        }
+
+        cfg.Customization.AvatarImage = user.AvatarImage;
+        cfg.Customization.AvatarGradient = user.AvatarGradient;
+
         _pcsx2.ApplyIniKey("MemoryCards", "Slot1_Filename", user.MemcardSlot1);
+        _pcsx2.ApplyIniKey("EmuCore/GS", "upscale_multiplier", cfg.Upscale.ToString());
+        _pcsx2.ApplyIniKey("EmuCore/GS", "AspectRatio", cfg.Widescreen ? "16:9" : "4:3");
+        _pcsx2.ApplyIniKey("EmuCore", "EnableCheats", cfg.Cheats ? "true" : "false");
     }
 
     private async Task<object> BuildGameTrophiesAsync(PCS5ConfigData cfg, string serial, string title)

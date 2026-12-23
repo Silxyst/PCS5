@@ -1,4 +1,13 @@
 // language: JavaScript, file: web-ps5-ui/public/app.js, target: PCS5 PlayStation 5 Console OS
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 const state = {
   config: null,
   games: [],
@@ -338,12 +347,21 @@ async function loadAll() {
 
   syncConfigUI();
   applyCustomization();
+  if (window.pcs5I18n && state.config.language && window.pcs5I18n.current !== state.config.language) {
+    window.pcs5I18n.apply(state.config.language);
+  }
   refreshConnectedPads();
   renderCarousel();
   renderHero();
   renderProjectStatus(projectStatus);
   renderSystemStats(systemStats);
   renderLibraryGrid();
+  if (typeof maybeShowBootUserSelect === 'function') {
+    const splash = $('boot-splash');
+    if (bootDismissed || !splash || splash.classList.contains('hidden')) {
+      maybeShowBootUserSelect();
+    }
+  }
 }
 
 function applyCustomization() {
@@ -1259,6 +1277,7 @@ function closeAllModals(silent = false) {
   state.userSwitcherOpen = false;
   state.systemUpdateOpen = false;
   if (typeof stopUpdateCountdown === 'function') stopUpdateCountdown();
+  if (typeof stopProfileEffectCanvas === 'function') stopProfileEffectCanvas();
   if (!silent && window.__pcs5SetLiveGameBg) window.__pcs5SetLiveGameBg(null);
   $('control-center').classList.remove('open');
   $('modal-settings').classList.remove('open');
@@ -1487,8 +1506,12 @@ function dismissBoot() {
   window.ps5Audio.playBoot();
   splash.classList.add('boot-exiting');
   setTimeout(() => {
+    if (typeof maybeShowBootUserSelect === 'function') maybeShowBootUserSelect();
+  }, 420);
+  setTimeout(() => {
     splash.classList.add('hidden');
     splash.classList.remove('boot-exiting');
+    if (typeof maybeShowBootUserSelect === 'function') maybeShowBootUserSelect();
   }, 880);
 }
 
@@ -2592,7 +2615,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  const anyModal = state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen;
+  const anyModal = state.settingsOpen || state.libraryOpen || state.projectOpen || state.wizardOpen || state.galleryOpen || state.switcherOpen || state.gameOptionsOpen || state.hwMonOpen || state.userSwitcherOpen || state.profileOpen || state.trophiesOpen || state.storeOpen || state.netplayOpen || state.guideOpen || state.systemUpdateOpen;
 
   if (emuActive && !anyModal && !state.controlCenterOpen) {
     if (e.key === 'Tab') {
@@ -2897,7 +2920,7 @@ const GP_FOCUSABLE_SELECTOR = [
   '.preset-card',
   '.switcher-item',
   '.cc-tile',
-  '.usw-card',
+  '.usw-profile-item',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
@@ -3657,8 +3680,14 @@ const PROF_PRESETS = {
   sakura: { primaryColor: '#240c1a', accentColor: '#f472b6', avatarDecoration: 'sakura', nameStyle: 'sakura', profileEffect: 'sakura' },
   crimson: { primaryColor: '#220910', accentColor: '#f43f5e', avatarDecoration: 'cyber-flame', nameStyle: 'bold-tech', profileEffect: 'sakura' },
   violet: { primaryColor: '#170d2b', accentColor: '#a855f7', avatarDecoration: 'glitch', nameStyle: 'cyber', profileEffect: 'cyber-rain' },
-  gold: { primaryColor: '#1b140a', accentColor: '#facc15', avatarDecoration: 'gold-aura', nameStyle: 'gold', profileEffect: 'ps5-dust' },
+  gold: { primaryColor: '#1b140a', accentColor: '#facc15', avatarDecoration: 'gold-aura', nameStyle: 'gold', profileEffect: 'ps5-dust', nameplate: 'gold-foil', cardStyle: 'glass' },
+  emerald: { primaryColor: '#071d15', accentColor: '#34d399', avatarDecoration: 'emerald-plasma', nameStyle: 'cyber', profileEffect: 'matrix', nameplate: 'cyber-grid', cardStyle: 'neon-border' },
+  frost: { primaryColor: '#0a1826', accentColor: '#7dd3fc', avatarDecoration: 'frost-crystal', nameStyle: 'ice', profileEffect: 'snow', nameplate: 'ps5-wave', cardStyle: 'glass' },
+  sunset: { primaryColor: '#210e24', accentColor: '#fb923c', avatarDecoration: 'holographic', nameStyle: 'rainbow', profileEffect: 'aurora', nameplate: 'sakura-bloom', cardStyle: 'neon-border' },
 };
+
+let profLinksDraft = [];
+let profCurrentBannerImage = '';
 
 function stopProfileEffectCanvas() {
   if (profEffectAnimId) {
@@ -3687,37 +3716,75 @@ function startProfileEffectCanvas(effectName) {
     return;
   }
 
-  const count = profCurrentEffect === 'sakura' ? 22 : profCurrentEffect === 'cyber-rain' ? 28 : 30;
-  profEffectParticles = Array.from({ length: count }, () => ({
+  const count = profCurrentEffect === 'sakura' ? 22 : profCurrentEffect === 'cyber-rain' || profCurrentEffect === 'matrix' ? 30 : profCurrentEffect === 'aurora' ? 4 : 32;
+  profEffectParticles = Array.from({ length: count }, (_, idx) => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
-    vx: profCurrentEffect === 'sakura' ? (Math.random() - 0.35) * 0.9 : (Math.random() - 0.5) * 0.35,
-    vy: profCurrentEffect === 'cyber-rain' ? 2.4 + Math.random() * 2.4 : profCurrentEffect === 'sakura' ? 0.8 + Math.random() * 1.1 : -(0.25 + Math.random() * 0.55),
-    size: profCurrentEffect === 'sakura' ? 4 + Math.random() * 5 : 1.5 + Math.random() * 2.5,
+    vx: profCurrentEffect === 'sakura' ? (Math.random() - 0.35) * 0.9 : profCurrentEffect === 'snow' ? (Math.random() - 0.5) * 0.45 : (Math.random() - 0.5) * 0.35,
+    vy: (profCurrentEffect === 'cyber-rain' || profCurrentEffect === 'matrix')
+      ? 2.2 + Math.random() * 2.5
+      : (profCurrentEffect === 'sakura' || profCurrentEffect === 'snow')
+        ? 0.65 + Math.random() * 1.15
+        : -(0.35 + Math.random() * 0.85),
+    size: profCurrentEffect === 'sakura' ? 4 + Math.random() * 5 : profCurrentEffect === 'snow' ? 1.8 + Math.random() * 3 : 1.5 + Math.random() * 2.8,
     rot: Math.random() * Math.PI * 2,
     vrot: (Math.random() - 0.5) * 0.05,
     alpha: 0.35 + Math.random() * 0.55,
+    phase: idx * 1.4 + Math.random() * Math.PI,
+    glyph: String.fromCharCode(0x30A0 + Math.floor(Math.random() * 64)),
   }));
 
+  let frameT = 0;
   const tick = () => {
     if (!state.profileOpen || profCurrentEffect === 'none') {
       stopProfileEffectCanvas();
       return;
     }
+    frameT += 0.018;
+    const r = canvas.getBoundingClientRect();
+    if (r.width > 100 && (Math.abs(canvas.width - r.width) > 4 || Math.abs(canvas.height - r.height) > 4)) {
+      canvas.width = Math.floor(r.width);
+      canvas.height = Math.floor(r.height);
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (profCurrentEffect === 'aurora') {
+      for (let i = 0; i < profEffectParticles.length; i++) {
+        const p = profEffectParticles[i];
+        const y = (canvas.height * 0.22) + i * 55 + Math.sin(frameT + p.phase) * 26;
+        const grad = ctx.createLinearGradient(0, y - 40, canvas.width, y + 40);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        grad.addColorStop(0.35, i % 2 === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(168, 85, 247, 0.15)');
+        grad.addColorStop(0.68, i % 2 === 0 ? 'rgba(52, 211, 153, 0.14)' : 'rgba(244, 114, 182, 0.14)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= canvas.width; x += 40) {
+          ctx.lineTo(x, y + Math.sin(x * 0.012 + frameT * 1.4 + p.phase) * 18);
+        }
+        ctx.lineTo(canvas.width, y + 70);
+        ctx.lineTo(0, y + 70);
+        ctx.closePath();
+        ctx.fill();
+      }
+      profEffectAnimId = requestAnimationFrame(tick);
+      return;
+    }
+
     for (const pt of profEffectParticles) {
-      pt.x += pt.vx;
+      pt.x += pt.vx + (profCurrentEffect === 'embers' ? Math.sin(frameT * 2 + pt.phase) * 0.45 : 0);
       pt.y += pt.vy;
       pt.rot += pt.vrot;
-      if (pt.y > canvas.height + 12) { pt.y = -10; pt.x = Math.random() * canvas.width; }
-      if (pt.y < -12) { pt.y = canvas.height + 10; pt.x = Math.random() * canvas.width; }
-      if (pt.x > canvas.width + 12) pt.x = -10;
-      if (pt.x < -12) pt.x = canvas.width + 10;
+      if (pt.y > canvas.height + 14) { pt.y = -10; pt.x = Math.random() * canvas.width; }
+      if (pt.y < -14) { pt.y = canvas.height + 10; pt.x = Math.random() * canvas.width; }
+      if (pt.x > canvas.width + 14) pt.x = -10;
+      if (pt.x < -14) pt.x = canvas.width + 10;
 
       ctx.save();
-      ctx.globalAlpha = pt.alpha;
+      ctx.globalAlpha = profCurrentEffect === 'stars' ? pt.alpha * (0.55 + 0.45 * Math.sin(frameT * 3 + pt.phase)) : pt.alpha;
       ctx.translate(pt.x, pt.y);
-      ctx.rotate(pt.rot);
+      ctx.rotate(profCurrentEffect === 'matrix' || profCurrentEffect === 'cyber-rain' ? 0 : pt.rot);
       if (profCurrentEffect === 'sakura') {
         ctx.fillStyle = '#f9a8d4';
         ctx.beginPath();
@@ -3726,6 +3793,22 @@ function startProfileEffectCanvas(effectName) {
       } else if (profCurrentEffect === 'cyber-rain') {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(0, 0, 1.5, pt.size * 4.5);
+      } else if (profCurrentEffect === 'matrix') {
+        ctx.fillStyle = '#34d399';
+        ctx.font = '11px Consolas, monospace';
+        ctx.fillText(pt.glyph, 0, 0);
+      } else if (profCurrentEffect === 'embers') {
+        ctx.fillStyle = pt.size > 3 ? '#fb923c' : '#facc15';
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (profCurrentEffect === 'snow') {
+        ctx.fillStyle = '#f0f9ff';
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size * 0.85, 0, Math.PI * 2);
+        ctx.fill();
       } else if (profCurrentEffect === 'stars') {
         ctx.fillStyle = '#e0f2fe';
         ctx.beginPath();
@@ -3744,12 +3827,116 @@ function startProfileEffectCanvas(effectName) {
   profEffectAnimId = requestAnimationFrame(tick);
 }
 
+function renderProfileBannerLive(bannerPath, primaryColor, accentColor) {
+  const bannerEl = $('prof-banner');
+  const vidEl = $('prof-banner-video');
+  if (!bannerEl) return;
+  const raw = String(bannerPath || '').trim();
+  if (raw && isVideoWallpaperPath(raw) && vidEl) {
+    const url = resolveWallpaperUrl(raw);
+    bannerEl.style.backgroundImage = '';
+    bannerEl.style.background = '#050812';
+    if (vidEl.dataset.src !== url) {
+      vidEl.dataset.src = url;
+      vidEl.src = url;
+    }
+    vidEl.classList.remove('hidden');
+    vidEl.play().catch(() => {});
+  } else {
+    if (vidEl) {
+      vidEl.classList.add('hidden');
+      try { vidEl.pause(); } catch {}
+      vidEl.removeAttribute('src');
+      vidEl.dataset.src = '';
+    }
+    if (raw) {
+      bannerEl.style.background = '';
+      bannerEl.style.backgroundImage = `url('${resolveWallpaperUrl(raw)}')`;
+      bannerEl.style.backgroundSize = 'cover';
+      bannerEl.style.backgroundPosition = 'center';
+    } else {
+      bannerEl.style.backgroundImage = '';
+      bannerEl.style.background = `linear-gradient(135deg, ${primaryColor || '#003791'} 0%, ${accentColor || '#38bdf8'} 100%)`;
+    }
+  }
+}
+
+function renderProfileLinksUI(links) {
+  const safeLinks = Array.isArray(links) ? links : [];
+  const editList = $('prof-edit-links-list');
+  if (editList) {
+    editList.innerHTML = '';
+    for (let i = 0; i < safeLinks.length; i++) {
+      const lk = safeLinks[i];
+      const row = document.createElement('div');
+      row.className = 'dprof-edit-link-row';
+      row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🔗 ${escapeHtml(lk.label || lk.url)}</span><button type="button" class="dprof-link-del" title="Remover">×</button>`;
+      row.querySelector('button')?.addEventListener('click', async () => {
+        profLinksDraft = profLinksDraft.filter((_, idx) => idx !== i);
+        renderProfileLinksUI(profLinksDraft);
+        await api('/api/profile', { method: 'POST', body: JSON.stringify({ socialLinks: profLinksDraft }) });
+      });
+      editList.appendChild(row);
+    }
+  }
+
+  const cardBox = $('prof-links-box');
+  const cardLinks = $('prof-card-links');
+  if (cardBox && cardLinks) {
+    cardLinks.innerHTML = '';
+    cardBox.classList.toggle('hidden', safeLinks.length === 0);
+    for (const lk of safeLinks) {
+      const a = document.createElement('a');
+      a.className = 'dprof-social-pill';
+      a.href = lk.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `<span>🔗 ${escapeHtml(lk.label || lk.url)}</span><span style="opacity:0.6;">↗</span>`;
+      cardLinks.appendChild(a);
+    }
+  }
+}
+
+function renderProfileBadgesLive(dataBadges, customBadge) {
+  const badgesEl = $('prof-badges');
+  if (!badgesEl) return;
+  badgesEl.innerHTML = '';
+  if (customBadge && customBadge.trim()) {
+    const cPill = document.createElement('span');
+    cPill.className = 'profile-badge-pill profile-badge-custom';
+    cPill.textContent = customBadge.trim();
+    badgesEl.appendChild(cPill);
+  }
+  for (const b of (dataBadges || [])) {
+    const pill = document.createElement('span');
+    pill.className = 'profile-badge-pill';
+    pill.title = b.desc || b.label;
+    pill.textContent = `${b.icon} ${b.label}`;
+    badgesEl.appendChild(pill);
+  }
+}
+
 function applyProfileLiveVisuals(p) {
   const shell = $('dprof-shell');
   if (shell) {
     shell.style.setProperty('--prof-primary', p.primaryColor || '#111626');
     shell.style.setProperty('--prof-accent', p.accentColor || '#58c4ff');
   }
+
+  const cardEl = $('dprof-card');
+  if (cardEl) {
+    cardEl.className = `dprof-card card-style-${p.cardStyle || 'glass'}`;
+  }
+
+  const npEl = $('prof-nameplate-strip');
+  if (npEl) {
+    npEl.className = 'dprof-nameplate-strip';
+    if (p.nameplate && p.nameplate !== 'none') {
+      npEl.classList.add(`np-${p.nameplate}`);
+    }
+  }
+
+  renderProfileBannerLive(profCurrentBannerImage, p.primaryColor, p.accentColor);
 
   const decoEl = $('prof-avatar-deco');
   if (decoEl) {
@@ -3769,11 +3956,16 @@ function applyProfileLiveVisuals(p) {
   }
 
   setElText('prof-handle', p.handle || 'an0n.ps2');
-  setElText('prof-pronouns', p.pronouns || '');
+  const pronounsVal = (p.pronouns || '').trim();
+  setElText('prof-pronouns', pronounsVal);
+  const sepEl = $('prof-pronouns-sep');
+  if (sepEl) sepEl.style.display = pronounsVal ? '' : 'none';
+
   const clanEl = $('prof-clan-pill');
   if (clanEl) {
     const clan = (p.clanTag || '').trim();
-    clanEl.textContent = `💎 ${clan || 'PCS5'}`;
+    const icon = (p.clanIcon || '💎').trim();
+    clanEl.textContent = `${icon} ${clan || 'PCS5'}`;
     clanEl.style.display = clan ? '' : 'none';
   }
   setElText('prof-bio', p.bio || 'Sem bio definida ainda.');
@@ -3790,6 +3982,7 @@ function applyProfileLiveVisuals(p) {
     dotEl.className = `profile-status-dot ${mode}`;
   }
 
+  renderProfileBadgesLive(lastProfileData ? lastProfileData.badges : [], p.customBadge || '');
   startProfileEffectCanvas(p.profileEffect || 'none');
 }
 
@@ -3826,7 +4019,7 @@ function renderFavoriteGameWidget(favId, favNote, favTags) {
       const chip = document.createElement('span');
       chip.className = 'dprof-tag-chip';
       chip.title = 'Clique para remover tag';
-      chip.innerHTML = `<span>${tag}</span><span style="opacity:0.65;">×</span>`;
+      chip.innerHTML = `<span>${escapeHtml(tag)}</span><span style="opacity:0.65;">×</span>`;
       chip.addEventListener('click', async () => {
         profTagsDraft = profTagsDraft.filter((t) => t !== tag);
         renderFavoriteGameWidget($('prof-fav-game-select')?.value || favId, $('prof-fav-note')?.value || favNote, profTagsDraft);
@@ -3851,7 +4044,7 @@ function renderProfileFavoritesTab() {
     card.className = 'dprof-fav-mini';
     card.innerHTML = `
       <div style="height:105px; border-radius:8px; background:${g.coverUrl ? `url('${g.coverUrl}') center/cover` : 'linear-gradient(135deg,#1e293b,#0f172a)'};"></div>
-      <strong style="font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${g.title}</strong>
+      <strong style="font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.title)}</strong>
       <button class="btn-pill" style="height:28px; font-size:11.5px;">▶ Jogar</button>
     `;
     card.querySelector('button')?.addEventListener('click', () => {
@@ -3883,34 +4076,27 @@ async function refreshProfileModal() {
     lastProfileData = data;
     const p = data.profile || {};
     profTagsDraft = Array.isArray(p.favoriteGameTags) ? [...p.favoriteGameTags] : ['Clássico 10/10', 'Rodando em 4K'];
+    profLinksDraft = Array.isArray(p.socialLinks) ? p.socialLinks.map((x) => ({ label: x.label || '', url: x.url || '' })) : [];
+    profCurrentBannerImage = p.bannerImage || '';
 
     // Fill left sidebar inputs
     setElVal('prof-edit-name', p.displayName || data.username || 'AN0N');
     setElVal('prof-edit-handle', p.handle || 'an0n.ps2');
+    setElVal('prof-edit-clan-icon', p.clanIcon || '💎');
     setElVal('prof-edit-clan', p.clanTag || 'PCS5');
     setElVal('prof-edit-pronouns', p.pronouns || 'PS2 Legend');
     setElVal('prof-edit-status-mode', p.statusMode || 'online');
     setElVal('prof-edit-custom-status', p.customStatus || '');
+    setElVal('prof-edit-custom-badge', p.customBadge || '');
     setElVal('prof-edit-bio', p.bio || '');
     setElVal('prof-edit-deco', p.avatarDecoration || 'ps5-ring');
+    setElVal('prof-edit-nameplate', p.nameplate || 'none');
     setElVal('prof-edit-name-style', p.nameStyle || 'default');
     setElVal('prof-edit-effect', p.profileEffect || 'ps5-dust');
+    setElVal('prof-edit-card-style', p.cardStyle || 'glass');
     setElVal('prof-edit-primary', p.primaryColor || '#111626');
     setElVal('prof-edit-accent', p.accentColor || '#58c4ff');
     setElVal('prof-private-note', p.privateNote || '');
-
-    const bannerEl = $('prof-banner');
-    if (bannerEl) {
-      if (p.bannerImage) {
-        bannerEl.style.background = '';
-        bannerEl.style.backgroundImage = `url('/api/cover?file=${encodeURIComponent(p.bannerImage)}')`;
-        bannerEl.style.backgroundSize = 'cover';
-        bannerEl.style.backgroundPosition = 'center';
-      } else {
-        bannerEl.style.backgroundImage = '';
-        bannerEl.style.background = p.bannerGradient || `linear-gradient(135deg, ${p.primaryColor || '#003791'} 0%, ${p.accentColor || '#38bdf8'} 100%)`;
-      }
-    }
 
     const avEl = $('prof-avatar');
     if (avEl) {
@@ -3928,6 +4114,7 @@ async function refreshProfileModal() {
     }
 
     setElText('prof-member-since', p.joinedAt || 'dez. 2026');
+    renderProfileLinksUI(profLinksDraft);
     applyProfileLiveVisuals(p);
 
     const st = data.stats || {};
@@ -3938,18 +4125,6 @@ async function refreshProfileModal() {
     setElText('prof-stat-saves', String(st.savesCount ?? 0));
     setElText('prof-stat-clips', String(st.capturesCount ?? 0));
     setElText('prof-conn-ra', data.raUsername ? `🏆 RA: ${data.raUsername}` : '🏆 RetroAchievements (Não conectado)');
-
-    const badgesEl = $('prof-badges');
-    if (badgesEl) {
-      badgesEl.innerHTML = '';
-      for (const b of (data.badges || [])) {
-        const pill = document.createElement('span');
-        pill.className = 'profile-badge-pill';
-        pill.title = b.desc || b.label;
-        pill.textContent = `${b.icon} ${b.label}`;
-        badgesEl.appendChild(pill);
-      }
-    }
 
     const recEl = $('prof-recent-list');
     if (recEl) {
@@ -3962,7 +4137,7 @@ async function refreshProfileModal() {
           const item = document.createElement('div');
           item.className = 'profile-recent-item';
           const when = r.lastPlayedAt ? new Date(r.lastPlayedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-          item.innerHTML = `<span><strong>${r.title}</strong> <small style="color:var(--ps5-muted);">(${r.serial || 'PS2'})</small></span><small style="color:var(--prof-accent, #58c4ff);">${when}</small>`;
+          item.innerHTML = `<span><strong>${escapeHtml(r.title)}</strong> <small style="color:var(--ps5-muted);">(${escapeHtml(r.serial || 'PS2')})</small></span><small style="color:var(--prof-accent, #58c4ff);">${escapeHtml(when)}</small>`;
           recEl.appendChild(item);
         }
       }
@@ -3974,20 +4149,28 @@ async function refreshProfileModal() {
 }
 
 function collectProfileDraft() {
+  const pri = $('prof-edit-primary')?.value || '#111626';
+  const acc = $('prof-edit-accent')?.value || '#58c4ff';
   return {
     displayName: $('prof-edit-name')?.value || 'AN0N',
     handle: $('prof-edit-handle')?.value || 'an0n.ps2',
+    clanIcon: $('prof-edit-clan-icon')?.value || '💎',
     clanTag: $('prof-edit-clan')?.value || '',
     pronouns: $('prof-edit-pronouns')?.value || '',
     statusMode: $('prof-edit-status-mode')?.value || 'online',
     customStatus: $('prof-edit-custom-status')?.value || '',
+    customBadge: $('prof-edit-custom-badge')?.value || '',
     bio: $('prof-edit-bio')?.value || '',
     privateNote: $('prof-private-note')?.value || '',
     avatarDecoration: $('prof-edit-deco')?.value || 'none',
+    nameplate: $('prof-edit-nameplate')?.value || 'none',
     nameStyle: $('prof-edit-name-style')?.value || 'default',
+    cardStyle: $('prof-edit-card-style')?.value || 'glass',
     profileEffect: $('prof-edit-effect')?.value || 'none',
-    primaryColor: $('prof-edit-primary')?.value || '#111626',
-    accentColor: $('prof-edit-accent')?.value || '#58c4ff',
+    primaryColor: pri,
+    accentColor: acc,
+    bannerGradient: `linear-gradient(135deg, ${pri} 0%, ${acc} 100%)`,
+    socialLinks: profLinksDraft,
     favoriteGameId: $('prof-fav-game-select')?.value || '',
     favoriteGameNote: $('prof-fav-note')?.value || '',
     favoriteGameTags: profTagsDraft,
@@ -3996,13 +4179,22 @@ function collectProfileDraft() {
 
 // Instant live preview as user edits ANY field in the left sidebar!
 [
-  'prof-edit-name', 'prof-edit-handle', 'prof-edit-clan', 'prof-edit-pronouns',
-  'prof-edit-status-mode', 'prof-edit-custom-status', 'prof-edit-bio',
-  'prof-edit-deco', 'prof-edit-name-style', 'prof-edit-effect',
-  'prof-edit-primary', 'prof-edit-accent',
+  'prof-edit-name', 'prof-edit-handle', 'prof-edit-clan-icon', 'prof-edit-clan', 'prof-edit-pronouns',
+  'prof-edit-status-mode', 'prof-edit-custom-status', 'prof-edit-custom-badge', 'prof-edit-bio',
+  'prof-edit-deco', 'prof-edit-nameplate', 'prof-edit-name-style', 'prof-edit-card-style',
+  'prof-edit-effect', 'prof-edit-primary', 'prof-edit-accent',
 ].forEach((id) => {
   onEl(id, 'input', () => applyProfileLiveVisuals(collectProfileDraft()));
   onEl(id, 'change', () => applyProfileLiveVisuals(collectProfileDraft()));
+});
+
+document.querySelectorAll('[data-prof-sidetab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.profSidetab;
+    document.querySelectorAll('[data-prof-sidetab]').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('[data-prof-sidepanel]').forEach((p) => p.classList.toggle('hidden', p.dataset.profSidepanel !== target));
+    window.ps5Audio.playMove();
+  });
 });
 
 document.querySelectorAll('[data-prof-preset]').forEach((btn) => {
@@ -4014,9 +4206,56 @@ document.querySelectorAll('[data-prof-preset]').forEach((btn) => {
     setElVal('prof-edit-deco', pr.avatarDecoration);
     setElVal('prof-edit-name-style', pr.nameStyle);
     setElVal('prof-edit-effect', pr.profileEffect);
+    if (pr.nameplate) setElVal('prof-edit-nameplate', pr.nameplate);
+    if (pr.cardStyle) setElVal('prof-edit-card-style', pr.cardStyle);
     applyProfileLiveVisuals(collectProfileDraft());
     window.ps5Audio.playMove();
   });
+});
+
+onEl('prof-randomize-btn', 'click', () => {
+  const keys = Object.keys(PROF_PRESETS);
+  const pick = PROF_PRESETS[keys[Math.floor(Math.random() * keys.length)]];
+  const decos = ['ps5-ring', 'sakura', 'gold-aura', 'cyber-flame', 'glitch', 'holographic', 'emerald-plasma', 'crimson-rose', 'frost-crystal'];
+  const nps = ['none', 'ps5-wave', 'sakura-bloom', 'gold-foil', 'cyber-grid', 'crimson-ember'];
+  const effs = ['sakura', 'ps5-dust', 'cyber-rain', 'stars', 'embers', 'snow', 'aurora', 'matrix'];
+  setElVal('prof-edit-primary', pick.primaryColor);
+  setElVal('prof-edit-accent', pick.accentColor);
+  setElVal('prof-edit-deco', decos[Math.floor(Math.random() * decos.length)]);
+  setElVal('prof-edit-nameplate', nps[Math.floor(Math.random() * nps.length)]);
+  setElVal('prof-edit-name-style', pick.nameStyle);
+  setElVal('prof-edit-effect', effs[Math.floor(Math.random() * effs.length)]);
+  applyProfileLiveVisuals(collectProfileDraft());
+  window.ps5Audio.playConfirm();
+  showToast('🎲 Combinação Nitro aleatória aplicada! Clique em Salvar se curtir.');
+});
+
+onEl('prof-add-link-btn', 'click', async () => {
+  const lblEl = $('prof-link-label');
+  const urlEl = $('prof-link-url');
+  const rawUrl = (urlEl?.value || '').trim();
+  if (!rawUrl || profLinksDraft.length >= 4) return;
+  const fullUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+  const label = (lblEl?.value || '').trim() || fullUrl.replace(/^https?:\/\//i, '').split('/')[0];
+  profLinksDraft.push({ label, url: fullUrl });
+  if (lblEl) lblEl.value = '';
+  if (urlEl) urlEl.value = '';
+  renderProfileLinksUI(profLinksDraft);
+  await api('/api/profile', { method: 'POST', body: JSON.stringify({ socialLinks: profLinksDraft }) });
+  window.ps5Audio.playConfirm();
+});
+
+onEl('prof-new-tag-input', 'keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('prof-add-tag-btn')?.click();
+  }
+});
+
+onEl('prof-clear-avatar', 'click', async () => {
+  await saveCustomizationPatch({ avatarImage: '' });
+  await refreshProfileModal();
+  showToast('Avatar restaurado para inicial');
 });
 
 document.querySelectorAll('[data-prof-tab]').forEach((tabBtn) => {
@@ -4079,8 +4318,9 @@ onEl('prof-pick-avatar', 'click', pickProfileAvatarFromModal);
 onEl('prof-avatar-wrap', 'click', pickProfileAvatarFromModal);
 
 onEl('prof-pick-banner', 'click', async () => {
-  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'image' }) });
+  const res = await api('/api/browse', { method: 'POST', body: JSON.stringify({ mode: 'wallpaper' }) });
   if (res.path) {
+    profCurrentBannerImage = res.path;
     await api('/api/profile', { method: 'POST', body: JSON.stringify({ bannerImage: res.path }) });
     await refreshProfileModal();
     showToast('Banner do perfil atualizado!');
@@ -4088,6 +4328,7 @@ onEl('prof-pick-banner', 'click', async () => {
 });
 
 onEl('prof-clear-banner', 'click', async () => {
+  profCurrentBannerImage = '';
   await api('/api/profile', { method: 'POST', body: JSON.stringify({ bannerImage: '' }) });
   await refreshProfileModal();
   showToast('Banner restaurado para gradiente');
@@ -4819,68 +5060,276 @@ onEl('guide-open-wizard', 'click', () => {
 });
 
 // ==========================================================================
-// 12. Multi-User PS5 "Quem está jogando?" Switcher
+// 12. Netflix / Crunchyroll / PS5 Minimalist Profile Selector & Manager
 // ==========================================================================
+let uswManageMode = false;
+let uswEditTarget = null;
+let uswTotalUsers = 1;
+let uswConfirmDelete = false;
+let bootProfileSelectShown = false;
+
+function maybeShowBootUserSelect() {
+  if (bootProfileSelectShown) return;
+  if (state.config && state.config.showUserSelectOnBoot !== false) {
+    bootProfileSelectShown = true;
+    openUserSwitcher();
+  }
+}
+
+function hideUswDialogs() {
+  $('usw-create-bar')?.classList.add('hidden');
+  $('usw-edit-dialog')?.classList.add('hidden');
+  uswEditTarget = null;
+  uswConfirmDelete = false;
+}
+
+function openUswEditDialog(u, totalUsers) {
+  hideUswDialogs();
+  uswEditTarget = u;
+  uswTotalUsers = totalUsers;
+  uswConfirmDelete = false;
+  const dlg = $('usw-edit-dialog');
+  if (!dlg) return;
+
+  const av = $('usw-edit-av');
+  if (av) {
+    if (u.avatarImage) {
+      av.textContent = '';
+      av.style.background = '';
+      av.style.backgroundImage = `url('${resolveWallpaperUrl(u.avatarImage)}')`;
+    } else {
+      av.style.backgroundImage = '';
+      av.style.background = u.avatarGradient || 'linear-gradient(135deg,#0070d1,#38bdf8)';
+      av.textContent = (u.displayName || 'A')[0].toUpperCase();
+    }
+  }
+  const mins = u.totalMinutes || 0;
+  const hrsStr = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  setElText('usw-edit-title', u.displayName || 'Perfil');
+  setElText('usw-edit-meta', `${hrsStr} • ${String(u.language || 'pt-BR').toUpperCase()} • ${u.upscale || 3}x • ${u.memcardSlot1 || 'Mcd001.ps2'}`);
+  setElVal('usw-edit-name-input', u.displayName || '');
+
+  const delBtn = $('usw-edit-del-btn');
+  if (delBtn) {
+    delBtn.textContent = '🗑️ Excluir Perfil';
+    delBtn.disabled = totalUsers <= 1;
+    delBtn.style.opacity = totalUsers <= 1 ? '0.4' : '1';
+  }
+  dlg.classList.remove('hidden');
+}
+
 async function openUserSwitcher() {
   closeAllModals(true);
+  hideUswDialogs();
   state.userSwitcherOpen = true;
   const ov = $('user-switcher-overlay');
   if (ov) ov.classList.remove('hidden');
+
+  setElText('usw-title', uswManageMode ? 'Gerenciar Perfis' : 'Quem está jogando?');
+  const manageBtn = $('usw-manage-btn');
+  if (manageBtn) {
+    manageBtn.classList.toggle('done-mode', uswManageMode);
+    manageBtn.textContent = uswManageMode ? 'CONCLUÍDO' : 'GERENCIAR PERFIS';
+  }
+
   const data = await api('/api/users').catch(() => null);
+  const bootToggle = $('usw-boot-toggle');
+  if (bootToggle && data) bootToggle.checked = data.showOnBoot !== false;
+
   const grid = $('usw-grid');
   if (grid && data && data.ok) {
     grid.innerHTML = '';
-    for (const u of (data.users || [])) {
-      const card = document.createElement('div');
-      card.className = `usw-card ${u.id === data.activeUserId ? 'active' : ''}`;
+    const users = data.users || [];
+    uswTotalUsers = users.length;
+
+    for (const u of users) {
+      const isActive = u.id === data.activeUserId;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `usw-profile-item ${isActive ? 'active' : ''} ${uswManageMode ? 'managing' : ''}`;
+      item.style.setProperty('--usw-accent', u.accentColor || '#58c4ff');
+
       const avStyle = u.avatarImage
-        ? `background-image:url('/api/cover?file=${encodeURIComponent(u.avatarImage)}')`
+        ? `background-image:url('${resolveWallpaperUrl(u.avatarImage)}')`
         : `background:${u.avatarGradient || 'linear-gradient(135deg,#0070d1,#38bdf8)'}`;
-      const mins = u.totalMinutes || 0;
-      const hrsStr = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-      card.innerHTML = `
-        <div class="usw-avatar" style="${avStyle}">${u.avatarImage ? '' : (u.displayName || 'A')[0].toUpperCase()}</div>
-        <strong style="font-size:16px;">${u.displayName}</strong>
-        <small style="color:var(--ps5-muted); font-size:11.5px;">${hrsStr} • ${u.memcardSlot1}</small>
+      const decoCls = u.avatarDecoration && u.avatarDecoration !== 'none' ? `deco-${u.avatarDecoration}` : '';
+
+      item.innerHTML = `
+        <div class="usw-circle-wrap">
+          <div class="dprof-avatar-deco ${decoCls}"></div>
+          <div class="usw-circle" style="${avStyle}">${u.avatarImage ? '' : escapeHtml((u.displayName || 'A')[0].toUpperCase())}</div>
+          ${uswManageMode ? '<span class="usw-edit-pencil" aria-hidden="true">✎</span>' : ''}
+        </div>
+        <span class="usw-profile-name">${escapeHtml(u.displayName)}</span>
+        ${isActive && !uswManageMode ? '<span class="usw-active-dot" title="Perfil atual"></span>' : ''}
       `;
-      card.addEventListener('click', async () => {
-        if (u.id !== data.activeUserId) {
+
+      item.addEventListener('click', async () => {
+        if (uswManageMode) {
+          window.ps5Audio.playMove();
+          openUswEditDialog(u, users.length);
+          return;
+        }
+        if (!isActive) {
           await api('/api/users/switch', { method: 'POST', body: JSON.stringify({ userId: u.id }) });
           await loadAll();
-          showToast(`Bem-vindo, ${u.displayName}!`);
+          window.ps5Audio.playConfirm();
+          showToast(`✨ Bem-vindo de volta, ${u.displayName}!`);
+        } else {
+          window.ps5Audio.playConfirm();
         }
         closeAllModals();
       });
-      grid.appendChild(card);
+      grid.appendChild(item);
     }
   }
   setTimeout(() => ensureScopeFocus(ov), 50);
 }
 
-onEl('btn-open-user-switcher', 'click', openUserSwitcher);
-onEl('usw-close-btn', 'click', () => closeAllModals());
+onEl('usw-add-profile-btn', 'click', () => {
+  hideUswDialogs();
+  window.ps5Audio.playMove();
+  $('usw-create-bar')?.classList.remove('hidden');
+  setTimeout(() => $('usw-new-name')?.focus(), 40);
+});
+
+onEl('btn-open-user-switcher', 'click', () => { uswManageMode = false; openUserSwitcher(); });
+onEl('usw-close-btn', 'click', () => { uswManageMode = false; hideUswDialogs(); closeAllModals(); });
+onEl('usw-manage-btn', 'click', () => {
+  uswManageMode = !uswManageMode;
+  hideUswDialogs();
+  window.ps5Audio.playMove();
+  openUserSwitcher();
+});
+onEl('usw-create-cancel', 'click', () => hideUswDialogs());
+onEl('usw-edit-close-btn', 'click', () => hideUswDialogs());
+
+onEl('usw-edit-rename-btn', 'click', async () => {
+  if (!uswEditTarget) return;
+  const next = ($('usw-edit-name-input')?.value || '').trim();
+  if (!next) return;
+  const r = await api('/api/users/rename', { method: 'POST', body: JSON.stringify({ userId: uswEditTarget.id, displayName: next }) });
+  if (r && r.ok) {
+    hideUswDialogs();
+    await loadAll();
+    await openUserSwitcher();
+    window.ps5Audio.playConfirm();
+    showToast(`Perfil renomeado para "${next}"!`);
+  }
+});
+
+onEl('usw-edit-name-input', 'keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('usw-edit-rename-btn')?.click();
+  }
+});
+
+onEl('usw-edit-studio-btn', 'click', async () => {
+  if (!uswEditTarget) return;
+  const targetId = uswEditTarget.id;
+  hideUswDialogs();
+  uswManageMode = false;
+  await api('/api/users/switch', { method: 'POST', body: JSON.stringify({ userId: targetId }) });
+  await loadAll();
+  await openProfileModal();
+});
+
+onEl('usw-edit-dup-btn', 'click', async () => {
+  if (!uswEditTarget) return;
+  const r = await api('/api/users/duplicate', { method: 'POST', body: JSON.stringify({ userId: uswEditTarget.id }) });
+  if (r && r.ok) {
+    hideUswDialogs();
+    window.ps5Audio.playConfirm();
+    await openUserSwitcher();
+    showToast(`📋 Perfil "${r.displayName}" duplicado!`);
+  }
+});
+
+onEl('usw-edit-del-btn', 'click', async () => {
+  if (!uswEditTarget || uswTotalUsers <= 1) return;
+  if (!uswConfirmDelete) {
+    uswConfirmDelete = true;
+    setElText('usw-edit-del-btn', '⚠️ Confirmar Exclusão?');
+    return;
+  }
+  const name = uswEditTarget.displayName;
+  const r = await api('/api/users/delete', { method: 'POST', body: JSON.stringify({ userId: uswEditTarget.id }) });
+  hideUswDialogs();
+  if (r && r.ok) {
+    await loadAll();
+    await openUserSwitcher();
+    showToast(`Perfil "${name}" removido.`);
+  } else {
+    showToast(r?.error || 'Não foi possível remover o perfil.');
+  }
+});
+
+onEl('usw-boot-toggle', 'change', async (e) => {
+  const checked = Boolean(e.target.checked);
+  await saveConfigPatch({ showUserSelectOnBoot: checked });
+  setElCheck('cfg-user-select-boot', checked);
+  showToast(checked ? 'Seleção de perfil ativada ao iniciar' : 'Inicialização direta no último perfil ativada');
+});
 onEl('cfg-user-select-boot', 'change', async (e) => {
   await saveConfigPatch({ showUserSelectOnBoot: e.target.checked });
   showToast(e.target.checked ? 'Tela "Quem está jogando?" ativada no boot' : 'Boot direto ativado');
 });
-onEl('usw-create-btn', 'click', async () => {
+onEl('usw-new-name', 'keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('usw-create-btn')?.click();
+  }
+});
+let uswCreating = false;
+async function submitCreateProfile(openStudioAfter = false) {
+  if (uswCreating) return;
   const inp = $('usw-new-name');
   const name = inp ? inp.value.trim() : '';
-  if (!name) { showToast('Digite o nome do novo usuário'); return; }
-  await api('/api/users/create', { method: 'POST', body: JSON.stringify({ displayName: name }) });
-  inp.value = '';
-  await loadAll();
-  await openUserSwitcher();
-  window.ps5Audio.playConfirm();
-  showToast(`Usuário "${name}" criado com Memory Card exclusivo!`);
-});
-
-// Show "Quem está jogando?" automatically on boot if user enabled it
-setTimeout(() => {
-  if (state.config && state.config.showUserSelectOnBoot) {
-    openUserSwitcher();
+  const preset = $('usw-new-preset')?.value || 'ps5';
+  if (!name) { showToast('Digite o nome do novo perfil'); inp?.focus(); return; }
+  uswCreating = true;
+  const btn = $('usw-create-btn');
+  const btnCust = $('usw-create-studio-btn');
+  if (btn) btn.disabled = true;
+  if (btnCust) btnCust.disabled = true;
+  try {
+    const res = await api('/api/users/create', { method: 'POST', body: JSON.stringify({ displayName: name, preset }) });
+    if (!res || !res.ok) {
+      showToast(res?.error || 'Não foi possível criar o perfil.');
+      return;
+    }
+    inp.value = '';
+    hideUswDialogs();
+    uswManageMode = false;
+    await loadAll();
+    window.ps5Audio.playConfirm();
+    if (openStudioAfter) {
+      await openProfileModal();
+      showToast(`✨ Perfil "${name}" criado! Personalize como quiser.`);
+    } else {
+      await openUserSwitcher();
+      showToast(`✨ Perfil "${name}" criado!`);
+    }
+  } catch (err) {
+    showToast(`Erro ao criar perfil: ${err.message}`);
+  } finally {
+    uswCreating = false;
+    if (btn) btn.disabled = false;
+    if (btnCust) btnCust.disabled = false;
   }
-}, 900);
+}
+
+onEl('usw-create-btn', 'click', () => submitCreateProfile(false));
+onEl('usw-create-studio-btn', 'click', () => submitCreateProfile(true));
+
+// If boot intro splash is disabled, show Profile Select cleanly right after startup config loads
+setTimeout(() => {
+  const splash = $('boot-splash');
+  if (!splash || splash.classList.contains('hidden')) {
+    maybeShowBootUserSelect();
+  }
+}, 1400);
 
 
 // ==========================================================================

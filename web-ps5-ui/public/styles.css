@@ -2750,19 +2750,26 @@ label.ps5-check-item.gp-focus {
 
 /* Discord x PS5 3-Column Profile Studio */
 .dprof-modal {
-  inset: 28px 36px !important;
-  max-width: 1240px;
+  inset: 20px 26px !important;
+  max-width: 1380px;
   margin: 0 auto;
   padding: 0 !important;
   background: #0d1018 !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
+.dprof-modal .ps5-input,
+.dprof-modal .ps5-select {
+  min-width: 0 !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .dprof-shell {
   --prof-primary: #111626;
   --prof-accent: #58c4ff;
   display: grid;
-  grid-template-columns: 248px 360px 1fr;
+  grid-template-columns: 332px 388px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -2770,10 +2777,36 @@ label.ps5-check-item.gp-focus {
               linear-gradient(160deg, color-mix(in srgb, var(--prof-primary) 95%, #000) 0%, #090b12 100%);
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1140px) {
   .dprof-shell {
-    grid-template-columns: 220px 310px 1fr;
+    grid-template-columns: 296px 344px minmax(0, 1fr);
   }
+}
+
+.dprof-side-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dprof-side-tab {
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ps5-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.dprof-side-tab.active {
+  background: color-mix(in srgb, var(--prof-accent) 26%, rgba(0, 112, 209, 0.3));
+  border-color: color-mix(in srgb, var(--prof-accent) 65%, #fff);
+  color: #fff;
 }
 
 .dprof-sidebar {
@@ -2788,15 +2821,22 @@ label.ps5-check-item.gp-focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  font-size: 14px;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
   font-weight: 600;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dprof-sidebar-head span,
+.dprof-sidebar-head button {
+  white-space: nowrap;
 }
 
 .dprof-sidebar-scroll {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px 14px 20px;
 }
 
@@ -2816,8 +2856,9 @@ label.ps5-check-item.gp-focus {
 .dprof-select,
 .dprof-input {
   width: 100% !important;
-  height: 32px;
-  font-size: 12px !important;
+  min-width: 0 !important;
+  height: 34px;
+  font-size: 12.5px !important;
   padding: 0 10px;
 }
 
@@ -2849,13 +2890,14 @@ label.ps5-check-item.gp-focus {
 
 .dprof-preset-row {
   display: flex;
-  gap: 8px;
+  gap: 7px;
+  flex-wrap: wrap;
   margin-top: 8px;
 }
 
 .dprof-preset-dot {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.25);
   cursor: pointer;
@@ -2906,11 +2948,69 @@ label.ps5-check-item.gp-focus {
 }
 
 .dprof-banner {
-  height: 126px;
+  position: relative;
+  height: 132px;
   width: 100%;
+  overflow: hidden;
   background: linear-gradient(135deg, #003791 0%, #0070d1 50%, #38bdf8 100%);
   background-size: cover;
   background-position: center;
+}
+
+.dprof-banner-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dprof-card.card-style-neon-border {
+  border: 2px solid var(--prof-accent);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7), 0 0 34px color-mix(in srgb, var(--prof-accent) 45%, transparent), inset 0 0 20px color-mix(in srgb, var(--prof-accent) 18%, transparent);
+}
+
+.dprof-card.card-style-solid {
+  background: color-mix(in srgb, var(--prof-primary) 96%, #000);
+}
+
+.dprof-card.card-style-minimal {
+  background: rgba(10, 13, 22, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+}
+
+.dprof-nameplate-strip {
+  border-radius: 12px;
+  padding: 6px 0 4px;
+  transition: background 0.25s ease, padding 0.25s ease;
+}
+
+.dprof-nameplate-strip[class*="np-"] {
+  padding: 10px 12px 6px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dprof-nameplate-strip.np-ps5-wave {
+  background: linear-gradient(115deg, rgba(0, 112, 209, 0.42), rgba(56, 189, 248, 0.18), rgba(10, 20, 44, 0.6));
+}
+
+.dprof-nameplate-strip.np-sakura-bloom {
+  background: linear-gradient(115deg, rgba(244, 114, 182, 0.34), rgba(192, 132, 252, 0.2), rgba(28, 12, 24, 0.65));
+}
+
+.dprof-nameplate-strip.np-gold-foil {
+  background: linear-gradient(115deg, rgba(250, 204, 21, 0.32), rgba(245, 158, 11, 0.16), rgba(26, 20, 8, 0.7));
+}
+
+.dprof-nameplate-strip.np-cyber-grid {
+  background: repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0 1px, transparent 1px 16px),
+              linear-gradient(115deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.18));
+}
+
+.dprof-nameplate-strip.np-crimson-ember {
+  background: linear-gradient(115deg, rgba(244, 63, 94, 0.38), rgba(251, 146, 60, 0.18), rgba(24, 8, 12, 0.7));
 }
 
 .dprof-avatar-row {
@@ -2989,6 +3089,32 @@ label.ps5-check-item.gp-focus {
   box-shadow: -3px 0 14px rgba(56, 189, 248, 0.8), 3px 0 14px rgba(244, 63, 94, 0.8);
 }
 
+.dprof-avatar-deco.deco-holographic {
+  border: 3px solid transparent;
+  background: conic-gradient(from 0deg, #38bdf8, #a855f7, #f472b6, #facc15, #34d399, #38bdf8) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.65);
+  animation: dprofSpin 4.5s linear infinite;
+}
+
+.dprof-avatar-deco.deco-emerald-plasma {
+  border: 3px solid #34d399;
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.85), inset 0 0 10px rgba(16, 185, 129, 0.4);
+  animation: gpFocusPulse 2.1s ease-in-out infinite;
+}
+
+.dprof-avatar-deco.deco-crimson-rose {
+  border: 3px double #fb7185;
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.88), 0 0 8px #fda4af;
+}
+
+.dprof-avatar-deco.deco-frost-crystal {
+  border: 3px solid #bae6fd;
+  box-shadow: 0 0 20px rgba(125, 211, 252, 0.9), inset 0 0 12px rgba(224, 242, 254, 0.5);
+}
+
 @keyframes dprofSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -3064,6 +3190,95 @@ label.ps5-check-item.gp-focus {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 24px;
+}
+
+.dprof-display-name.name-rainbow {
+  background: linear-gradient(90deg, #38bdf8, #a855f7, #f472b6, #facc15, #34d399, #38bdf8);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: dprofRainbow 4s linear infinite;
+}
+
+.dprof-display-name.name-crimson {
+  background: linear-gradient(90deg, #fda4af, #f43f5e, #fb923c);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 16px rgba(244, 63, 94, 0.35);
+}
+
+.dprof-display-name.name-ice {
+  background: linear-gradient(90deg, #ffffff, #bae6fd, #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.6));
+}
+
+@keyframes dprofRainbow {
+  from { background-position: 0% center; }
+  to { background-position: 220% center; }
+}
+
+.profile-badge-custom {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--prof-accent) 40%, #003791), rgba(245, 196, 81, 0.28)) !important;
+  border-color: rgba(245, 196, 81, 0.65) !important;
+  color: #fef3c7 !important;
+}
+
+.dprof-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dprof-social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid color-mix(in srgb, var(--prof-accent) 42%, rgba(255, 255, 255, 0.14));
+  color: #e0f2fe;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.dprof-social-pill:hover {
+  background: color-mix(in srgb, var(--prof-accent) 26%, rgba(255, 255, 255, 0.12));
+  transform: translateY(-1px);
+}
+
+.dprof-edit-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.dprof-edit-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.dprof-link-del {
+  background: none;
+  border: none;
+  color: #fca5a5;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
 }
 
 .dprof-sub-row {
@@ -3496,77 +3711,285 @@ label.ps5-check-item.gp-focus {
   gap: 10px;
 }
 
+/* Netflix / Crunchyroll / Prime Video x PS5 Minimalist Profile Picker */
 .user-switcher-overlay {
   position: fixed;
   inset: 0;
-  z-index: 95;
-  background: radial-gradient(ellipse at 50% 35%, rgba(16, 36, 74, 0.96), rgba(4, 7, 16, 0.99));
-  backdrop-filter: blur(24px);
+  z-index: 120;
+  background: radial-gradient(ellipse at 50% 28%, rgba(16, 36, 74, 0.72), rgba(5, 7, 14, 0.97) 70%);
+  backdrop-filter: blur(32px);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 36px;
+  padding: 32px;
+  overflow-y: auto;
 }
 
 .user-switcher-overlay.hidden {
   display: none !important;
 }
 
-.usw-eyebrow {
-  font-size: 12px;
-  letter-spacing: 0.28em;
-  color: var(--ps5-cyan);
-  margin-bottom: 10px;
-}
-
-.usw-title {
-  font-size: 40px;
-  font-weight: 300;
-  margin-bottom: 28px;
-}
-
-.usw-grid {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 920px;
-}
-
-.usw-card {
-  width: 175px;
-  padding: 20px 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.12);
+.usw-stage {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 10px;
+}
+
+.usw-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: rgba(147, 197, 253, 0.7);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.usw-title {
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 300;
+  color: #ffffff;
+  margin: 0 0 28px;
+  letter-spacing: -0.01em;
+}
+
+.usw-avatar-row-wrap {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 36px;
+  max-width: 960px;
+  margin-bottom: 34px;
+}
+
+.usw-avatar-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 36px;
+}
+
+.usw-profile-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 148px;
+  background: none;
+  border: none;
+  padding: 0;
   cursor: pointer;
-  transition: transform 0.22s var(--ease-ps5), border-color 0.22s ease, background 0.22s ease;
+  color: rgba(255, 255, 255, 0.76);
+  transition: transform 0.22s var(--ease-ps5), color 0.2s ease;
 }
 
-.usw-card:hover,
-.usw-card.active {
-  transform: translateY(-6px);
-  border-color: var(--ps5-cyan);
-  background: rgba(88, 196, 255, 0.12);
+.usw-profile-item:hover,
+.usw-profile-item:focus-visible {
+  transform: translateY(-6px) scale(1.04);
+  color: #ffffff;
+  outline: none;
 }
 
-.usw-avatar {
-  width: 82px;
-  height: 82px;
+.usw-circle-wrap {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  transition: box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.usw-circle {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+  font-weight: 600;
+  color: #ffffff;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.usw-profile-item:hover .usw-circle,
+.usw-profile-item.active .usw-circle {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 22px 48px rgba(0, 0, 0, 0.7), 0 0 32px color-mix(in srgb, var(--usw-accent, #58c4ff) 42%, transparent);
+}
+
+.usw-profile-item.managing .usw-circle {
+  filter: brightness(0.75);
+}
+
+.usw-circle-wrap .dprof-avatar-deco {
+  inset: -6px;
+}
+
+/* Crunchyroll / Netflix Pencil Edit Badge on bottom-right of circle */
+.usw-edit-pencil {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0b101d;
+  border: 3px solid #0b101d;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  z-index: 6;
+  transition: transform 0.18s ease;
+}
+
+.usw-profile-item:hover .usw-edit-pencil {
+  transform: scale(1.12);
+}
+
+/* Big "+" Add New Circle */
+.usw-circle-add {
+  background: rgba(12, 16, 26, 0.85) !important;
+  border: 2.5px solid rgba(255, 255, 255, 0.55);
+  font-size: 56px;
+  font-weight: 200;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.usw-profile-item:hover .usw-circle-add {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.usw-profile-name {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usw-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+  margin-top: -8px;
+}
+
+/* Centered Netflix/Crunchyroll Outlined Button */
+.usw-center-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.usw-outline-btn {
+  min-width: 210px;
+  height: 44px;
+  padding: 0 28px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.usw-outline-btn:hover,
+.usw-outline-btn.done-mode {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #080c16;
+}
+
+.usw-ghost-link {
+  background: none;
+  border: none;
+  color: rgba(180, 198, 224, 0.6);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px 12px;
+  transition: color 0.18s ease;
+}
+
+.usw-ghost-link:hover {
+  color: #ffffff;
+}
+
+/* Clean Floating Dialog for Add / Edit Profile */
+.usw-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 135;
+  width: min(400px, 90vw);
+  padding: 24px;
+  border-radius: 18px;
+  background: rgba(12, 16, 28, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(22px);
+}
+
+.usw-mini-av {
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background-size: cover !important;
   background-position: center !important;
   display: grid;
   place-items: center;
-  font-size: 32px;
+  font-size: 20px;
   font-weight: 700;
   color: #fff;
-  border: 3px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.usw-del-btn {
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+.usw-del-btn:hover {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: #f87171 !important;
+}
+
+.usw-boot-foot {
+  margin-top: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(165, 185, 214, 0.55);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.usw-boot-foot:hover {
+  color: rgba(235, 245, 255, 0.9);
 }
 
 /* PS5 Console System Software Auto-Updater */

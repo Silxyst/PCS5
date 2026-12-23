@@ -66,6 +66,12 @@ public sealed class ActivityCardEntry
     public long CreatedAt { get; set; }
 }
 
+public sealed class ProfileLinkEntry
+{
+    public string Label { get; set; } = "";
+    public string Url { get; set; } = "";
+}
+
 public sealed class ProfileConfig
 {
     public string DisplayName { get; set; } = "AN0N";
@@ -73,6 +79,7 @@ public sealed class ProfileConfig
     public string Tag { get; set; } = "#PCS5";
     public string Pronouns { get; set; } = "PS2 Legend";
     public string ClanTag { get; set; } = "PCS5";
+    public string ClanIcon { get; set; } = "💎";
     public string Bio { get; set; } = "Explorando clássicos do PlayStation 2 em 4K no PCS5.";
     public string PrivateNote { get; set; } = "";
     public string StatusMode { get; set; } = "online"; // online | playing | idle | dnd
@@ -81,13 +88,50 @@ public sealed class ProfileConfig
     public string BannerGradient { get; set; } = "linear-gradient(135deg, #003791 0%, #0070d1 50%, #38bdf8 100%)";
     public string PrimaryColor { get; set; } = "#111626";
     public string AccentColor { get; set; } = "#58c4ff";
-    public string AvatarDecoration { get; set; } = "ps5-ring"; // none | ps5-ring | sakura | gold-aura | cyber-flame | glitch
-    public string NameStyle { get; set; } = "default"; // default | cyber | neon | gold | sakura | bold-tech
-    public string ProfileEffect { get; set; } = "ps5-dust"; // none | sakura | ps5-dust | cyber-rain | stars
+    public string AvatarDecoration { get; set; } = "ps5-ring"; // none | ps5-ring | sakura | gold-aura | cyber-flame | glitch | holographic | emerald-plasma | crimson-rose | frost-crystal
+    public string NameStyle { get; set; } = "default"; // default | cyber | neon | gold | sakura | bold-tech | rainbow | crimson | ice
+    public string Nameplate { get; set; } = "none"; // none | ps5-wave | sakura-bloom | gold-foil | cyber-grid | crimson-ember
+    public string CardStyle { get; set; } = "glass"; // glass | solid | neon-border | minimal
+    public string ProfileEffect { get; set; } = "ps5-dust"; // none | sakura | ps5-dust | cyber-rain | stars | embers | snow | aurora | matrix
+    public string CustomBadge { get; set; } = "";
+    public List<ProfileLinkEntry> SocialLinks { get; set; } = new();
     public string FavoriteGameId { get; set; } = "";
     public string FavoriteGameNote { get; set; } = "Obra-prima do PlayStation 2";
     public List<string> FavoriteGameTags { get; set; } = new() { "Clássico 10/10", "Rodando em 4K", "Nostalgia Pura" };
     public string JoinedAt { get; set; } = DateTime.Now.ToString("MMM yyyy");
+}
+
+public sealed class UserSettingsSnapshot
+{
+    public bool HasSnapshot { get; set; }
+    public string Language { get; set; } = "pt-BR";
+    public string Renderer { get; set; } = "Vulkan";
+    public int Upscale { get; set; } = 3;
+    public bool Widescreen { get; set; } = true;
+    public bool LinearFilter { get; set; } = true;
+    public bool FrameLimiter { get; set; } = true;
+    public double SpeedMultiplier { get; set; } = 1.0;
+    public bool Vsync { get; set; } = true;
+    public int Anisotropy { get; set; } = 16;
+    public bool NoInterlacing { get; set; } = false;
+    public bool ShowFps { get; set; } = true;
+    public bool ShowResolution { get; set; } = true;
+    public int EmuVolume { get; set; } = 100;
+    public bool FastBoot { get; set; } = true;
+    public bool Cheats { get; set; } = false;
+    public bool UiAudio { get; set; } = true;
+    public bool ObsGameCaptureMode { get; set; } = false;
+    public bool RewindEnabled { get; set; } = false;
+    public string ControllerLayout { get; set; } = "auto";
+    public bool SwapConfirmCancel { get; set; }
+    public string PerformanceProfile { get; set; } = "balanced";
+    public string RaUsername { get; set; } = "";
+    public string RaToken { get; set; } = "";
+    public string RaApiKey { get; set; } = "";
+    public int RaScore { get; set; }
+    public int RaSoftcoreScore { get; set; }
+    public CustomizationConfig Customization { get; set; } = new();
+    public List<ActivityCardEntry> ActivityCards { get; set; } = new();
 }
 
 public sealed class UserAccountEntry
@@ -101,6 +145,7 @@ public sealed class UserAccountEntry
     public Dictionary<string, int> PlayTimes { get; set; } = new();
     public List<RecentGameEntry> RecentGames { get; set; } = new();
     public ProfileConfig Profile { get; set; } = new();
+    public UserSettingsSnapshot Settings { get; set; } = new();
 }
 
 public sealed class PCS5ConfigData
@@ -153,7 +198,7 @@ public sealed class PCS5ConfigData
     public string CloudSyncDir { get; set; } = "";
     public bool CloudAutoSync { get; set; } = false;
     public string ActiveUserId { get; set; } = "default";
-    public bool ShowUserSelectOnBoot { get; set; } = false;
+    public bool ShowUserSelectOnBoot { get; set; } = true;
     public List<UserAccountEntry> Users { get; set; } = new();
     public bool UiAudio { get; set; } = true;
     public bool ShowShowcaseWhenEmpty { get; set; } = true;

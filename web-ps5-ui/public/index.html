@@ -903,7 +903,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
                   <div>
                     <label>🔄 Atualização Automática do Sistema PCS5 (Estilo Console)</label>
-                    <small id="sys-update-status">Versão atual: PCS5 v1.4.2 — verifica, baixa e instala novas versões automaticamente.</small>
+                    <small id="sys-update-status">Versão atual: PCS5 v1.5.0 — verifica, baixa e instala novas versões automaticamente.</small>
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button class="btn-pill" id="btn-check-system-update">Verificar Atualização</button>
@@ -2184,96 +2184,176 @@
   <!-- Discord × PS5 3-Column Profile Studio Modal -->
   <section class="modal-sheet dprof-modal" id="modal-profile">
     <div class="dprof-shell" id="dprof-shell">
-      <!-- LEFT SIDEBAR: Live Customizer (100% Discord-style) -->
+      <!-- LEFT SIDEBAR: Live Discord Nitro x PS5 Customizer (2 Organized Sub-Tabs) -->
       <aside class="dprof-sidebar">
         <div class="dprof-sidebar-head">
           <span>Perfil Principal</span>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-pill" style="height:30px; padding:0 10px; font-size:11.5px;" id="btn-open-user-switcher" title="Trocar ou criar usuário PS5">⇄ Usuários</button>
-            <button class="btn-play" style="height:30px; min-width:74px; padding:0 12px; font-size:12px;" id="prof-save-btn">Salvar</button>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <button class="btn-pill" style="height:28px; padding:0 8px; font-size:12px;" id="prof-randomize-btn" title="Gerar combinação visual aleatória">🎲</button>
+            <button class="btn-pill" style="height:28px; padding:0 10px; font-size:11.5px;" id="btn-open-user-switcher" title="Trocar ou criar usuário PS5">⇄ Usuários</button>
+            <button class="btn-play" style="height:28px; min-width:62px; padding:0 12px; font-size:11.5px;" id="prof-save-btn">Salvar</button>
           </div>
+        </div>
+
+        <div class="dprof-side-tabs">
+          <button class="dprof-side-tab active" data-prof-sidetab="visual">✨ Visual Nitro</button>
+          <button class="dprof-side-tab" data-prof-sidetab="identity">📝 Perfil &amp; Links</button>
         </div>
 
         <div class="dprof-sidebar-scroll">
-          <div class="dprof-group-label">Avatar &amp; Decoração</div>
-          <div style="display:flex; gap:8px; margin-bottom:8px;">
-            <button class="btn-pill" style="flex:1; height:32px; font-size:12px;" id="prof-pick-avatar">📷 Trocar Avatar</button>
-          </div>
-          <select class="ps5-select dprof-select" id="prof-edit-deco">
-            <option value="none">Sem Decoração</option>
-            <option value="ps5-ring">🔵 Anel Luminoso PS5</option>
-            <option value="sakura">🌸 Sakura Neon</option>
-            <option value="gold-aura">👑 Aura Dourada</option>
-            <option value="cyber-flame">🔥 Chamas Cyber</option>
-            <option value="glitch">⚡ Glitch Roxo</option>
-          </select>
+          <!-- Side Tab 1: Visual Nitro -->
+          <div data-prof-sidepanel="visual">
+            <div class="dprof-group-label">Avatar &amp; Decoração</div>
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px; padding:0 8px;" id="prof-pick-avatar">📷 Avatar (Foto/GIF)</button>
+              <button class="btn-pill" style="height:30px; font-size:11.5px; padding:0 9px;" id="prof-clear-avatar" title="Voltar para inicial">Limpar</button>
+            </div>
+            <select class="ps5-select dprof-select" id="prof-edit-deco">
+              <option value="none">Sem Decoração</option>
+              <option value="ps5-ring">🔵 Anel Luminoso PS5</option>
+              <option value="sakura">🌸 Sakura Neon</option>
+              <option value="gold-aura">👑 Aura Dourada</option>
+              <option value="cyber-flame">🔥 Chamas Cyber</option>
+              <option value="glitch">⚡ Glitch Roxo</option>
+              <option value="holographic">🌈 Prisma Holográfico</option>
+              <option value="emerald-plasma">💚 Plasma Esmeralda</option>
+              <option value="crimson-rose">🌹 Rosas Carmesim</option>
+              <option value="frost-crystal">❄️ Cristal Glacial</option>
+            </select>
 
-          <div class="dprof-group-label">Estilo do Nome Exibido</div>
-          <select class="ps5-select dprof-select" id="prof-edit-name-style">
-            <option value="default">Padrão PS5 Clean</option>
-            <option value="cyber">CYBER TECH (Espaçado)</option>
-            <option value="neon">Neon Ciano Brilhante</option>
-            <option value="sakura">Sakura Pink Glow</option>
-            <option value="gold">Gradiente Dourado</option>
-            <option value="bold-tech">Brutal Display</option>
-          </select>
+            <div class="dprof-group-label">Placa de Identificação (Nameplate)</div>
+            <select class="ps5-select dprof-select" id="prof-edit-nameplate">
+              <option value="none">Sem Placa</option>
+              <option value="ps5-wave">🌊 Ondas PS5 Cobalt</option>
+              <option value="sakura-bloom">🌸 Sakura Bloom</option>
+              <option value="gold-foil">👑 Ouro Luxo</option>
+              <option value="cyber-grid">💠 Grade Cyber Neon</option>
+              <option value="crimson-ember">🔥 Brasas Carmesim</option>
+            </select>
 
-          <div class="dprof-group-label">Tema &amp; Faixa (Banner)</div>
-          <div class="dprof-color-row">
-            <label class="dprof-color-chip">
-              <span>Fundo</span>
-              <input type="color" id="prof-edit-primary" value="#111626" />
-            </label>
-            <label class="dprof-color-chip">
-              <span>Destaque</span>
-              <input type="color" id="prof-edit-accent" value="#58c4ff" />
-            </label>
-          </div>
-          <div class="dprof-preset-row">
-            <button class="dprof-preset-dot" data-prof-preset="ps5" title="PS5 Midnight" style="background:linear-gradient(135deg,#0f172a,#38bdf8);"></button>
-            <button class="dprof-preset-dot" data-prof-preset="sakura" title="Sakura Dark" style="background:linear-gradient(135deg,#2a0f1f,#f472b6);"></button>
-            <button class="dprof-preset-dot" data-prof-preset="crimson" title="Crimson Noir" style="background:linear-gradient(135deg,#260b12,#f43f5e);"></button>
-            <button class="dprof-preset-dot" data-prof-preset="violet" title="Cyber Violet" style="background:linear-gradient(135deg,#1b1033,#a855f7);"></button>
-            <button class="dprof-preset-dot" data-prof-preset="gold" title="Obsidian Gold" style="background:linear-gradient(135deg,#1c160c,#facc15);"></button>
-          </div>
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px; padding:0 10px;" id="prof-pick-banner">🖼 Banner</button>
-            <button class="btn-pill" style="height:30px; font-size:11.5px; padding:0 10px;" id="prof-clear-banner">Limpar</button>
+            <div class="dprof-group-label">Estilo do Nome Exibido</div>
+            <select class="ps5-select dprof-select" id="prof-edit-name-style">
+              <option value="default">Padrão PS5 Clean</option>
+              <option value="cyber">CYBER TECH (Espaçado)</option>
+              <option value="neon">Neon Ciano Brilhante</option>
+              <option value="sakura">Sakura Pink Glow</option>
+              <option value="gold">Gradiente Dourado</option>
+              <option value="bold-tech">Brutal Display</option>
+              <option value="rainbow">🌈 Nitro Prisma Animado</option>
+              <option value="crimson">🔥 Carmesim Flamejante</option>
+              <option value="ice">❄️ Cristal Gelo</option>
+            </select>
+
+            <div class="dprof-group-label">Tema, Cores &amp; Faixa (Banner)</div>
+            <div class="dprof-color-row">
+              <label class="dprof-color-chip">
+                <span>Fundo</span>
+                <input type="color" id="prof-edit-primary" value="#111626" />
+              </label>
+              <label class="dprof-color-chip">
+                <span>Destaque</span>
+                <input type="color" id="prof-edit-accent" value="#58c4ff" />
+              </label>
+            </div>
+            <div class="dprof-preset-row">
+              <button class="dprof-preset-dot" data-prof-preset="ps5" title="PS5 Midnight" style="background:linear-gradient(135deg,#0f172a,#38bdf8);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="sakura" title="Sakura Dark" style="background:linear-gradient(135deg,#2a0f1f,#f472b6);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="crimson" title="Crimson Noir" style="background:linear-gradient(135deg,#260b12,#f43f5e);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="violet" title="Cyber Violet" style="background:linear-gradient(135deg,#1b1033,#a855f7);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="gold" title="Obsidian Gold" style="background:linear-gradient(135deg,#1c160c,#facc15);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="emerald" title="Toxic Emerald" style="background:linear-gradient(135deg,#072219,#34d399);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="frost" title="Arctic Frost" style="background:linear-gradient(135deg,#0c1e2e,#7dd3fc);"></button>
+              <button class="dprof-preset-dot" data-prof-preset="sunset" title="Vaporwave Sunset" style="background:linear-gradient(135deg,#25102b,#fb923c);"></button>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn-pill" style="flex:1; height:30px; font-size:11.5px; padding:0 8px;" id="prof-pick-banner">🖼 Banner (Foto/GIF/Vídeo)</button>
+              <button class="btn-pill" style="height:30px; font-size:11.5px; padding:0 9px;" id="prof-clear-banner">Limpar</button>
+            </div>
+
+            <div class="dprof-group-label">Efeitos &amp; Estilo do Cartão</div>
+            <select class="ps5-select dprof-select" id="prof-edit-effect">
+              <option value="none">Sem Efeito</option>
+              <option value="sakura">🌸 Pétalas Sakura</option>
+              <option value="ps5-dust">✨ Poeira Dourada PS5</option>
+              <option value="cyber-rain">💠 Chuva Cyber</option>
+              <option value="stars">⭐ Estrelas Brilhantes</option>
+              <option value="embers">🔥 Brasas Flutuantes</option>
+              <option value="snow">❄️ Neve Suave</option>
+              <option value="aurora">🌌 Ondas Aurora</option>
+              <option value="matrix">💚 Matriz Cyber</option>
+            </select>
+            <select class="ps5-select dprof-select" id="prof-edit-card-style" style="margin-top:6px;">
+              <option value="glass">Cartão Vidro PS5 (Padrão)</option>
+              <option value="neon-border">Cartão Borda Neon Viva</option>
+              <option value="solid">Cartão Sólido Escuro</option>
+              <option value="minimal">Cartão Minimalista Limpo</option>
+            </select>
           </div>
 
-          <div class="dprof-group-label">Efeitos de Perfil</div>
-          <select class="ps5-select dprof-select" id="prof-edit-effect">
-            <option value="none">Sem Efeito</option>
-            <option value="sakura">🌸 Pétalas Sakura</option>
-            <option value="ps5-dust">✨ Poeira Dourada PS5</option>
-            <option value="cyber-rain">💠 Chuva Cyber</option>
-            <option value="stars">⭐ Estrelas Brilhantes</option>
-          </select>
+          <!-- Side Tab 2: Identity & Social Links -->
+          <div class="hidden" data-prof-sidepanel="identity">
+            <div class="dprof-group-label">Identidade &amp; Clã</div>
+            <input class="ps5-input dprof-input" id="prof-edit-name" type="text" placeholder="Nome de Exibição" />
+            <input class="ps5-input dprof-input" id="prof-edit-handle" type="text" placeholder="@usuario" style="margin-top:6px;" />
+            <div style="display:grid; grid-template-columns:72px minmax(0, 1fr); gap:6px; margin-top:6px;">
+              <select class="ps5-select dprof-select" id="prof-edit-clan-icon" title="Ícone do Clã" style="padding:0 6px;">
+                <option value="💎">💎</option>
+                <option value="👑">👑</option>
+                <option value="⚡">⚡</option>
+                <option value="🔥">🔥</option>
+                <option value="🌸">🌸</option>
+                <option value="🎮">🎮</option>
+                <option value="💀">💀</option>
+                <option value="🐉">🐉</option>
+                <option value="⭐">⭐</option>
+                <option value="🛡️">🛡️</option>
+              </select>
+              <input class="ps5-input dprof-input" id="prof-edit-clan" type="text" placeholder="Tag do Clã (ex: PCS5)" maxlength="8" />
+            </div>
+            <input class="ps5-input dprof-input" id="prof-edit-pronouns" type="text" placeholder="Subtítulo / Pronomes (ex: ALT + F4)" style="margin-top:6px;" />
 
-          <div class="dprof-group-label">Identidade &amp; Status</div>
-          <input class="ps5-input dprof-input" id="prof-edit-name" type="text" placeholder="Nome de Exibição" />
-          <div style="display:grid; grid-template-columns:1fr 86px; gap:6px; margin-top:6px;">
-            <input class="ps5-input dprof-input" id="prof-edit-handle" type="text" placeholder="@usuario" />
-            <input class="ps5-input dprof-input" id="prof-edit-clan" type="text" placeholder="Clã" maxlength="8" />
+            <div class="dprof-group-label">Status &amp; Insígnia Extra</div>
+            <select class="ps5-select dprof-select" id="prof-edit-status-mode">
+              <option value="online">🟢 Online</option>
+              <option value="playing">🎮 Jogando</option>
+              <option value="idle">🌙 Ausente</option>
+              <option value="dnd">⛔ Não Perturbe</option>
+            </select>
+            <input class="ps5-input dprof-input" id="prof-edit-custom-status" type="text" placeholder="Balão de status (ex: afk.exe)" style="margin-top:6px;" />
+            <select class="ps5-select dprof-select" id="prof-edit-custom-badge" style="margin-top:6px;">
+              <option value="">Sem Insígnia Extra</option>
+              <option value="👑 Nitro Founder">👑 Nitro Founder</option>
+              <option value="⚡ 4K 60 FPS">⚡ 4K 60 FPS</option>
+              <option value="🏁 Speedrunner">🏁 Speedrunner</option>
+              <option value="🕹️ Lenda PS2">🕹️ Lenda PS2</option>
+              <option value="🎥 Streamer">🎥 Streamer</option>
+              <option value="💻 Dev PCS5">💻 Dev PCS5</option>
+            </select>
+
+            <div class="dprof-group-label">Sobre Mim (Bio)</div>
+            <textarea class="ps5-input dprof-input" id="prof-edit-bio" rows="3" placeholder="Sua Bio / Links / Sobre Mim..." style="padding:8px; resize:vertical; height:auto;"></textarea>
+
+            <div class="dprof-group-label">Links Sociais (Até 4)</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input class="ps5-input dprof-input" id="prof-link-label" type="text" placeholder="Nome (ex: Twitch, GitHub)" maxlength="24" />
+              <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px;">
+                <input class="ps5-input dprof-input" id="prof-link-url" type="url" placeholder="https://..." />
+                <button class="btn-pill" id="prof-add-link-btn" style="height:34px; padding:0 12px; font-size:11.5px; white-space:nowrap;">+ Add</button>
+              </div>
+              <div id="prof-edit-links-list" class="dprof-edit-links-list"></div>
+            </div>
           </div>
-          <input class="ps5-input dprof-input" id="prof-edit-pronouns" type="text" placeholder="Subtítulo / Pronomes (ex: ALT + F4)" style="margin-top:6px;" />
-          <select class="ps5-select dprof-select" id="prof-edit-status-mode" style="margin-top:6px;">
-            <option value="online">🟢 Online</option>
-            <option value="playing">🎮 Jogando</option>
-            <option value="idle">🌙 Ausente</option>
-            <option value="dnd">⛔ Não Perturbe</option>
-          </select>
-          <input class="ps5-input dprof-input" id="prof-edit-custom-status" type="text" placeholder="Balão de status (ex: afk.exe)" style="margin-top:6px;" />
-          <textarea class="ps5-input dprof-input" id="prof-edit-bio" rows="3" placeholder="Sua Bio / Links / Sobre Mim..." style="margin-top:6px; padding:8px; resize:vertical; height:auto;"></textarea>
         </div>
       </aside>
 
-      <!-- CENTER COLUMN: Live Discord Profile Card -->
+      <!-- CENTER COLUMN: Live Discord Nitro Profile Card -->
       <section class="dprof-card-col">
         <div class="dprof-card" id="dprof-card">
           <canvas id="prof-effect-canvas" class="dprof-effect-canvas"></canvas>
           <div class="dprof-card-scroll">
-            <div class="dprof-banner" id="prof-banner"></div>
+            <div class="dprof-banner" id="prof-banner">
+              <video id="prof-banner-video" class="dprof-banner-video hidden" muted loop playsinline></video>
+            </div>
 
             <div class="dprof-avatar-row">
               <div class="dprof-avatar-wrap" id="prof-avatar-wrap" title="Clique para trocar avatar">
@@ -2287,12 +2367,14 @@
             </div>
 
             <div class="dprof-card-content">
-              <h2 class="dprof-display-name" id="prof-name">AN0N</h2>
-              <div class="dprof-sub-row">
-                <span id="prof-handle">an0n.ps2</span>
-                <span>•</span>
-                <span id="prof-pronouns">PS2 Legend</span>
-                <span class="dprof-clan-pill" id="prof-clan-pill">💎 PCS5</span>
+              <div class="dprof-nameplate-strip" id="prof-nameplate-strip">
+                <h2 class="dprof-display-name" id="prof-name">AN0N</h2>
+                <div class="dprof-sub-row">
+                  <span id="prof-handle">an0n.ps2</span>
+                  <span id="prof-pronouns-sep">•</span>
+                  <span id="prof-pronouns">PS2 Legend</span>
+                  <span class="dprof-clan-pill" id="prof-clan-pill">💎 PCS5</span>
+                </div>
               </div>
 
               <div class="profile-badges-row" id="prof-badges"></div>
@@ -2300,6 +2382,11 @@
               <div class="dprof-section-box">
                 <div class="profile-box-title">BIO</div>
                 <p id="prof-bio" class="dprof-bio-text"></p>
+              </div>
+
+              <div class="dprof-section-box hidden" id="prof-links-box">
+                <div class="profile-box-title">CONEXÕES</div>
+                <div id="prof-card-links" class="dprof-card-links"></div>
               </div>
 
               <div class="dprof-section-box">
@@ -2784,15 +2871,79 @@
     </div>
   </section>
 
-  <!-- PS5 "Quem está jogando?" Multi-User Boot & Switcher Overlay -->
+  <!-- Netflix / Crunchyroll / PS5 Minimalist "Quem está jogando?" Profile Selector -->
   <div id="user-switcher-overlay" class="user-switcher-overlay hidden">
-    <div class="usw-eyebrow">PLAYSTATION®2 • PCS5 CONSOLE OS</div>
-    <h1 class="usw-title">Quem está jogando?</h1>
-    <div id="usw-grid" class="usw-grid"></div>
-    <div style="display:flex; gap:10px; margin-top:24px; align-items:center;">
-      <input class="ps5-input" id="usw-new-name" type="text" placeholder="Nome do novo jogador..." style="width:220px;" />
-      <button class="btn-play" style="height:38px; min-width:150px; font-size:13.5px;" id="usw-create-btn">+ Criar Usuário</button>
-      <button class="btn-pill" style="height:38px;" id="usw-close-btn">Continuar</button>
+    <div class="usw-stage">
+      <div class="usw-eyebrow">PCS5 • CONSOLE OS</div>
+      <h1 class="usw-title" id="usw-title">Quem está jogando?</h1>
+
+      <!-- Centered row of big circular avatars + permanent "+" Add New circle -->
+      <div class="usw-avatar-row-wrap">
+        <div id="usw-grid" class="usw-avatar-row"></div>
+        <button type="button" class="usw-profile-item" id="usw-add-profile-btn" title="Criar novo perfil">
+          <div class="usw-circle-wrap">
+            <div class="usw-circle usw-circle-add">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+          </div>
+          <span class="usw-profile-name">Adicionar Perfil</span>
+        </button>
+      </div>
+
+      <!-- Centered Netflix/Crunchyroll-style outlined button (GERENCIAR PERFIS / CONCLUÍDO) -->
+      <div class="usw-center-actions">
+        <button class="usw-outline-btn" id="usw-manage-btn">GERENCIAR PERFIS</button>
+        <button class="usw-ghost-link" id="usw-close-btn">Continuar</button>
+      </div>
+
+      <!-- Minimalist Popup Dialog for Adding a New Profile (hidden until "+" is clicked) -->
+      <div class="usw-dialog hidden" id="usw-create-bar">
+        <h3 style="margin:0 0 12px; font-size:18px; font-weight:500;">Novo Perfil</h3>
+        <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+          <input class="ps5-input" id="usw-new-name" type="text" placeholder="Nome do perfil..." style="min-width:0; width:100%; height:40px;" />
+          <select class="ps5-select" id="usw-new-preset" style="min-width:0; width:100%; height:40px; font-size:13px;">
+            <option value="ps5">🔵 Tema PS5 Clássico</option>
+            <option value="sakura">🌸 Tema Sakura Neon</option>
+            <option value="gold">👑 Tema Obsidian Ouro</option>
+            <option value="emerald">💚 Tema Esmeralda</option>
+            <option value="violet">⚡ Tema Cyber Violeta</option>
+          </select>
+          <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:6px;">
+            <button class="btn-pill" id="usw-create-cancel" style="height:36px;">Cancelar</button>
+            <button class="btn-pill" id="usw-create-studio-btn" style="height:36px; font-size:12.5px;">🎨 Criar e Personalizar</button>
+            <button class="btn-play" id="usw-create-btn" style="height:36px; min-width:110px; font-size:13px;">Criar Perfil</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimalist Popup Dialog when editing a profile in Manage Mode -->
+      <div class="usw-dialog hidden" id="usw-edit-dialog">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <div class="usw-mini-av" id="usw-edit-av">A</div>
+          <div style="text-align:left; min-width:0;">
+            <strong id="usw-edit-title" style="font-size:17px; display:block;">Editar Perfil</strong>
+            <small id="usw-edit-meta" style="color:var(--ps5-muted); font-size:11.5px;"></small>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:12px;">
+          <input class="ps5-input" id="usw-edit-name-input" type="text" placeholder="Nome do perfil" style="min-width:0; height:38px;" />
+          <button class="btn-pill" id="usw-edit-rename-btn" style="height:38px; padding:0 14px;">Salvar Nome</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+          <button class="btn-play" id="usw-edit-studio-btn" style="height:38px; min-width:0; font-size:12.5px;">🎨 Personalizar Completo</button>
+          <button class="btn-pill" id="usw-edit-dup-btn" style="height:38px; font-size:12.5px;">📋 Duplicar Perfil</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+          <button class="btn-pill usw-del-btn" id="usw-edit-del-btn" style="height:34px; font-size:12px;">🗑️ Excluir Perfil</button>
+          <button class="btn-pill" id="usw-edit-close-btn" style="height:34px; font-size:12px;">Fechar</button>
+        </div>
+      </div>
+
+      <!-- Subtle bottom boot toggle -->
+      <label class="usw-boot-foot">
+        <input type="checkbox" id="usw-boot-toggle" checked />
+        <span>Mostrar esta tela ao iniciar o PCS5</span>
+      </label>
     </div>
   </div>
 
@@ -2998,7 +3149,7 @@
     <div class="modal-header">
       <div style="display:flex; align-items:center; gap:14px;">
         <h2>Atualização de Software do Sistema PCS5</h2>
-        <span class="bios-badge" id="upd-ver-badge">v1.4.2</span>
+        <span class="bios-badge" id="upd-ver-badge">v1.5.0</span>
       </div>
       <button class="btn-pill" id="close-system-update">Fechar (○ / Esc)</button>
     </div>
