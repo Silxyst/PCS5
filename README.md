@@ -98,7 +98,8 @@
         <li><b>100% Navegável por Controle:</b> DualSense, Xbox, Switch e USB com ícones dinâmicos e botão central (Guide / PS) abrindo o Menu Rápido.</li>
         <li><b>Menu Rápido por Cima do Jogo:</b> pausa nativa no frame exato sem fechar a janela, Save/Load States (Slots 1–5), Câmera Lenta (<code>F4</code>), Turbo (<code>F6</code>) e Reiniciar (<code>F10</code>).</li>
         <li><b>7 Idiomas Offline &amp; Bandeja do Windows:</b> PT-BR, English, Español, Français, Deutsch, Italiano e 日本語 + ícone oficial nos ícones ocultos do Windows com menu escuro PS5.</li>
-        <li><b>Múltiplos Usuários &amp; LED RGB DualSense:</b> perfis independentes com Memory Card próprio e sincronização da barra de luz RGB via HID nativo.</li>
+        <li><b>Multi-Perfil no Boot (Estilo Netflix / Crunchyroll) &amp; Estúdio Nitro:</b> tela <em>"Quem está jogando?"</em> com perfis independentes (Memory Card Slot 1 próprio, idioma, tema, papel de parede, gráficos, favoritos e RetroAchievements) + Estúdio de Perfil Discord Nitro × PS5 (10 decorações de avatar, 6 nameplates, 9 estilos de nome, banner GIF/vídeo e links sociais).</li>
+        <li><b>LED RGB DualSense Nativo:</b> sincronização da barra de luz RGB do controle PS5 com o tema do console e flash dourado ao conquistar troféus.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -151,6 +152,7 @@
 | **Save States & Fases** | Apenas Memory Card 8 MB | **Memory Card + Save States + Cartões de Atividade + Cloud Sync** |
 | **Tamanho das Imagens** | ~4,3 GB por `.ISO` | **Conversor `.ISO → .CHD` embutido (~1,8 GB)** |
 | **Personalização &amp; Idiomas** | Menu fixo padrão | **Live Wallpapers (Foto/GIF/Vídeo) + 7 Idiomas + Bandeja do Windows** |
+| **Contas &amp; Perfis** | Não possui | **Multi-Perfil estilo Netflix ("Quem está jogando?") + Estúdio Discord Nitro × PS5** |
 | **Streaming &amp; Discord** | Não possui | **OBS Studio Vulkan 60 FPS + Discord Rich Presence Oficial (Capas 3D)** |
 
 ---
