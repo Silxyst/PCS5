@@ -49,6 +49,19 @@ if (Test-Path $pcsx2Src) {
     "" | Set-Content -Path (Join-Path $pcsx2Dest "portable.ini") -Encoding ASCII
 }
 
+Write-Host "=== 4a. Copiando motor grafico PlayStation 3 Vulkan (runtime/rpcs3) ===" -ForegroundColor Cyan
+$rpcs3Src = Join-Path $repoRoot "runtime\rpcs3"
+$rpcs3Dest = Join-Path $stagingDir "runtime\rpcs3"
+if (Test-Path $rpcs3Src) {
+    New-Item -ItemType Directory -Path $rpcs3Dest -Force | Out-Null
+    $rpcs3ExcludeDirs = @("dev_hdd0", "dev_hdd1", "dev_flash", "dev_flash2", "dev_flash3", "dev_usb000", "config", "guiconfigs", "logs", "cache", "savestates", "screenshots", "captures", "patches", "recordings")
+    Get-ChildItem -Path $rpcs3Src | ForEach-Object {
+        if ($_.PSIsContainer -and ($rpcs3ExcludeDirs -contains $_.Name.ToLowerInvariant())) { return }
+        if (-not $_.PSIsContainer -and ($_.Name -match "\.(log|gz)$")) { return }
+        Copy-Item -Path $_.FullName -Destination (Join-Path $rpcs3Dest $_.Name) -Recurse -Force
+    }
+}
+
 if ($IncludeBios) {
     Write-Host "=== 4b. Incluindo data\bios (-IncludeBios) ===" -ForegroundColor Yellow
     $biosSrc = Join-Path $repoRoot "data\bios"

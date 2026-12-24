@@ -17,20 +17,20 @@
 
     // Hero
     ['.hero h1', [
-      'PlayStation 2 in <span class="grad-text">4K UHD</span>.<br />With the soul of <span class="grad-text-gold">PS5</span>.',
-      'PlayStation 2 en <span class="grad-text">4K UHD</span>.<br />Con el alma de <span class="grad-text-gold">PS5</span>.',
-      'PlayStation 2 en <span class="grad-text">4K UHD</span>.<br />Avec l\'âme de la <span class="grad-text-gold">PS5</span>.',
-      'PlayStation 2 in <span class="grad-text">4K UHD</span>.<br />Mit der Seele der <span class="grad-text-gold">PS5</span>.',
-      'PlayStation 2 in <span class="grad-text">4K UHD</span>.<br />Con l\'anima di <span class="grad-text-gold">PS5</span>.',
-      'PlayStation 2を<span class="grad-text">4K UHD</span>で。<br /><span class="grad-text-gold">PS5</span>の魂を込めて。',
+      'PlayStation 2 &amp; 3 in <span class="grad-text">4K UHD</span>.<br />With the soul of <span class="grad-text-gold">PS5</span>.',
+      'PlayStation 2 y 3 en <span class="grad-text">4K UHD</span>.<br />Con el alma de <span class="grad-text-gold">PS5</span>.',
+      'PlayStation 2 &amp; 3 en <span class="grad-text">4K UHD</span>.<br />Avec l\'âme de la <span class="grad-text-gold">PS5</span>.',
+      'PlayStation 2 &amp; 3 in <span class="grad-text">4K UHD</span>.<br />Mit der Seele der <span class="grad-text-gold">PS5</span>.',
+      'PlayStation 2 e 3 in <span class="grad-text">4K UHD</span>.<br />Con l\'anima di <span class="grad-text-gold">PS5</span>.',
+      'PlayStation 2 &amp; 3を<span class="grad-text">4K UHD</span>で。<br /><span class="grad-text-gold">PS5</span>の魂を込めて。',
     ]],
     ['.hero-sub', [
-      '<strong>PCS5</strong> turns your PS2 classics into a next-gen console experience on Windows: full PS5-style UI in 7 languages, <strong>Netflix-style Multi-Profile Boot Picker</strong> with per-profile saves & settings, Discord Nitro Profile Studio, Live Wallpapers, OBS-ready Vulkan 1.3 engine, RetroAchievements, and LAN Multiplayer.',
-      '<strong>PCS5</strong> transforma tus clásicos de PS2 en una experiencia de consola de nueva generación en Windows: interfaz estilo PS5 en 7 idiomas, <strong>Multi-Perfil al inicio estilo Netflix</strong> con guardados y ajustes propios, Estudio Nitro, Fondos Animados, motor Vulkan 1.3 para OBS, RetroAchievements y LAN.',
-      '<strong>PCS5</strong> transforme vos classiques PS2 en une expérience console nouvelle génération sur Windows : interface PS5 en 7 langues, <strong>Multi-Profil style Netflix au démarrage</strong>, Studio Discord Nitro, Fonds Animés, moteur Vulkan 1.3 prêt pour OBS, RetroAchievements et LAN.',
-      '<strong>PCS5</strong> verwandelt deine PS2-Klassiker in ein Next-Gen-Konsolenerlebnis auf Windows: PS5-UI in 7 Sprachen, <strong>Netflix-ähnliche Multi-Profil-Auswahl beim Start</strong>, Discord-Nitro-Profilstudio, Live-Wallpaper, OBS-bereite Vulkan-1.3-Engine, RetroAchievements und LAN.',
-      '<strong>PCS5</strong> trasforma i tuoi classici PS2 in un\'esperienza console next-gen su Windows: interfaccia PS5 in 7 lingue, <strong>Multi-Profilo stile Netflix all\'avvio</strong> con salvataggi e impostazioni indipendenti, Studio Nitro, Sfondi Animati, Vulkan 1.3 per OBS, RetroAchievements e LAN.',
-      '<strong>PCS5</strong> はPS2の名作をWindows上で次世代コンソール体験へと進化させます。7言語対応PS5風UI、<strong>Netflix風マルチプロフィール起動選択</strong>、Discord Nitro風プロフィールスタジオ、ライブ壁紙、OBS対応Vulkan 1.3、RetroAchievements、LANマルチプレイを搭載。',
+      '<strong>PCS5 v2.0</strong> unites <strong>PlayStation 2 &amp; PlayStation 3</strong> in one PS5-style interface for beginners and pros: embedded Vulkan 1.3 + AMD FSR engines, <strong>Easy &amp; Pro Modes</strong>, Netflix-style Multi-Profile, real Platinum Trophies, Live Wallpapers, OBS 60 FPS, official Discord and LAN Multiplayer.',
+      '<strong>PCS5 v2.0</strong> reúne <strong>PlayStation 2 y PlayStation 3</strong> en una interfaz estilo PS5 para principiantes y avanzados: motores Vulkan 1.3 + AMD FSR integrados, <strong>Modo Fácil y Pro</strong>, Multi-Perfil estilo Netflix, Trofeos reales con Platino, Fondos Animados, OBS 60 FPS y LAN.',
+      '<strong>PCS5 v2.0</strong> réunit <strong>PlayStation 2 et PlayStation 3</strong> dans une interface PS5 pour débutants et experts : moteurs Vulkan 1.3 + AMD FSR intégrés, <strong>Modes Facile &amp; Pro</strong>, Multi-Profil Netflix, Trophées Platine réels, Fonds Animés, OBS 60 FPS et LAN.',
+      '<strong>PCS5 v2.0</strong> vereint <strong>PlayStation 2 &amp; PlayStation 3</strong> in einer PS5-Oberfläche für Einsteiger und Profis: integrierte Vulkan-1.3- &amp; AMD-FSR-Engines, <strong>Einfach- &amp; Pro-Modus</strong>, Netflix-Multi-Profil, echte Platin-Trophäen, Live-Wallpaper, OBS 60 FPS und LAN.',
+      '<strong>PCS5 v2.0</strong> unisce <strong>PlayStation 2 e PlayStation 3</strong> in un\'interfaccia PS5 per principianti ed esperti: motori Vulkan 1.3 + AMD FSR integrati, <strong>Modalità Facile &amp; Pro</strong>, Multi-Profilo Netflix, Trofei Platino reali, Sfondi Animati, OBS 60 FPS e LAN.',
+      '<strong>PCS5 v2.0</strong> は<strong>PlayStation 2とPlayStation 3</strong>を1つのPS5風UIに統合。Vulkan 1.3 + AMD FSR内蔵、<strong>かんたん・詳細モード</strong>、Netflix風マルチプロフィール、本物のプラチナトロフィー、ライブ壁紙、OBS 60 FPS、LANマルチプレイを搭載。',
     ]],
     ['#hero-download-btn span', [
       '⬇ Download Windows Installer', '⬇ Descargar Instalador Windows', '⬇ Télécharger l\'Installateur Windows',

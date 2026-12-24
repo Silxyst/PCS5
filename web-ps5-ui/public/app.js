@@ -547,16 +547,23 @@ function renderCarousel() {
   });
   frag.appendChild(welcomeTile);
 
+  const hasRealGames = state.games.some((g) => !g.isBuiltinDemo);
   state.games.forEach((game, idx) => {
     const slot = idx + 1;
+    // Hide the built-in tech demo tile once the user has real PS2/PS3 games installed
+    if (hasRealGames && game.isBuiltinDemo) return;
+    const platFilter = state.homePlatformFilter || 'all';
+    const gamePlat = (game.platform || 'ps2').toLowerCase();
+    if (platFilter !== 'all' && gamePlat !== platFilter) return;
     const tile = document.createElement('div');
     tile.className = `game-tile ${state.selectedSlot === slot ? 'active' : ''}`;
     const hasCover = Boolean(game.coverUrl);
     tile.innerHTML = `
       <div class="game-tile-inner">
         <div class="tile-art ${hasCover ? '' : 'no-cover'}" style="${tileBackgroundStyle(game)}">
+          ${game.platform === 'ps3' ? '<span class="tile-platform-badge ps3">PS3</span>' : ''}
           ${game.favorite ? '<span class="tile-fav-dot">★</span>' : ''}
-          ${!hasCover ? `<div class="tile-monogram">${game.title}</div>` : ''}
+          ${!hasCover ? `<div class="tile-monogram">${escapeHtml(game.title)}</div>` : ''}
           <span class="tile-disc-icon">◎</span>
         </div>
       </div>
@@ -577,7 +584,7 @@ function renderCarousel() {
   inspTile.innerHTML = `
     <div class="game-tile-inner">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8"/><path d="M9 11l2 2 4-4"/></svg>
-      <div style="font-size:10.5px;">PCS5</div>
+      <div style="font-size:10.5px;">Sistema</div>
     </div>
   `;
   inspTile.addEventListener('click', () => {
@@ -612,11 +619,12 @@ function renderCarousel() {
   libTile.title = 'Biblioteca de Jogos';
   libTile.innerHTML = `
     <div class="game-tile-inner">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
         <circle cx="5" cy="5" r="1.6"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/>
         <circle cx="5" cy="10.5" r="1.6"/><circle cx="10.5" cy="10.5" r="1.6"/><circle cx="16" cy="10.5" r="1.6"/>
         <path d="M11 14c-1.5 0-2.7 1-3 2.5L7.3 20c-.2 1 .6 2 1.6 2 .8 0 1.4-.5 1.7-1.2l.4-.8h5l.4.8c.3.7.9 1.2 1.7 1.2 1 0 1.8-1 1.6-2l-.7-3.5C18.7 15 17.5 14 16 14h-5z"/>
       </svg>
+      <div style="font-size:10.5px;">Biblioteca</div>
     </div>
   `;
   libTile.addEventListener('click', () => {
@@ -1088,7 +1096,8 @@ async function launchSelectedGame(mode = 'default', loadSlot = null) {
       method: 'POST',
       body: JSON.stringify({
         gamePath: game.path,
-        mode: game.isBuiltinDemo ? 'demo' : mode,
+        mode: game.isBuiltinDemo ? 'demo' : (game.platform === 'ps3' ? 'ps3' : mode),
+        platform: game.platform || 'ps2',
         title: game.title,
         serial: game.serial,
         coverUrl: game.coverUrl,
@@ -1154,11 +1163,17 @@ async function refreshActiveGameCard() {
       return;
     }
     card.classList.remove('hidden');
-    $('cc-ingame-title').textContent = res.game.title || 'Jogo PS2';
-    $('cc-ingame-serial').textContent = res.game.serial || 'PS2';
+    const isPs3 = res.platform === 'ps3';
+    $('cc-ingame-title').textContent = res.game.title || (isPs3 ? 'Jogo PS3' : 'Jogo PS2');
+    $('cc-ingame-serial').textContent = res.game.serial || (isPs3 ? 'PS3' : 'PS2');
     const badge = $('cc-pine-badge');
-    badge.textContent = res.pineConnected ? 'Motor Ativo' : 'Aguardando...';
+    badge.textContent = res.pineConnected ? (isPs3 ? 'PS3 Ativo' : 'PS2 Ativo') : 'Aguardando...';
     badge.style.color = res.pineConnected ? '#86efac' : '#fde047';
+
+    // Smart Console Control Center: hide PS2-only speed/rewind controls while playing PS3
+    $('cc-btn-rewind')?.classList.toggle('hidden', isPs3);
+    $('cc-btn-slowmo')?.classList.toggle('hidden', isPs3);
+    $('cc-btn-turbo')?.classList.toggle('hidden', isPs3);
 
     if (res.game.serial && res.game.serial !== 'PS2-DISC') {
       api(`/api/game/savestates?serial=${encodeURIComponent(res.game.serial)}`)
@@ -1221,15 +1236,8 @@ function toggleControlCenterSafe(forceState = null) {
 }
 
 function openSettings(section = 'interface') {
+  closeAllModals(true);
   state.settingsOpen = true;
-  state.controlCenterOpen = false;
-  state.libraryOpen = false;
-  state.projectOpen = false;
-  state.wizardOpen = false;
-  $('control-center').classList.remove('open');
-  $('modal-library').classList.remove('open');
-  $('modal-project').classList.remove('open');
-  if ($('modal-wizard')) $('modal-wizard').classList.remove('open');
   $('modal-settings').classList.add('open');
   $('overlay-backdrop').classList.add('open');
   selectSettingsSection(section);
@@ -1329,14 +1337,17 @@ function openLibrary() {
 function renderLibraryGrid(filter = ($('library-search') ? $('library-search').value : '')) {
   const grid = $('library-grid');
   const q = String(filter || '').trim().toLowerCase();
+  const platformFilter = $('lib-filter-platform') ? $('lib-filter-platform').value : 'ALL';
   const typeFilter = $('lib-filter-type') ? $('lib-filter-type').value : 'ALL';
   const regionFilter = $('lib-filter-region') ? $('lib-filter-region').value : 'ALL';
 
   const list = state.games.filter((g) => {
+    const plat = (g.platform || 'ps2').toUpperCase();
+    const matchPlat = platformFilter === 'ALL' || plat === platformFilter;
     const matchText = !q || g.title.toLowerCase().includes(q) || (g.serial || '').toLowerCase().includes(q);
     const matchType = typeFilter === 'ALL' || (g.format || '').toUpperCase() === typeFilter;
     const matchRegion = regionFilter === 'ALL' || (g.region || '').toUpperCase() === regionFilter;
-    return matchText && matchType && matchRegion;
+    return matchPlat && matchText && matchType && matchRegion;
   });
 
   grid.className = state.libraryListView ? 'library-list-view' : 'library-grid';
@@ -1349,28 +1360,30 @@ function renderLibraryGrid(filter = ($('library-search') ? $('library-search').v
 
   list.forEach((game) => {
     const el = document.createElement('div');
+    const isPs3 = game.platform === 'ps3';
     if (state.libraryListView) {
       el.className = 'library-list-row';
       el.innerHTML = `
         <div class="library-list-thumb" style="${tileBackgroundStyle(game)}"></div>
         <div>
-          <strong style="font-size:14.5px; display:block;">${game.favorite ? '★ ' : ''}${game.title}</strong>
-          <small style="color:var(--ps5-muted); font-size:12px;">${game.genre || 'PlayStation 2'}</small>
+          <strong style="font-size:14.5px; display:block;">${game.favorite ? '★ ' : ''}${isPs3 ? '[PS3] ' : ''}${escapeHtml(game.title)}</strong>
+          <small style="color:var(--ps5-muted); font-size:12px;">${isPs3 ? 'PlayStation 3' : (game.genre || 'PlayStation 2')}</small>
         </div>
-        <span style="font-size:12.5px; color:var(--ps5-cyan);">${game.serial}</span>
-        <span style="font-size:12.5px;">${game.region}</span>
-        <span style="font-size:12.5px;">${game.format}</span>
-        <span style="font-size:12px; color:var(--ps5-muted); text-align:right;">${formatPlayTime(game.playTimeMinutes)}</span>
+        <span style="font-size:12.5px; color:var(--ps5-cyan);">${escapeHtml(game.serial)}</span>
+        <span style="font-size:12.5px;">${escapeHtml(game.region || 'PS3')}</span>
+        <span style="font-size:12.5px;">${isPs3 ? 'PS3' : escapeHtml(game.format || 'ISO')}</span>
+        <span style="font-size:12px; color:var(--ps5-muted); text-align:right;">${formatPlayTime(game.playTimeMinutes || game.playMinutes || 0)}</span>
       `;
     } else {
       el.className = 'lib-card';
       el.innerHTML = `
         <div class="lib-cover" style="${tileBackgroundStyle(game)}">
+          ${isPs3 ? '<span class="tile-platform-badge ps3">PS3</span>' : ''}
           ${game.favorite ? '<span class="tile-fav-dot">★</span>' : ''}
         </div>
         <div class="lib-meta">
-          <h4>${game.title}</h4>
-          <span>${game.serial} • ${game.region} • ${game.format}</span>
+          <h4>${escapeHtml(game.title)}</h4>
+          <span>${escapeHtml(game.serial)} • ${escapeHtml(game.region || 'PS3')} • ${isPs3 ? 'PS3' : escapeHtml(game.format || 'ISO')}</span>
         </div>
       `;
     }
@@ -1597,7 +1610,7 @@ onEl('cc-btn-reset', 'click', async () => {
   setTimeout(() => {
     api('/api/emu/reset', { method: 'POST' }).catch(() => {});
   }, 120);
-  showToast('Console PS2 reiniciado');
+  showToast('Console reiniciado');
 });
 onEl('cc-btn-turbo', 'click', async () => {
   try {
@@ -2407,6 +2420,36 @@ async function captureEmulatorScreenshot() {
 
 function renderHwMonitorData(t) {
   const m = $('hwmon-metrics');
+  if (t.platform === 'ps3' || t.mode === 'rpcs3-native') {
+    if (m) {
+      m.innerHTML = `
+        <div class="compat-row"><span>Status</span><span class="bios-badge valid">${t.paused ? 'Pausado' : (t.running ? 'Executando (PS3)' : 'Parado')}</span></div>
+        <div class="compat-row"><span>Renderizador Ativo</span><strong>${escapeHtml(t.activeRenderer || 'PlayStation 3 • Vulkan')}</strong></div>
+        <div class="compat-row"><span>Jogo / Title ID</span><strong>${escapeHtml(t.title || 'PS3')} (${escapeHtml(t.serial || 'PS3')})</strong></div>
+        <div class="compat-row"><span>Resolução / Escala</span><span>${t.width || 1920}×${t.height || 1080} (${t.upscale || 1.5}x • AMD FSR)</span></div>
+        <div class="compat-row"><span>Memória RAM (Processo PS3)</span><strong>${(t.ramMb || 0).toLocaleString('pt-BR')} MB</strong></div>
+        <div class="compat-row"><span>CPU Cell • Threads / Tempo</span><span>${t.threads || 0} threads • ${t.cpuSeconds || 0}s CPU • ${t.elapsedSeconds || 0}s jogo</span></div>
+      `;
+    }
+    const regsEl = $('hwmon-regs');
+    if (regsEl) {
+      regsEl.textContent =
+        `CONSOLE  = PlayStation 3 (Cell Broadband Engine + RSX)\n` +
+        `TITLE_ID = ${t.serial || 'PS3'}\n` +
+        `PID      = ${t.pid || 0}\n` +
+        `RAM      = ${t.ramMb || 0} MB\n` +
+        `THREADS  = ${t.threads || 0} (PPU + 6x SPU + RSX)\n` +
+        `SPU_BLK  = ${t.spuBlockSize || 'Safe'}\n` +
+        `SHADERS  = ${t.shaderMode || 'Async with Shader Interpreter'}\n` +
+        (t.perfSummary ? `\n${t.perfSummary}` : '');
+    }
+    const logEl = $('hwmon-log');
+    if (logEl && Array.isArray(t.kernelLog)) {
+      logEl.textContent = t.kernelLog.length ? t.kernelLog.join('\n') : 'Aguardando telemetria Cell/RSX...';
+    }
+    return;
+  }
+
   if (m) {
     m.innerHTML = `
       <div class="compat-row"><span>Status</span><span class="bios-badge">${t.paused ? 'Pausado' : (t.running ? 'Executando' : 'Parado')}</span></div>
@@ -2430,13 +2473,20 @@ function renderHwMonitorData(t) {
   }
 }
 
+let hwMonRefreshTimer = null;
 async function openHwMonitor() {
   closeAllModals(true);
   state.hwMonOpen = true;
   $('modal-hw-monitor')?.classList.add('open');
   $('overlay-backdrop')?.classList.add('open');
-  const t = await api('/api/emu/status').catch(() => null);
-  if (t) renderHwMonitorData(t);
+  const pull = async () => {
+    if (!state.hwMonOpen) { clearInterval(hwMonRefreshTimer); hwMonRefreshTimer = null; return; }
+    const t = await api('/api/emu/status').catch(() => null);
+    if (t) renderHwMonitorData(t);
+  };
+  await pull();
+  clearInterval(hwMonRefreshTimer);
+  hwMonRefreshTimer = setInterval(pull, 1000);
 }
 
 window.addEventListener('keyup', (e) => {
@@ -2810,10 +2860,11 @@ function updateControllerPrompts() {
     const pref = (state.config && state.config.controllerLayout) || 'auto';
     const layoutNote = pref === 'auto' ? `Auto: ${famLabel}` : `Layout: ${g.name}`;
     $('gamepad-status').innerHTML = `<span style="color:var(--ps5-cyan);">●</span> ${count} Controle${count > 1 ? 's' : ''} (${layoutNote})`;
-    $('cc-gamepad-detail').textContent = `${count} ativo(s): ${primary.id.slice(0, 38)}`;
+    const cleanPadName = String(primary.id || famLabel).replace(/\s*\([^)]*\)/g, '').trim() || famLabel;
+    $('cc-gamepad-detail').textContent = `🎮 ${count} ativo${count > 1 ? 's' : ''}: ${cleanPadName}`;
     $('wh-pad-port').textContent = String(primary.index + 1);
-    $('wh-pad-name').textContent = `Controle sem fio ${famLabel}`;
-    $('wh-pad-sub').textContent = primary.id.slice(0, 42);
+    $('wh-pad-name').textContent = `Controle ${famLabel}`;
+    $('wh-pad-sub').textContent = cleanPadName;
     $('wh-controller-ring').style.borderColor = '#22c55e';
   } else {
     $('gamepad-status').textContent = `Controle: ${g.name}`;
@@ -3356,7 +3407,7 @@ requestAnimationFrame(pollGamepad);
 loadAll()
   .then(() => api('/api/emu/status').catch(() => null))
   .then((st) => {
-    if (st && st.running && st.mode !== 'pcsx2-native' && !emuActive) {
+    if (st && st.running && st.mode !== 'pcsx2-native' && st.mode !== 'rpcs3-native' && !emuActive) {
       startEmuViewport(st.title || st.serial || 'PCS5');
     }
   })
@@ -4430,7 +4481,15 @@ function renderTrophiesList() {
   });
   listEl.innerHTML = '';
   if (items.length === 0) {
-    listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--ps5-muted);">Nenhum troféu neste filtro.</div>`;
+    if ((currentTrophyData.items || []).length === 0 && currentTrophyData.source !== 'ps3-native' && !currentTrophyData.raConnected) {
+      listEl.innerHTML = `<div style="padding:28px; text-align:center; color:var(--ps5-muted); display:flex; flex-direction:column; align-items:center; gap:12px;">
+        <div>Conecte sua conta <strong>RetroAchievements</strong> para carregar os troféus oficiais (Bronze, Prata, Ouro e <strong>Platina 100%</strong>) dos jogos de PS2.<br/><small>Jogos de PS3 carregam seus troféus oficiais + Platina automaticamente após a primeira partida.</small></div>
+        <button type="button" class="btn-play" id="trp-connect-ra-cta" style="height:38px; min-width:0; font-size:13px;">🔗 Conectar RetroAchievements</button>
+      </div>`;
+      listEl.querySelector('#trp-connect-ra-cta')?.addEventListener('click', () => openSettings('achievements'));
+    } else {
+      listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--ps5-muted);">Nenhum troféu encontrado ainda para este título.</div>`;
+    }
     return;
   }
   for (const it of items) {
@@ -4470,7 +4529,9 @@ async function openTrophiesModal(game) {
     currentTrophyData = data;
     setElText('trp-progress-badge', `${data.percent}%`);
     setElText('trp-count-text', `${data.earnedCount} de ${data.totalCount} troféus desbloqueados`);
-    setElText('trp-ra-note', data.raConnected ? 'RetroAchievements Conectado' : 'Metas Locais PCS5 (conecte RA para oficiais)');
+    setElText('trp-ra-note', data.source === 'ps3-native'
+      ? 'Troféus Oficiais PS3 (Platina Nativa)'
+      : (data.raConnected ? 'RetroAchievements Oficial (Platina em 100%)' : 'Conecte sua conta RetroAchievements em Configurações → Conquistas'));
     const fill = $('trp-meter-fill');
     if (fill) fill.style.width = `${data.percent}%`;
     renderTrophiesList();
@@ -5877,4 +5938,365 @@ onEl('mc-backup-slot1', 'click', async () => {
 
 onEl('mc-inspector-close', 'click', () => {
   $('mc-inspector-panel')?.classList.add('hidden');
+});
+
+// ==========================================================================
+// PlayStation 3 (Núcleo Nativo Integrado) Settings & Library Integration
+// ==========================================================================
+(function wirePs3Subtabs() {
+  const bar = $('ps3-subtabs');
+  if (!bar) return;
+  const panel = bar.closest('.settings-panel');
+  const btns = Array.from(bar.querySelectorAll('.subtab-btn[data-subtab]'));
+  const panes = panel ? Array.from(panel.querySelectorAll('[data-subpanel]')) : [];
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.subtab;
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
+      panes.forEach((p) => p.classList.toggle('hidden', p.dataset.subpanel !== target));
+      if (window.ps5Audio) window.ps5Audio.playMove();
+    });
+  });
+})();
+
+async function refreshPs3Status() {
+  try {
+    const st = await api('/api/ps3/status');
+    if (!st || !st.ok) return;
+
+    const engBadge = $('ps3-engine-badge');
+    if (engBadge) {
+      engBadge.textContent = st.engineReady ? 'Pronto (Embutido)' : 'Não encontrado';
+      engBadge.classList.toggle('valid', Boolean(st.engineReady));
+    }
+    setElText('ps3-engine-path', st.engineReady ? 'Núcleo PlayStation 3 integrado e gerenciado 100% pelo PCS5.' : 'Núcleo PS3 não encontrado.');
+
+    const fwBadge = $('ps3-fw-badge');
+    if (fwBadge) {
+      fwBadge.textContent = st.firmwareInstalled ? `Instalado (v${st.firmwareVersion || 'OFW'})` : 'Não instalado';
+      fwBadge.classList.toggle('valid', Boolean(st.firmwareInstalled));
+    }
+    setElText(
+      'ps3-fw-status',
+      st.firmwareInstalled
+        ? `Firmware oficial PS3 v${st.firmwareVersion || 'OFW'} pronto • ${st.gamesCount || 0} jogo(s) PS3 detectado(s).`
+        : 'Importe o arquivo gratuito PS3UPDAT.PUP da Sony uma única vez.'
+    );
+
+    setElVal('cfg-ps3-renderer', st.renderer || 'Vulkan');
+    setElVal('cfg-ps3-scale', String(st.resolutionScale || 150));
+    setElVal('cfg-ps3-aspect', st.aspectRatio || '16:9');
+    setElVal('cfg-ps3-aniso', String(st.anisotropy ?? 16));
+    setElVal('cfg-ps3-framelimit', st.frameLimit || 'Auto');
+    setElVal('cfg-ps3-shader', st.shaderMode || 'Async Shader Recompiler');
+    setElCheck('cfg-ps3-vsync', st.vsync !== false);
+    setElCheck('cfg-ps3-wcb', Boolean(st.writeColorBuffers));
+    setElCheck('cfg-ps3-rcb', Boolean(st.readColorBuffers));
+    setElCheck('cfg-ps3-strict', Boolean(st.strictRendering));
+    setElCheck('cfg-ps3-fps', st.showFps !== false);
+    setElVal('cfg-ps3-spu-block', st.spuBlockSize || 'Safe');
+    setElVal('cfg-ps3-spu-threads', String(st.spuThreads ?? 0));
+    setElVal('cfg-ps3-pad', st.padHandler || 'XInput');
+    setElVal('cfg-ps3-lang', st.consoleLanguage || 'Portuguese (Brazil)');
+    setElVal('cfg-ps3-vol', String(st.audioVolume || 100));
+    setElCheck('cfg-ps3-timestretch', st.timeStretching !== false);
+
+    const list = $('ps3-dirs-list');
+    if (list) {
+      const dirs = st.gamesDirs || [];
+      if (dirs.length === 0) {
+        list.innerHTML = '<small style="color:var(--ps5-muted);">Pastas padrão monitoradas automaticamente: <code>Games\\PS3</code> e jogos instalados via <code>.PKG</code>.</small>';
+      } else {
+        list.innerHTML = '';
+        for (const d of dirs) {
+          const row = document.createElement('div');
+          row.className = 'setting-row';
+          row.style.padding = '8px 12px';
+          row.innerHTML = `<span style="font-size:12px; word-break:break-all;">📁 ${escapeHtml(d)}</span><button type="button" class="btn-pill" style="height:28px; font-size:11.5px;">Remover</button>`;
+          row.querySelector('button').addEventListener('click', async () => {
+            await api('/api/ps3/remove-dir', { method: 'POST', body: JSON.stringify({ dir: d }) });
+            await refreshPs3Status();
+            await loadAll();
+            showToast('Pasta PS3 removida.');
+          });
+          list.appendChild(row);
+        }
+      }
+    }
+  } catch {}
+}
+
+document.querySelector('#settings-nav button[data-sec="ps3"]')?.addEventListener('click', () => {
+  refreshPs3Status();
+});
+
+onEl('btn-ps3-import-fw', 'click', async () => {
+  const btn = $('btn-ps3-import-fw');
+  if (btn) btn.disabled = true;
+  showToast('Selecione o arquivo PS3UPDAT.PUP oficial da Sony...', 4000);
+  try {
+    const r = await api('/api/ps3/import-firmware', { method: 'POST', body: '{}' });
+    if (r && r.cancelled) return;
+    if (r && r.ok) {
+      window.ps5Audio.playNotification();
+      showToast(`✨ ${r.message}`, 5000);
+      await refreshPs3Status();
+    } else {
+      showToast(r?.message || 'Falha ao importar Firmware PS3.', 5000);
+    }
+  } catch (err) {
+    showToast(err.message, 5000);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+onEl('btn-ps3-install-pkg', 'click', async () => {
+  const btn = $('btn-ps3-install-pkg');
+  if (btn) btn.disabled = true;
+  showToast('Selecione o arquivo .PKG do jogo PS3...', 4000);
+  try {
+    const r = await api('/api/ps3/install-pkg', { method: 'POST', body: '{}' });
+    if (r && r.cancelled) return;
+    if (r && r.ok) {
+      window.ps5Audio.playNotification();
+      showToast(`📦 ${r.message}`, 5000);
+      await refreshPs3Status();
+      await loadAll();
+    } else {
+      showToast(r?.message || 'Falha ao instalar .PKG.', 5000);
+    }
+  } catch (err) {
+    showToast(err.message, 5000);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+onEl('btn-ps3-add-dir', 'click', async () => {
+  try {
+    const r = await api('/api/ps3/add-dir', { method: 'POST', body: '{}' });
+    if (r && r.ok) {
+      window.ps5Audio.playConfirm();
+      showToast(`📁 Pasta PS3 adicionada: ${r.dir}`);
+      await refreshPs3Status();
+      await loadAll();
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+onEl('cfg-ps3-renderer', 'change', (e) => saveConfigPatch({ ps3Renderer: e.target.value }));
+onEl('cfg-ps3-scale', 'change', (e) => saveConfigPatch({ ps3ResolutionScale: Number(e.target.value) || 150 }));
+onEl('cfg-ps3-aspect', 'change', (e) => saveConfigPatch({ ps3AspectRatio: e.target.value }));
+onEl('cfg-ps3-aniso', 'change', (e) => saveConfigPatch({ ps3Anisotropy: Number(e.target.value) || 0 }));
+onEl('cfg-ps3-framelimit', 'change', (e) => saveConfigPatch({ ps3FrameLimit: e.target.value }));
+onEl('cfg-ps3-shader', 'change', (e) => saveConfigPatch({ ps3ShaderMode: e.target.value }));
+onEl('cfg-ps3-vsync', 'change', (e) => saveConfigPatch({ ps3Vsync: e.target.checked }));
+onEl('cfg-ps3-wcb', 'change', (e) => saveConfigPatch({ ps3WriteColorBuffers: e.target.checked }));
+onEl('cfg-ps3-rcb', 'change', (e) => saveConfigPatch({ ps3ReadColorBuffers: e.target.checked }));
+onEl('cfg-ps3-strict', 'change', (e) => saveConfigPatch({ ps3StrictRendering: e.target.checked }));
+onEl('cfg-ps3-fps', 'change', (e) => saveConfigPatch({ ps3ShowFps: e.target.checked }));
+onEl('cfg-ps3-spu-block', 'change', (e) => saveConfigPatch({ ps3SpuBlockSize: e.target.value }));
+onEl('cfg-ps3-spu-threads', 'change', (e) => saveConfigPatch({ ps3SpuThreads: Number(e.target.value) || 0 }));
+onEl('cfg-ps3-pad', 'change', (e) => saveConfigPatch({ ps3PadHandler: e.target.value }));
+onEl('cfg-ps3-lang', 'change', (e) => saveConfigPatch({ ps3ConsoleLanguage: e.target.value }));
+onEl('cfg-ps3-vol', 'change', (e) => saveConfigPatch({ ps3AudioVolume: Number(e.target.value) || 100 }));
+onEl('cfg-ps3-timestretch', 'change', (e) => saveConfigPatch({ ps3TimeStretching: e.target.checked }));
+
+onEl('lib-filter-platform', 'change', () => renderLibraryGrid());
+
+// PS3 1-Click Graphics Presets
+async function applyPs3Preset(scale, aniso, label) {
+  await saveConfigPatch({
+    ps3Renderer: 'Vulkan',
+    ps3ResolutionScale: scale,
+    ps3Anisotropy: aniso,
+    ps3ShaderMode: 'Async Recompiler with Shader Interpreter',
+    ps3FrameLimit: 'Auto',
+    ps3Vsync: true,
+  });
+  await refreshPs3Status();
+  window.ps5Audio.playConfirm();
+  showToast(`⚡ Perfil PS3 aplicado: ${label}`);
+}
+onEl('btn-ps3-preset-720', 'click', () => applyPs3Preset(100, 4, '720p Leve'));
+onEl('btn-ps3-preset-1080', 'click', () => applyPs3Preset(150, 16, '1080p PS5 Remaster ★'));
+onEl('btn-ps3-preset-1440', 'click', () => applyPs3Preset(200, 16, '1440p Ultra QHD'));
+onEl('btn-ps3-preset-4k', 'click', () => applyPs3Preset(300, 16, '4K UHD (2160p)'));
+
+// PS3 Visual Save Browser & 1-Click Backup
+async function renderPs3SavesList() {
+  const list = $('ps3-saves-list');
+  if (!list) return;
+  list.innerHTML = '<small style="color:var(--ps5-muted);">Escaneando saves do PlayStation 3...</small>';
+  try {
+    const r = await api('/api/ps3/saves');
+    const saves = (r && r.saves) || [];
+    if (saves.length === 0) {
+      list.innerHTML = '<small style="color:var(--ps5-muted);">Nenhum save de PS3 criado ainda. Jogue e salve um jogo PS3 para vê-lo aqui.</small>';
+      return;
+    }
+    list.innerHTML = saves.map((s) => `
+      <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; align-items:center;">
+        ${s.iconUrl ? `<img src="${escapeHtml(s.iconUrl)}" alt="" style="width:52px; height:32px; object-fit:cover; border-radius:6px; flex-shrink:0;" />` : '<div style="width:42px; height:32px; border-radius:6px; background:rgba(59,130,246,0.2); display:grid; place-items:center; font-size:11px; font-weight:700;">PS3</div>'}
+        <div style="min-width:0; flex:1;">
+          <strong style="font-size:12.5px; color:#fff; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.title)}</strong>
+          <small style="font-size:11px; color:var(--ps5-muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.subtitle || s.folder)}</small>
+          <small style="font-size:10.5px; color:rgba(147,197,253,0.75);">${s.sizeKb} KB • ${s.filesCount} arq • ${escapeHtml(s.modified)}</small>
+        </div>
+      </div>`).join('');
+  } catch (err) {
+    list.innerHTML = `<small style="color:#fca5a5;">Erro: ${escapeHtml(err.message)}</small>`;
+  }
+}
+
+onEl('btn-ps3-scan-saves', 'click', async () => {
+  await renderPs3SavesList();
+  window.ps5Audio.playConfirm();
+});
+
+onEl('btn-ps3-backup-saves', 'click', async () => {
+  try {
+    const r = await api('/api/ps3/saves/backup', { method: 'POST', body: '{}' });
+    if (r && r.ok) {
+      window.ps5Audio.playNotification();
+      showToast(`💾 Backup PS3 criado: data/ps3-saves-backup/${r.fileName}`, 4600);
+    } else {
+      showToast(r?.error || 'Nenhum save PS3 encontrado ainda.');
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// PS3 Local 2P / 4P Co-op 1-Click Presets
+async function applyPs3Coop(preset, label) {
+  try {
+    const r = await api('/api/ps3/local-coop', { method: 'POST', body: JSON.stringify({ preset }) });
+    if (r && r.ok) {
+      window.ps5Audio.playConfirm();
+      showToast(`🎮 Multiplayer Local PS3 configurado: ${label}`);
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+onEl('btn-ps3-coop-2p', 'click', () => applyPs3Coop('2pads', '2 Controles (P1 + P2)'));
+onEl('btn-ps3-coop-pk', 'click', () => applyPs3Coop('pad_kb', 'Controle 1 + Teclado (P2)'));
+onEl('btn-ps3-coop-4p', 'click', () => applyPs3Coop('4pads', '4 Jogadores (P1–P4)'));
+
+// ==========================================================================
+// Beginner-Friendly + Pro UX: Home Platform Filter & Settings Easy/Pro Mode
+// ==========================================================================
+state.homePlatformFilter = 'all';
+document.querySelectorAll('#home-platform-pills [data-home-plat]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.homePlatformFilter = btn.dataset.homePlat || 'all';
+    document.querySelectorAll('#home-platform-pills [data-home-plat]').forEach((b) =>
+      b.classList.toggle('active', b === btn)
+    );
+    window.ps5Audio.playMove();
+    if (state.selectedSlot >= 1 && state.selectedSlot <= state.games.length) {
+      const cur = state.games[state.selectedSlot - 1];
+      const curPlat = (cur?.platform || 'ps2').toLowerCase();
+      if (state.homePlatformFilter !== 'all' && curPlat !== state.homePlatformFilter) {
+        const firstMatch = state.games.findIndex((g) => (g.platform || 'ps2').toLowerCase() === state.homePlatformFilter);
+        state.selectedSlot = firstMatch >= 0 ? firstMatch + 1 : 0;
+      }
+    }
+    renderCarousel();
+    renderHero();
+  });
+});
+
+function applySettingsUiMode(isPro) {
+  const modal = $('modal-settings');
+  if (modal) modal.classList.toggle('easy-mode', !isPro);
+  $('btn-mode-easy')?.classList.toggle('active', !isPro);
+  $('btn-mode-pro')?.classList.toggle('active', isPro);
+  try { localStorage.setItem('pcs5_settings_pro_mode', isPro ? '1' : '0'); } catch {}
+  if (!isPro) {
+    const activeNav = document.querySelector('#settings-nav button.active');
+    if (activeNav && activeNav.dataset.proTab === 'true') {
+      selectSettingsSection('graphics');
+    }
+  }
+}
+
+onEl('btn-mode-easy', 'click', () => {
+  applySettingsUiMode(false);
+  window.ps5Audio.playMove();
+  showToast('🟢 Modo Fácil ativado — apenas configurações essenciais visíveis');
+});
+onEl('btn-mode-pro', 'click', () => {
+  applySettingsUiMode(true);
+  window.ps5Audio.playMove();
+  showToast('⚙️ Modo Avançado ativado — todos os ajustes técnicos liberados');
+});
+
+(() => {
+  let savedPro = false;
+  try { savedPro = localStorage.getItem('pcs5_settings_pro_mode') === '1'; } catch {}
+  applySettingsUiMode(savedPro);
+})();
+
+// Welcome Hub Beginner Quick-Action Buttons
+onEl('wh-qa-add-games', 'click', (e) => {
+  e.stopPropagation();
+  window.ps5Audio.playConfirm();
+  pickIsoFolder();
+});
+onEl('wh-qa-ps3', 'click', (e) => {
+  e.stopPropagation();
+  window.ps5Audio.playConfirm();
+  openSettings('ps3');
+  refreshPs3Status();
+});
+onEl('wh-qa-wallpaper', 'click', (e) => {
+  e.stopPropagation();
+  window.ps5Audio.playConfirm();
+  openSettings('personalize');
+  document.querySelector('#pers-subtabs button[data-subtab="pers-media"]')?.click();
+});
+onEl('wh-qa-guide', 'click', (e) => {
+  e.stopPropagation();
+  window.ps5Audio.playConfirm();
+  $('btn-guide')?.click();
+});
+
+// Control Center Quick Shortcuts & Live Game Volume Slider
+onEl('cc-open-pad-settings', 'click', () => {
+  setControlCenter(false);
+  openSettings('controllers');
+});
+onEl('cc-open-ps3-settings', 'click', () => {
+  setControlCenter(false);
+  openSettings('ps3');
+  refreshPs3Status();
+});
+onEl('cc-emu-vol-slider', 'input', (e) => {
+  setElText('cc-emu-vol-val', `${e.target.value}%`);
+});
+onEl('cc-emu-vol-slider', 'change', async (e) => {
+  const v = Number(e.target.value) || 100;
+  setElText('cc-emu-vol-val', `${v}%`);
+  await saveConfigPatch({ emuVolume: v, ps3AudioVolume: v });
+  showToast(`🔊 Volume dos jogos: ${v}%`);
+});
+
+// Media Hub Spotlight Shortcuts
+onEl('media-open-ps3', 'click', () => {
+  window.ps5Audio.playConfirm();
+  openSettings('ps3');
+  refreshPs3Status();
+});
+onEl('media-open-gallery', 'click', () => {
+  window.ps5Audio.playConfirm();
+  openGallery();
+});
+onEl('media-open-netplay', 'click', () => {
+  window.ps5Audio.playConfirm();
+  $('btn-netplay')?.click();
 });

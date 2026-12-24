@@ -4154,3 +4154,557 @@ label.ps5-check-item.gp-focus {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.tile-platform-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: rgba(8, 12, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+  z-index: 4;
+}
+
+.tile-platform-badge.ps3 {
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  border-color: rgba(96, 165, 250, 0.7);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.5);
+}
+
+/* Home Topbar Platform Filter Pills (Todos / PS2 / PS3) */
+.home-plat-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.home-plat-pill {
+  border: none;
+  background: transparent;
+  color: rgba(220, 232, 250, 0.68);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.home-plat-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.home-plat-pill.active {
+  background: #ffffff;
+  color: #070b14;
+  box-shadow: 0 2px 10px rgba(255, 255, 255, 0.25);
+}
+
+/* Settings Easy Mode vs Pro Mode Switch */
+.settings-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.smode-btn {
+  border: none;
+  background: transparent;
+  color: rgba(215, 228, 248, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.smode-btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+}
+
+#modal-settings.easy-mode [data-pro-tab="true"],
+#modal-settings.easy-mode [data-pro-only="true"] {
+  display: none !important;
+}
+
+/* Beginner-Friendly Welcome Hub Quick-Action Tiles */
+.wh-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wh-qa-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-ps5), background 0.18s ease, border-color 0.18s ease;
+}
+
+.wh-qa-tile:hover,
+.wh-qa-tile:focus-visible {
+  background: rgba(88, 196, 255, 0.14);
+  border-color: rgba(125, 211, 252, 0.55);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.wh-qa-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.wh-qa-tile strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.wh-qa-tile small {
+  display: block;
+  font-size: 11px;
+  color: rgba(203, 218, 240, 0.72);
+  margin-top: 2px;
+}
+
+/* Crisp PS5 Glass Tooltips on Top-Bar Icon Buttons */
+.top-icon-tray {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(10, 14, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+}
+
+.top-tray-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 3px;
+}
+
+.top-icon-btn {
+  position: relative;
+}
+
+.top-icon-btn[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 95;
+}
+
+.cc-vol-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-top: 2px;
+}
+
+.cc-dock-btn {
+  position: relative;
+}
+
+.cc-dock-btn .tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  z-index: 140;
+}
+
+.cc-dock-btn:hover .tip,
+.cc-dock-btn:focus-visible .tip,
+.cc-dock-btn.gp-focus .tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Redesigned PS5 Media & Tools Hub (#view-media) */
+.media-hub-scroll {
+  padding-top: 6px;
+  overflow-y: auto;
+  max-height: calc(100vh - 138px);
+  padding-right: 8px;
+}
+
+.media-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(16, 28, 56, 0.82), rgba(14, 16, 30, 0.86));
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px);
+  margin-bottom: 18px;
+}
+
+.media-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #7dd3fc;
+  margin-bottom: 4px;
+}
+
+.media-hero-title {
+  font-size: 28px;
+  font-weight: 400;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.media-hero-sub {
+  margin: 0;
+  color: rgba(203, 218, 240, 0.78);
+  font-size: 13.5px;
+  max-width: 560px;
+}
+
+.media-spotlight-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.media-spot-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-ps5), background 0.2s ease, border-color 0.2s ease;
+}
+
+.media-spot-btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.media-spot-btn.spot-ps3 { border-color: rgba(96, 165, 250, 0.45); background: rgba(37, 99, 235, 0.18); }
+.media-spot-btn.spot-gal { border-color: rgba(244, 114, 182, 0.45); background: rgba(219, 39, 119, 0.16); }
+.media-spot-btn.spot-net { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.15); }
+
+.media-spot-btn .spot-ico { font-size: 22px; }
+.media-spot-btn strong { display: block; font-size: 13.5px; font-weight: 600; }
+.media-spot-btn small { display: block; font-size: 11px; color: rgba(226, 236, 252, 0.72); }
+
+#view-media .media-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(12, 16, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+  transition: transform 0.2s var(--ease-ps5), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+#view-media .media-card::after {
+  content: '↗';
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.28);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+#view-media .media-card:hover {
+  transform: translateY(-4px);
+  background: rgba(20, 28, 48, 0.88);
+  border-color: rgba(125, 211, 252, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+#view-media .media-card:hover::after {
+  color: #ffffff;
+  transform: translate(2px, -2px);
+}
+
+#view-media .media-card .m-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  margin-bottom: 12px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #7dd3fc;
+}
+
+#view-media .media-card.mc-blue .m-icon { background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.35); color: #93c5fd; }
+#view-media .media-card.mc-cyan .m-icon { background: rgba(6, 182, 212, 0.18); border-color: rgba(34, 211, 238, 0.35); color: #67e8f9; }
+#view-media .media-card.mc-violet .m-icon { background: rgba(168, 85, 247, 0.18); border-color: rgba(192, 132, 252, 0.35); color: #d8b4fe; }
+#view-media .media-card.mc-emerald .m-icon { background: rgba(16, 185, 129, 0.18); border-color: rgba(52, 211, 153, 0.35); color: #6ee7b7; }
+#view-media .media-card.mc-gold .m-icon { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+
+/* ==========================================================================
+   PCS5 v2.0 — Unified AAA PlayStation 5 Console OS Global Visual Polish
+   Applies cohesive glassmorphism, tactile motion, crisp focus & clean inputs
+   across EVERY modal, menu, card, sidebar, and scrollbar in the emulator.
+   ========================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(147, 197, 253, 0.55);
+}
+
+/* Elevated Glass Modal Sheets */
+.modal-sheet {
+  background: linear-gradient(165deg, rgba(13, 19, 34, 0.94), rgba(7, 10, 20, 0.96)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(28px) saturate(135%);
+  border-radius: 22px !important;
+}
+
+.modal-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Settings Navigation & Rows */
+.settings-nav button {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+
+.settings-nav button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.settings-nav button.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(56, 189, 248, 0.06)) !important;
+  border-color: rgba(125, 211, 252, 0.42) !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+.setting-row {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  padding: 12px 15px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.setting-row:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(125, 211, 252, 0.24);
+}
+
+.settings-group-title {
+  color: #7dd3fc !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.16);
+}
+
+.subtab-bar {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 5px;
+  border-radius: 14px;
+  gap: 6px;
+}
+
+.subtab-btn {
+  border-radius: 10px !important;
+  transition: all 0.18s ease;
+}
+
+.subtab-btn.active {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(125, 211, 252, 0.5) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
+}
+
+/* Tactile PS5 Buttons & Inputs */
+.btn-play {
+  transition: transform 0.16s var(--ease-ps5), box-shadow 0.18s ease, filter 0.16s ease;
+}
+
+.btn-play:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 26px rgba(255, 255, 255, 0.28);
+}
+
+.btn-play:active,
+.btn-pill:active,
+.glyph-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.btn-pill {
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease, color 0.16s ease;
+}
+
+.btn-pill:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.ps5-input,
+.ps5-select {
+  border-radius: 11px !important;
+  background: rgba(8, 12, 24, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ps5-input:focus,
+.ps5-select:focus {
+  border-color: rgba(88, 196, 255, 0.78) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  outline: none;
+}
+
+input[type="checkbox"] {
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+/* Unified Glass Cards across Library, Gallery, Trophies, Store, Switcher & Welcome Hub */
+.lib-card,
+.gallery-card,
+.trp-item,
+.store-card,
+.ps5-widget,
+.cc-card {
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.2s var(--ease-ps5), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lib-card:hover,
+.gallery-card:hover,
+.store-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(125, 211, 252, 0.48);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.56);
+}
+
+.ps5-widget.clickable:hover {
+  border-color: rgba(125, 211, 252, 0.42);
+  transform: translateY(-2px);
+}
+
+.trp-item {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 12px 14px;
+}
+
+.trp-item:not(.locked) {
+  border-color: rgba(74, 222, 128, 0.32);
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.08), rgba(255, 255, 255, 0.02));
+}
+
+/* Crisp PS5 Toast Pill */
+.toast {
+  backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(125, 211, 252, 0.32) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65) !important;
+  border-radius: 999px !important;
+}

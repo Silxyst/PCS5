@@ -100,6 +100,35 @@ public sealed class CloudSyncService
             SyncPair(cfg.MemcardsDir, cloudMcd, [".ps2", ".mcd"]);
             SyncPair(cfg.SavestatesDir, cloudStates, [".p2s", ".pcs5s", ".png"]);
 
+            // Sync PlayStation 3 SaveData folders (dev_hdd0/home/00000001/savedata)
+            try
+            {
+                string ps3Saves = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(cfg.MemcardsDir) ?? "") ?? "", "runtime", "rpcs3", "dev_hdd0", "home", "00000001", "savedata");
+                if (Directory.Exists(ps3Saves))
+                {
+                    string cloudPs3 = Path.Combine(root, "ps3-savedata");
+                    Directory.CreateDirectory(cloudPs3);
+                    foreach (var sub in Directory.GetDirectories(ps3Saves))
+                    {
+                        string name = Path.GetFileName(sub);
+                        string dst = Path.Combine(cloudPs3, name);
+                        Directory.CreateDirectory(dst);
+                        foreach (var f in Directory.GetFiles(sub, "*", SearchOption.AllDirectories))
+                        {
+                            string rel = Path.GetRelativePath(sub, f);
+                            string target = Path.Combine(dst, rel);
+                            Directory.CreateDirectory(Path.GetDirectoryName(target) ?? dst);
+                            if (!File.Exists(target) || File.GetLastWriteTimeUtc(f) > File.GetLastWriteTimeUtc(target).AddSeconds(2))
+                            {
+                                File.Copy(f, target, true);
+                                uploaded++;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
             return new
             {
                 ok = true,

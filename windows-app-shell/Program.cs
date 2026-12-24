@@ -72,7 +72,8 @@ internal static class Program
                 systemDir: Path.Combine(dataDir, "libretro", "system"),
                 saveDir: Path.Combine(dataDir, "libretro", "saves"));
             using var pcsx2 = new Pcsx2Engine(repoRoot);
-            using var srv = new PCS5Server(port, repoRoot, native, lrps2, pcsx2);
+            using var rpcs3 = new Rpcs3Engine(repoRoot);
+            using var srv = new PCS5Server(port, repoRoot, native, lrps2, pcsx2, rpcs3: rpcs3);
             srv.Start();
             Console.WriteLine($"[PCS5] Server-only em {srv.BaseUrl}");
             Thread.Sleep(Timeout.Infinite);
@@ -476,7 +477,9 @@ internal sealed class PS5ConsoleWindow : Form
     private readonly PS2System _native = new();
     private readonly Lrps2Engine _lrps2;
     private readonly Pcsx2Engine _pcsx2;
+    private readonly Rpcs3Engine _rpcs3;
     private readonly PCS5Server _server;
+    private bool IsAnyExternalGameRunning => _pcsx2.IsRunning || _rpcs3.IsRunning;
     private IntPtr _embeddedGameHwnd;
     private bool _embeddedInObsOwnedMode;
     private bool _showingGameView;
@@ -495,7 +498,7 @@ internal sealed class PS5ConsoleWindow : Form
     {
         _repoRoot = repoRoot;
         _captureShotsDir = captureShotsDir;
-        Text = "PCS5 — PlayStation 2 Emulator";
+        Text = "PCS5 — PlayStation 2 & 3 Emulator";
         BackColor = Color.FromArgb(4, 7, 16);
         var initialCfg = new PCS5Storage(repoRoot).LoadConfig();
         _isFullscreen = string.IsNullOrWhiteSpace(_captureShotsDir) && initialCfg.Fullscreen;
@@ -530,6 +533,10 @@ internal sealed class PS5ConsoleWindow : Form
         _pcsx2.LiveScreenshotProvider = CaptureLiveGamePngBytes;
         _pcsx2.GameStarted += OnExternalGameStarted;
         _pcsx2.GameStopped += OnExternalGameStopped;
+        _rpcs3 = new Rpcs3Engine(repoRoot);
+        _rpcs3.LiveScreenshotProvider = CaptureLiveGamePngBytes;
+        _rpcs3.GameStarted += OnExternalGameStarted;
+        _rpcs3.GameStopped += OnExternalGameStopped;
         _server = new PCS5Server(
             port,
             repoRoot,
@@ -541,7 +548,8 @@ internal sealed class PS5ConsoleWindow : Form
             {
                 try { if (!IsDisposed) BeginInvoke(ExitCompletely); } catch { }
             },
-            justUpdatedVersion: justUpdatedVersion);
+            justUpdatedVersion: justUpdatedVersion,
+            rpcs3: _rpcs3);
         TryApplyIcon(repoRoot);
         if (string.IsNullOrWhiteSpace(_captureShotsDir))
             InitializeSystemTray();
@@ -636,6 +644,7 @@ internal sealed class PS5ConsoleWindow : Form
         _trayStopGameItem.Click += (_, _) =>
         {
             try { _pcsx2.Stop(); } catch { }
+            try { _rpcs3.Stop(); } catch { }
         };
 
         var gamesFolderItem = new ToolStripMenuItem("📂 Abrir Pasta de Jogos")
@@ -711,7 +720,7 @@ internal sealed class PS5ConsoleWindow : Form
                 if (_trayToggleVisibleItem != null)
                     _trayToggleVisibleItem.Text = shown ? "📥 Ocultar na Bandeja" : "🔼 Mostrar Janela do PCS5";
                 if (_trayStopGameItem != null)
-                    _trayStopGameItem.Enabled = _pcsx2.IsRunning;
+                    _trayStopGameItem.Enabled = IsAnyExternalGameRunning;
                 if (_trayMinToTrayItem != null)
                     _trayMinToTrayItem.Checked = new PCS5Storage(_repoRoot).LoadConfig().MinimizeToTrayOnClose;
             }
@@ -875,7 +884,7 @@ internal sealed class PS5ConsoleWindow : Form
             }
             if (id == HOTKEY_F9 || id == HOTKEY_SHIFT_TAB || id == HOTKEY_ESC)
             {
-                if (_pcsx2.IsRunning)
+                if (IsAnyExternalGameRunning)
                 {
                     if (_showingGameView)
                     {
@@ -1022,6 +1031,12 @@ internal sealed class PS5ConsoleWindow : Form
 
     private void OnExternalGameStarted(System.Diagnostics.Process proc)
     {
+        // Rebrand the Windows Volume Mixer audio session so it shows "PCS5" + official PCS5 icon
+        AudioSessionBrandingService.BrandProcessSessionWithRetries(
+            proc,
+            "PCS5 — PlayStation 2 & 3 Emulator",
+            Application.ExecutablePath);
+
         // Keep PCS5 window strictly on top while the backend initializes so ZERO
         // helper/Qt window can ever flash in front of the PS5 UI!
         try { BeginInvoke(() => { TopMost = true; Activate(); }); } catch { }
@@ -1029,7 +1044,7 @@ internal sealed class PS5ConsoleWindow : Form
         _ = Task.Run(async () =>
         {
             IntPtr foundHwnd = IntPtr.Zero;
-            for (int attempt = 0; attempt < 240; attempt++)
+            for (int attempt = 0; attempt < 1500; attempt++)
             {
                 try { if (proc.HasExited) break; } catch { break; }
 
@@ -1039,7 +1054,7 @@ internal sealed class PS5ConsoleWindow : Form
                     GetWindowThreadProcessId(hWnd, out uint pid);
                     if (pid == (uint)proc.Id)
                     {
-                        var sb = new System.Text.StringBuilder(128);
+                        var sb = new System.Text.StringBuilder(160);
                         GetWindowTextW(hWnd, sb, sb.Capacity);
                         string title = sb.ToString();
                         // Immediately hide any Qt main GUI window titled "PCSX2" so it never flashes!
@@ -1048,8 +1063,15 @@ internal sealed class PS5ConsoleWindow : Form
                             ShowWindow(hWnd, 0 /* SW_HIDE */);
                             return true;
                         }
-                        // Ignore tiny 1x1 / splash Qt helper windows — wait for the real game viewport (>= 200x150)
-                        if (GetClientRect(hWnd, out RECT cr) && ((cr.Right - cr.Left) < 200 || (cr.Bottom - cr.Top) < 150))
+                        // Ignore RPCS3 small progress/compiling modal dialogs — wait for the real game render window!
+                        if (title.Contains("Compiling", StringComparison.OrdinalIgnoreCase) ||
+                            title.Contains("Building", StringComparison.OrdinalIgnoreCase) ||
+                            title.Contains("Loading", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+                        // Ignore tiny 1x1 / splash Qt helper windows — wait for the real game viewport (>= 480x270)
+                        if (GetClientRect(hWnd, out RECT cr) && ((cr.Right - cr.Left) < 480 || (cr.Bottom - cr.Top) < 270))
                             return true;
                         foundHwnd = hWnd;
                         return false;
@@ -1095,7 +1117,8 @@ internal sealed class PS5ConsoleWindow : Form
     {
         if (IsDisposed || gameHwnd == IntPtr.Zero) return;
         _embeddedGameHwnd = gameHwnd;
-        _pcsx2.EmbeddedWindowHandle = gameHwnd;
+        if (_rpcs3.IsRunning) _rpcs3.EmbeddedWindowHandle = gameHwnd;
+        else _pcsx2.EmbeddedWindowHandle = gameHwnd;
 
         bool obsMode = false;
         try { obsMode = new PCS5Storage(_repoRoot).LoadConfig().ObsGameCaptureMode; } catch { }
@@ -1209,7 +1232,7 @@ internal sealed class PS5ConsoleWindow : Form
                 if ((nowUtc - _lastPadToggleUtc).TotalMilliseconds < 350) return;
                 _lastPadToggleUtc = nowUtc;
 
-                if (_pcsx2.IsRunning)
+                if (IsAnyExternalGameRunning)
                 {
                     if (_showingGameView)
                     {
@@ -1342,7 +1365,7 @@ internal sealed class PS5ConsoleWindow : Form
 
     private void ReturnToEmbeddedGame()
     {
-        if (!_pcsx2.IsRunning) return;
+        if (!IsAnyExternalGameRunning) return;
         _webView.CoreWebView2?.ExecuteScriptAsync("window.__pcs5SetLiveGameBg && window.__pcs5SetLiveGameBg(null);");
         if (_embeddedGameHwnd != IntPtr.Zero)
         {
@@ -1355,7 +1378,7 @@ internal sealed class PS5ConsoleWindow : Form
             ResizeEmbeddedGame();
             SetFocus(_embeddedGameHwnd);
         }
-        else
+        else if (_pcsx2.IsRunning)
         {
             _pcsx2.FocusGameWindow();
         }
@@ -1434,6 +1457,7 @@ internal sealed class PS5ConsoleWindow : Form
         UnregisterHotKey(Handle, HOTKEY_F8);
         _server.Dispose();
         _pcsx2.Dispose();
+        _rpcs3.Dispose();
         _native.Dispose();
         _lrps2.Dispose();
     }

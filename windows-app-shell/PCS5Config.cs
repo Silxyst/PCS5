@@ -130,6 +130,23 @@ public sealed class UserSettingsSnapshot
     public string RaApiKey { get; set; } = "";
     public int RaScore { get; set; }
     public int RaSoftcoreScore { get; set; }
+    public string Ps3Renderer { get; set; } = "Vulkan";
+    public int Ps3ResolutionScale { get; set; } = 150;
+    public string Ps3AspectRatio { get; set; } = "16:9";
+    public int Ps3Anisotropy { get; set; } = 16;
+    public bool Ps3Vsync { get; set; } = true;
+    public string Ps3FrameLimit { get; set; } = "Auto";
+    public bool Ps3WriteColorBuffers { get; set; } = false;
+    public bool Ps3ReadColorBuffers { get; set; } = false;
+    public bool Ps3StrictRendering { get; set; } = false;
+    public string Ps3ShaderMode { get; set; } = "Async Shader Recompiler";
+    public string Ps3SpuBlockSize { get; set; } = "Safe";
+    public int Ps3SpuThreads { get; set; } = 0;
+    public int Ps3AudioVolume { get; set; } = 100;
+    public bool Ps3TimeStretching { get; set; } = true;
+    public string Ps3ConsoleLanguage { get; set; } = "Portuguese (Brazil)";
+    public string Ps3PadHandler { get; set; } = "XInput";
+    public bool Ps3ShowFps { get; set; } = true;
     public CustomizationConfig Customization { get; set; } = new();
     public List<ActivityCardEntry> ActivityCards { get; set; } = new();
 }
@@ -214,6 +231,24 @@ public sealed class PCS5ConfigData
     public bool AutoUpdateCheck { get; set; } = true;
     public bool AutoUpdateDownload { get; set; } = true;
     public bool AutoUpdateInstall { get; set; } = true;
+    public List<string> Ps3GamesDirs { get; set; } = new();
+    public string Ps3Renderer { get; set; } = "Vulkan";
+    public int Ps3ResolutionScale { get; set; } = 150;
+    public string Ps3AspectRatio { get; set; } = "16:9";
+    public int Ps3Anisotropy { get; set; } = 16;
+    public bool Ps3Vsync { get; set; } = true;
+    public string Ps3FrameLimit { get; set; } = "Auto";
+    public bool Ps3WriteColorBuffers { get; set; } = false;
+    public bool Ps3ReadColorBuffers { get; set; } = false;
+    public bool Ps3StrictRendering { get; set; } = false;
+    public string Ps3ShaderMode { get; set; } = "Async Shader Recompiler";
+    public string Ps3SpuBlockSize { get; set; } = "Safe";
+    public int Ps3SpuThreads { get; set; } = 0;
+    public int Ps3AudioVolume { get; set; } = 100;
+    public bool Ps3TimeStretching { get; set; } = true;
+    public string Ps3ConsoleLanguage { get; set; } = "Portuguese (Brazil)";
+    public string Ps3PadHandler { get; set; } = "XInput";
+    public bool Ps3ShowFps { get; set; } = true;
     public CustomizationConfig Customization { get; set; } = new();
     public ProfileConfig Profile { get; set; } = new();
 }
@@ -434,6 +469,12 @@ public sealed partial class PCS5Storage : IDisposable
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Select(p => Path.GetFullPath(p).ToLowerInvariant())
             .ToList();
+        excluded.Add(Path.GetFullPath(Path.Combine(_repoRoot, "Games", "PS3")).ToLowerInvariant());
+        foreach (var ps3Dir in cfg.Ps3GamesDirs)
+        {
+            if (!string.IsNullOrWhiteSpace(ps3Dir))
+                excluded.Add(Path.GetFullPath(ps3Dir).ToLowerInvariant());
+        }
 
         bool IsExcluded(string target)
         {

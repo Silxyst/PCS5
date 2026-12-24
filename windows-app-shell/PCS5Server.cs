@@ -20,6 +20,7 @@ public sealed class PCS5Server : IDisposable
     private readonly PS2System _native;
     private readonly Lrps2Engine _lrps2;
     private readonly Pcsx2Engine _pcsx2;
+    private readonly Rpcs3Engine _rpcs3;
     private readonly DiscordRpcService _discord;
     private readonly TrophyPollerService _trophies;
     private readonly GameEnhancementsService _enhancements;
@@ -48,7 +49,8 @@ public sealed class PCS5Server : IDisposable
         Pcsx2Engine pcsx2,
         Func<System.Drawing.Rectangle?>? captureRectProvider = null,
         Action? onRequestExitForUpdate = null,
-        string? justUpdatedVersion = null)
+        string? justUpdatedVersion = null,
+        Rpcs3Engine? rpcs3 = null)
     {
         _port = port;
         _repoRoot = repoRoot;
@@ -58,6 +60,7 @@ public sealed class PCS5Server : IDisposable
         _native = native;
         _lrps2 = lrps2;
         _pcsx2 = pcsx2;
+        _rpcs3 = rpcs3 ?? new Rpcs3Engine(repoRoot);
         _active = _native;
         _updater = new SystemUpdateService(justUpdatedVersion);
 
@@ -100,6 +103,19 @@ public sealed class PCS5Server : IDisposable
             catch { }
         };
 
+        _rpcs3.GameStopped += () =>
+        {
+            FlushSessionPlaytime();
+            _discord.SetMenuPresence();
+            try
+            {
+                var c = _storage.LoadConfig();
+                if (c.CloudAutoSync && !string.IsNullOrWhiteSpace(c.CloudSyncDir))
+                    _ = Task.Run(() => _cloudSync.SyncNow(c));
+            }
+            catch { }
+        };
+
         var cfg = _storage.LoadConfig();
         ConfigureEngines(cfg);
         _discord.Enabled = cfg.DiscordRpcEnabled;
@@ -115,7 +131,12 @@ public sealed class PCS5Server : IDisposable
     {
         var cfg = _storage.LoadConfig();
         string serial;
-        lock (_engineGate) serial = string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial;
+        lock (_engineGate)
+        {
+            serial = _rpcs3.IsRunning && !string.IsNullOrEmpty(_rpcs3.ActiveTitleId)
+                ? _rpcs3.ActiveTitleId
+                : (string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial);
+        }
         return _clipRecorder.SaveLast30SecondsClipAsync(cfg.VideosDir, serial);
     }
 
@@ -260,6 +281,11 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/emu/status" && req.HttpMethod == "GET")
             {
+                if (_rpcs3.IsRunning)
+                {
+                    await SendJsonAsync(res, 200, _rpcs3.GetLiveTelemetry(_storage.LoadConfig()));
+                    return;
+                }
                 TelemetrySnapshot snap;
                 lock (_engineGate) { snap = _active.GetTelemetrySnapshot(); }
                 await SendJsonAsync(res, 200, snap);
@@ -302,10 +328,10 @@ public sealed class PCS5Server : IDisposable
                 return;
             }
 
-            if (path == "/api/emu/pause" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Pause(); } await SendJsonAsync(res, 200, new { ok = true, paused = true }); return; }
-            if (path == "/api/emu/resume" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Resume(); } await SendJsonAsync(res, 200, new { ok = true, paused = false }); return; }
-            if (path == "/api/emu/reset" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Reset(); } await SendJsonAsync(res, 200, new { ok = true }); return; }
-            if (path is "/api/emu/stop" or "/api/game/stop" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Stop(); } FlushSessionPlaytime(); _discord.SetMenuPresence(); await SendJsonAsync(res, 200, new { ok = true }); return; }
+            if (path == "/api/emu/pause" && req.HttpMethod == "POST") { lock (_engineGate) { if (_rpcs3.IsRunning) _rpcs3.SetPaused(true); else _active.Pause(); } await SendJsonAsync(res, 200, new { ok = true, paused = true }); return; }
+            if (path == "/api/emu/resume" && req.HttpMethod == "POST") { lock (_engineGate) { if (_rpcs3.IsRunning) _rpcs3.SetPaused(false); else _active.Resume(); } await SendJsonAsync(res, 200, new { ok = true, paused = false }); return; }
+            if (path == "/api/emu/reset" && req.HttpMethod == "POST") { lock (_engineGate) { if (_rpcs3.IsRunning) _rpcs3.Restart(_storage.LoadConfig()); else _active.Reset(); } await SendJsonAsync(res, 200, new { ok = true }); return; }
+            if (path is "/api/emu/stop" or "/api/game/stop" && req.HttpMethod == "POST") { lock (_engineGate) { _active.Stop(); _rpcs3.Stop(); } FlushSessionPlaytime(); _discord.SetMenuPresence(); await SendJsonAsync(res, 200, new { ok = true }); return; }
 
             if (path == "/api/emu/live-visual" && req.HttpMethod == "POST")
             {
@@ -444,6 +470,11 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/emu/slowmo" && req.HttpMethod == "POST")
             {
+                if (_rpcs3.IsRunning)
+                {
+                    await SendJsonAsync(res, 200, new { ok = true, slowMo = false, message = "Câmera Lenta é exclusiva do núcleo PS2." });
+                    return;
+                }
                 using var doc = await ReadJsonDocAsync(req);
                 bool nextSlow;
                 lock (_engineGate)
@@ -458,6 +489,11 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/emu/rewind" && req.HttpMethod == "POST")
             {
+                if (_rpcs3.IsRunning)
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, message = "Voltar 6s (Rewind) é exclusivo do núcleo PS2." });
+                    return;
+                }
                 (bool ok, string message) rw;
                 lock (_engineGate) { rw = _pcsx2.RewindLastSeconds(); }
                 await SendJsonAsync(res, 200, new { ok = rw.ok, message = rw.message });
@@ -1160,6 +1196,11 @@ public sealed class PCS5Server : IDisposable
 
             if (path == "/api/emu/turbo" && req.HttpMethod == "POST")
             {
+                if (_rpcs3.IsRunning)
+                {
+                    await SendJsonAsync(res, 200, new { ok = true, turbo = false, message = "No PS3, altere o Limite de FPS em Configurações → PlayStation 3." });
+                    return;
+                }
                 using var doc = await ReadJsonDocAsync(req);
                 bool nextTurbo;
                 lock (_engineGate)
@@ -1749,8 +1790,16 @@ public sealed class PCS5Server : IDisposable
                 byte[] png;
                 lock (_engineGate)
                 {
-                    serial = string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial;
-                    png = _active.ExportPng();
+                    if (_rpcs3.IsRunning)
+                    {
+                        serial = string.IsNullOrEmpty(_rpcs3.ActiveTitleId) ? "PS3" : _rpcs3.ActiveTitleId;
+                        png = _rpcs3.ExportPng();
+                    }
+                    else
+                    {
+                        serial = string.IsNullOrEmpty(_active.ActiveSerial) ? "PCS5" : _active.ActiveSerial;
+                        png = _active.ExportPng();
+                    }
                 }
                 string fileName = $"{serial}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                 string outPath = Path.Combine(cfg.SnapshotsDir, fileName);
@@ -1823,6 +1872,7 @@ public sealed class PCS5Server : IDisposable
                     _storage.SaveConfig(cfg);
                     ConfigureEngines(cfg);
                     SyncPatchedKeysToPcsx2Ini(bodyStr, cfg);
+                    _rpcs3.EnsureGuiSuppressedAndConfigSynced(cfg);
                     if (_pcsx2.IsRunning)
                     {
                         _pcsx2.ApplyLiveUpscale(cfg.Upscale);
@@ -1835,8 +1885,203 @@ public sealed class PCS5Server : IDisposable
             if (path == "/api/games" && req.HttpMethod == "GET")
             {
                 var cfg = _storage.LoadConfig();
-                var games = _storage.ScanGames(cfg);
-                await SendJsonAsync(res, 200, new { games, hasLocalGames = games.Count > 1, coreReady = true, pcsx2Ready = _lrps2.IsAvailable });
+                var ps2Games = _storage.ScanGames(cfg);
+                var ps3Games = _rpcs3.ScanPs3Games(cfg.Ps3GamesDirs);
+                var allGames = new List<object>(ps2Games.Count + ps3Games.Count);
+                foreach (var g in ps2Games) allGames.Add(g);
+                foreach (var g in ps3Games)
+                {
+                    string coverUrl = !string.IsNullOrEmpty(g.IconPath)
+                        ? $"/api/cover?file={Uri.EscapeDataString(g.IconPath)}"
+                        : "";
+                    string backdropUrl = !string.IsNullOrEmpty(g.BackdropPath)
+                        ? $"/api/cover?file={Uri.EscapeDataString(g.BackdropPath)}"
+                        : coverUrl;
+                    allGames.Add(new Dictionary<string, object?>
+                    {
+                        ["id"] = g.Id,
+                        ["title"] = g.Title,
+                        ["serial"] = g.TitleId,
+                        ["platform"] = "ps3",
+                        ["path"] = g.EbootPath,
+                        ["fileName"] = "EBOOT.BIN",
+                        ["ext"] = ".bin",
+                        ["sizeBytes"] = g.SizeBytes,
+                        ["coverUrl"] = coverUrl,
+                        ["backdropUrl"] = backdropUrl,
+                        ["gradient"] = "linear-gradient(135deg, #0b1224 0%, #1d4ed8 55%, #020617 100%)",
+                        ["favorite"] = cfg.Favorites.Contains(g.EbootPath, StringComparer.OrdinalIgnoreCase),
+                        ["playMinutes"] = cfg.PlayTimes.TryGetValue(g.EbootPath, out var mins) ? mins : 0,
+                        ["isDemo"] = false,
+                        ["region"] = g.TitleId.Length >= 3 ? (g.TitleId[2] == 'U' ? "NTSC-U" : g.TitleId[2] == 'E' ? "PAL" : g.TitleId[2] == 'J' ? "NTSC-J" : "PS3") : "PS3",
+                    });
+                }
+                var ps3Status = _rpcs3.GetFirmwareStatus();
+                await SendJsonAsync(res, 200, new
+                {
+                    games = allGames,
+                    hasLocalGames = allGames.Count > 1,
+                    coreReady = true,
+                    pcsx2Ready = _lrps2.IsAvailable,
+                    rpcs3Ready = ps3Status.EngineReady,
+                    ps3FirmwareInstalled = ps3Status.FirmwareInstalled,
+                    ps3FirmwareVersion = ps3Status.FirmwareVersion,
+                    ps3GamesCount = ps3Games.Count,
+                });
+                return;
+            }
+
+            if (path == "/api/ps3/status" && req.HttpMethod == "GET")
+            {
+                var cfg = _storage.LoadConfig();
+                var st = _rpcs3.GetFirmwareStatus();
+                var ps3Games = _rpcs3.ScanPs3Games(cfg.Ps3GamesDirs);
+                await SendJsonAsync(res, 200, new
+                {
+                    ok = true,
+                    engineReady = st.EngineReady,
+                    enginePath = st.EnginePath,
+                    firmwareInstalled = st.FirmwareInstalled,
+                    firmwareVersion = st.FirmwareVersion,
+                    firmwareDir = st.FirmwareDir,
+                    gamesDirs = cfg.Ps3GamesDirs,
+                    gamesCount = ps3Games.Count,
+                    renderer = cfg.Ps3Renderer,
+                    resolutionScale = cfg.Ps3ResolutionScale,
+                    aspectRatio = cfg.Ps3AspectRatio,
+                    anisotropy = cfg.Ps3Anisotropy,
+                    vsync = cfg.Ps3Vsync,
+                    frameLimit = cfg.Ps3FrameLimit,
+                    writeColorBuffers = cfg.Ps3WriteColorBuffers,
+                    readColorBuffers = cfg.Ps3ReadColorBuffers,
+                    strictRendering = cfg.Ps3StrictRendering,
+                    shaderMode = cfg.Ps3ShaderMode,
+                    spuBlockSize = cfg.Ps3SpuBlockSize,
+                    spuThreads = cfg.Ps3SpuThreads,
+                    audioVolume = cfg.Ps3AudioVolume,
+                    timeStretching = cfg.Ps3TimeStretching,
+                    consoleLanguage = cfg.Ps3ConsoleLanguage,
+                    padHandler = cfg.Ps3PadHandler,
+                    showFps = cfg.Ps3ShowFps,
+                });
+                return;
+            }
+
+            if (path == "/api/ps3/import-firmware" && req.HttpMethod == "POST")
+            {
+                string picked = await ShowStaFileDialogAsync("ps3fw");
+                if (string.IsNullOrWhiteSpace(picked))
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, cancelled = true });
+                    return;
+                }
+                var r = await _rpcs3.InstallFirmwareAsync(picked);
+                var st = _rpcs3.GetFirmwareStatus();
+                await SendJsonAsync(res, r.Ok ? 200 : 400, new
+                {
+                    ok = r.Ok,
+                    message = r.Message,
+                    firmwareInstalled = st.FirmwareInstalled,
+                    firmwareVersion = st.FirmwareVersion,
+                });
+                return;
+            }
+
+            if (path == "/api/ps3/install-pkg" && req.HttpMethod == "POST")
+            {
+                string pkg = await ShowStaFileDialogAsync("ps3pkg");
+                if (string.IsNullOrWhiteSpace(pkg))
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, cancelled = true });
+                    return;
+                }
+                string? matchingRap = null;
+                try
+                {
+                    string dir = Path.GetDirectoryName(pkg) ?? "";
+                    string baseName = Path.GetFileNameWithoutExtension(pkg);
+                    string candidate = Path.Combine(dir, baseName + ".rap");
+                    if (File.Exists(candidate)) matchingRap = candidate;
+                }
+                catch { }
+                var r = await _rpcs3.InstallPkgAsync(pkg, matchingRap);
+                await SendJsonAsync(res, r.Ok ? 200 : 400, new { ok = r.Ok, message = r.Message });
+                return;
+            }
+
+            if (path == "/api/ps3/add-dir" && req.HttpMethod == "POST")
+            {
+                string dir = await ShowStaFileDialogAsync("folder");
+                if (string.IsNullOrWhiteSpace(dir))
+                {
+                    await SendJsonAsync(res, 200, new { ok = false, cancelled = true });
+                    return;
+                }
+                var cfg = _storage.LoadConfig();
+                if (!cfg.Ps3GamesDirs.Contains(dir, StringComparer.OrdinalIgnoreCase))
+                {
+                    cfg.Ps3GamesDirs.Add(dir);
+                    _storage.SaveConfig(cfg);
+                }
+                await SendJsonAsync(res, 200, new { ok = true, dir, gamesDirs = cfg.Ps3GamesDirs });
+                return;
+            }
+
+            if (path == "/api/ps3/remove-dir" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string dir = doc.RootElement.TryGetProperty("dir", out var dp) ? (dp.GetString() ?? "") : "";
+                var cfg = _storage.LoadConfig();
+                cfg.Ps3GamesDirs.RemoveAll(d => string.Equals(d, dir, StringComparison.OrdinalIgnoreCase));
+                _storage.SaveConfig(cfg);
+                await SendJsonAsync(res, 200, new { ok = true, gamesDirs = cfg.Ps3GamesDirs });
+                return;
+            }
+
+            if (path == "/api/ps3/saves" && req.HttpMethod == "GET")
+            {
+                var saves = _rpcs3.ListPs3Saves();
+                await SendJsonAsync(res, 200, new { ok = true, saves, count = saves.Count });
+                return;
+            }
+
+            if (path == "/api/ps3/saves/backup" && req.HttpMethod == "POST")
+            {
+                var r = _rpcs3.BackupPs3Saves(_storage.DataDir);
+                await SendJsonAsync(res, r.Ok ? 200 : 400, new { ok = r.Ok, fileName = r.FileName, error = r.Error });
+                return;
+            }
+
+            if (path == "/api/ps3/local-coop" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                string preset = doc.RootElement.TryGetProperty("preset", out var pr) ? (pr.GetString() ?? "2pads") : "2pads";
+                bool ok = _rpcs3.ApplyLocalCoopPreset(preset);
+                await SendJsonAsync(res, ok ? 200 : 500, new { ok, preset });
+                return;
+            }
+
+            if (path == "/api/ps3/game-override" && req.HttpMethod == "POST")
+            {
+                using var doc = await ReadJsonDocAsync(req);
+                var r = doc.RootElement;
+                string tid = r.TryGetProperty("titleId", out var tp) ? (tp.GetString() ?? "") : "";
+                int scale = r.TryGetProperty("resolutionScale", out var sp) ? sp.GetInt32() : 150;
+                string fl = r.TryGetProperty("frameLimit", out var fp) ? (fp.GetString() ?? "Auto") : "Auto";
+                bool wcb = r.TryGetProperty("wcb", out var wp) && wp.GetBoolean();
+                bool rcb = r.TryGetProperty("rcb", out var rp) && rp.GetBoolean();
+                bool strict = r.TryGetProperty("strict", out var stp) && stp.GetBoolean();
+                string spu = r.TryGetProperty("spuBlock", out var sbp) ? (sbp.GetString() ?? "Safe") : "Safe";
+                bool ok = _rpcs3.SavePerGameConfig(tid, scale, fl, wcb, rcb, strict, spu);
+                await SendJsonAsync(res, ok ? 200 : 400, new { ok, titleId = tid });
+                return;
+            }
+
+            if (path == "/api/ps3/trophies" && req.HttpMethod == "GET")
+            {
+                string? titleFilter = req.QueryString["title"];
+                var items = _rpcs3.ReadPs3Trophies(titleFilter);
+                await SendJsonAsync(res, 200, new { ok = true, items, count = items.Count });
                 return;
             }
 
@@ -1866,21 +2111,71 @@ public sealed class PCS5Server : IDisposable
                 string mode = root.TryGetProperty("mode", out var mP) ? (mP.GetString() ?? "default") : "default";
                 string gamePath = root.TryGetProperty("gamePath", out var gP) ? (gP.GetString() ?? "") : "";
                 string title = root.TryGetProperty("title", out var tP) ? (tP.GetString() ?? "") : "";
+                string platform = root.TryGetProperty("platform", out var plP) ? (plP.GetString() ?? "") : "";
+                string serial = root.TryGetProperty("serial", out var serP) ? (serP.GetString() ?? "") : "";
                 int? loadSlot = root.TryGetProperty("loadSlot", out var lP) && lP.ValueKind == JsonValueKind.Number ? lP.GetInt32() : null;
+
+                bool isPs3 = string.Equals(platform, "ps3", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(mode, "ps3", StringComparison.OrdinalIgnoreCase)
+                    || gamePath.EndsWith("EBOOT.BIN", StringComparison.OrdinalIgnoreCase);
 
                 (bool ok, string error) result;
                 bool externalRenderer;
                 lock (_engineGate)
                 {
-                    result = LaunchTitle(mode, gamePath, title, loadSlot);
-                    externalRenderer = result.ok && ReferenceEquals(_active, _pcsx2);
+                    if (isPs3)
+                    {
+                        _active.Stop();
+                        var cfg = _storage.LoadConfig();
+                        var r3 = _rpcs3.Launch(gamePath, string.IsNullOrWhiteSpace(title) ? "PlayStation 3" : title, serial, cfg);
+                        result = (r3.Ok, r3.Ok ? "" : r3.Message);
+                        externalRenderer = r3.Ok;
+                        if (r3.Ok)
+                        {
+                            _sessionGamePath = gamePath;
+                            _sessionStartedAt = DateTimeOffset.UtcNow;
+                            cfg.RecentGames.RemoveAll(r => string.Equals(r.Path, gamePath, StringComparison.OrdinalIgnoreCase));
+                            cfg.RecentGames.Insert(0, new RecentGameEntry { Title = string.IsNullOrWhiteSpace(title) ? "PlayStation 3" : title, Serial = serial, Path = gamePath, LastPlayedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+                            if (cfg.RecentGames.Count > 12) cfg.RecentGames.RemoveRange(12, cfg.RecentGames.Count - 12);
+                            SaveActiveUserSnapshot(cfg);
+                            _storage.SaveConfig(cfg);
+                            _discord.SetPlayingPresence(string.IsNullOrWhiteSpace(title) ? "PlayStation 3" : title, serial, $"PS3 • {cfg.Ps3Renderer}", cfg.Ps3ResolutionScale >= 300 ? 6 : cfg.Ps3ResolutionScale >= 200 ? 4 : 3);
+                        }
+                    }
+                    else
+                    {
+                        _rpcs3.Stop();
+                        result = LaunchTitle(mode, gamePath, title, loadSlot);
+                        externalRenderer = result.ok && ReferenceEquals(_active, _pcsx2);
+                    }
                 }
-                await SendJsonAsync(res, result.ok ? 200 : 400, new { result.ok, result.error, externalRenderer });
+                await SendJsonAsync(res, result.ok ? 200 : 400, new { result.ok, result.error, externalRenderer, platform = isPs3 ? "ps3" : "ps2" });
                 return;
             }
 
             if (path == "/api/game/active" && req.HttpMethod == "GET")
             {
+                if (_rpcs3.IsRunning)
+                {
+                    await SendJsonAsync(res, 200, new
+                    {
+                        running = true,
+                        paused = _rpcs3.IsPaused,
+                        pineConnected = true,
+                        externalRenderer = true,
+                        platform = "ps3",
+                        game = new
+                        {
+                            title = _rpcs3.ActiveTitle,
+                            serial = _rpcs3.ActiveTitleId,
+                            path = _rpcs3.ActivePath,
+                            elapsedSeconds = (int)Math.Max(0, (DateTimeOffset.UtcNow - _rpcs3.StartedAt).TotalSeconds),
+                            fps = 60,
+                            mips = 0,
+                        },
+                    });
+                    return;
+                }
                 TelemetrySnapshot snap;
                 bool pineOk;
                 bool externalRenderer;
@@ -1896,6 +2191,7 @@ public sealed class PCS5Server : IDisposable
                     paused = snap.Paused,
                     pineConnected = pineOk,
                     externalRenderer,
+                    platform = "ps2",
                     game = snap.Running ? new { title = snap.Title, serial = snap.Serial, path = snap.FilePath, elapsedSeconds = snap.ElapsedSeconds, fps = snap.Fps, mips = snap.Mips } : null,
                 });
                 return;
@@ -1934,10 +2230,18 @@ public sealed class PCS5Server : IDisposable
                 byte[]? thumbPng = null;
                 lock (_engineGate)
                 {
-                    result = _active.SaveState(slot);
-                    if (result.ok)
+                    if (_rpcs3.IsRunning)
                     {
-                        try { thumbPng = _active.ExportPng(); } catch { }
+                        result = _rpcs3.SaveState(slot);
+                        if (result.ok) { try { thumbPng = _rpcs3.ExportPng(); } catch { } }
+                    }
+                    else
+                    {
+                        result = _active.SaveState(slot);
+                        if (result.ok)
+                        {
+                            try { thumbPng = _active.ExportPng(); } catch { }
+                        }
                     }
                 }
                 string? thumbUrl = null;
@@ -1960,7 +2264,7 @@ public sealed class PCS5Server : IDisposable
                 using var doc = await ReadJsonDocAsync(req);
                 int slot = doc.RootElement.TryGetProperty("slot", out var sP) ? Math.Clamp(sP.GetInt32(), 0, 9) : 0;
                 (bool ok, string error) result;
-                lock (_engineGate) { result = _active.LoadState(slot); }
+                lock (_engineGate) { result = _rpcs3.IsRunning ? _rpcs3.LoadState(slot, _storage.LoadConfig()) : _active.LoadState(slot); }
                 await SendJsonAsync(res, result.ok ? 200 : 400, new { ok = result.ok, slot, error = result.error });
                 return;
             }
@@ -1989,11 +2293,12 @@ public sealed class PCS5Server : IDisposable
                     cfg.PerformanceProfile = profile;
                     switch (profile)
                     {
-                        case "fidelity": cfg.Upscale = 4; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
-                        case "balanced": cfg.Upscale = 2; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; break;
-                        case "performance": cfg.Upscale = 1; cfg.Widescreen = true; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
-                        case "classic": cfg.Upscale = 1; cfg.Widescreen = false; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; break;
+                        case "fidelity": cfg.Upscale = 4; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; cfg.Ps3ResolutionScale = 200; cfg.Ps3AspectRatio = "16:9"; cfg.Ps3SpuBlockSize = "Mega"; break;
+                        case "balanced": cfg.Upscale = 2; cfg.Widescreen = true; cfg.LinearFilter = true; cfg.SpeedMultiplier = 1.0; cfg.Ps3ResolutionScale = 150; cfg.Ps3AspectRatio = "16:9"; cfg.Ps3SpuBlockSize = "Mega"; break;
+                        case "performance": cfg.Upscale = 1; cfg.Widescreen = true; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; cfg.Ps3ResolutionScale = 100; cfg.Ps3AspectRatio = "16:9"; cfg.Ps3SpuBlockSize = "Mega"; break;
+                        case "classic": cfg.Upscale = 1; cfg.Widescreen = false; cfg.LinearFilter = false; cfg.SpeedMultiplier = 1.0; cfg.Ps3ResolutionScale = 100; cfg.Ps3AspectRatio = "4:3"; cfg.Ps3SpuBlockSize = "Safe"; break;
                     }
+                    _rpcs3.EnsureGuiSuppressedAndConfigSynced(cfg);
                     _storage.SaveConfig(cfg);
                     ConfigureEngines(cfg);
                     if (_pcsx2.IsRunning)
@@ -2483,6 +2788,7 @@ public sealed class PCS5Server : IDisposable
             new { id = "kernel-hle", name = "Kernel HLE PS2 + ISO9660 / ELF32", status = "ok", weight = 20, score = 20, detail = "Parser ISO9660/SYSTEM.CNF, carregador ELF32 e Save States .pcs5s" },
             new { id = "ps5-ui", name = "Console OS PS5 Integrado (.NET 10)", status = "ok", weight = 15, score = 15, detail = "Framebuffer ao vivo 60 FPS, Centro de Controle, Galeria e Alternador" },
             new { id = "bios", name = "BIOS PlayStation 2 (Opcional com HLE)", status = hasBios ? "ok" : "warn", weight = 15, score = hasBios ? 15 : 10, detail = hasBios ? "BIOS real pronta em data\\bios\\" : "Kernel HLE ativo (importe .bin para boot de BIOS real)" },
+            new { id = "ps3", name = "Núcleo PlayStation 3 & Firmware", status = _rpcs3.GetFirmwareStatus().FirmwareInstalled ? "ok" : "warn", weight = 0, score = 0, detail = _rpcs3.GetFirmwareStatus().FirmwareInstalled ? $"Núcleo PS3 + Firmware v{_rpcs3.GetFirmwareStatus().FirmwareVersion} prontos" : "Núcleo PS3 embutido; importe PS3UPDAT.PUP em Configurações → PlayStation 3" },
             new { id = "lrps2", name = "Motor LRPS2 (pcsx2_libretro)", status = lrps2Ready ? "ok" : (lrps2DllExists ? "warn" : "warn"), weight = 0, score = 0, detail = lrps2Ready ? "DLL + BIOS prontos para jogos PS2 reais" : (lrps2DllExists ? "DLL encontrada; BIOS PS2 ausente/não pronta" : "DLL ausente. Rode scripts/fetch-lrps2.ps1") },
         };
 
@@ -2595,6 +2901,23 @@ public sealed class PCS5Server : IDisposable
         if (root.TryGetProperty("memcardSlot2Enable", out var m2e)) cfg.MemcardSlot2Enable = m2e.GetBoolean();
         if (root.TryGetProperty("memcardSlot1", out var m1)) cfg.MemcardSlot1 = m1.GetString() ?? cfg.MemcardSlot1;
         if (root.TryGetProperty("memcardSlot2", out var m2)) cfg.MemcardSlot2 = m2.GetString() ?? cfg.MemcardSlot2;
+        if (root.TryGetProperty("ps3Renderer", out var p3r)) cfg.Ps3Renderer = p3r.GetString() ?? "Vulkan";
+        if (root.TryGetProperty("ps3ResolutionScale", out var p3s)) cfg.Ps3ResolutionScale = Math.Clamp(p3s.GetInt32(), 50, 400);
+        if (root.TryGetProperty("ps3AspectRatio", out var p3ar)) cfg.Ps3AspectRatio = p3ar.GetString() ?? "16:9";
+        if (root.TryGetProperty("ps3Anisotropy", out var p3an)) cfg.Ps3Anisotropy = Math.Clamp(p3an.GetInt32(), 0, 16);
+        if (root.TryGetProperty("ps3Vsync", out var p3v)) cfg.Ps3Vsync = p3v.GetBoolean();
+        if (root.TryGetProperty("ps3FrameLimit", out var p3fl)) cfg.Ps3FrameLimit = p3fl.GetString() ?? "Auto";
+        if (root.TryGetProperty("ps3WriteColorBuffers", out var p3wcb)) cfg.Ps3WriteColorBuffers = p3wcb.GetBoolean();
+        if (root.TryGetProperty("ps3ReadColorBuffers", out var p3rcb)) cfg.Ps3ReadColorBuffers = p3rcb.GetBoolean();
+        if (root.TryGetProperty("ps3StrictRendering", out var p3sr)) cfg.Ps3StrictRendering = p3sr.GetBoolean();
+        if (root.TryGetProperty("ps3ShaderMode", out var p3sm)) cfg.Ps3ShaderMode = p3sm.GetString() ?? "Async Shader Recompiler";
+        if (root.TryGetProperty("ps3SpuBlockSize", out var p3sb)) cfg.Ps3SpuBlockSize = p3sb.GetString() ?? "Safe";
+        if (root.TryGetProperty("ps3SpuThreads", out var p3st)) cfg.Ps3SpuThreads = Math.Clamp(p3st.GetInt32(), 0, 6);
+        if (root.TryGetProperty("ps3AudioVolume", out var p3av)) cfg.Ps3AudioVolume = Math.Clamp(p3av.GetInt32(), 0, 200);
+        if (root.TryGetProperty("ps3TimeStretching", out var p3ts)) cfg.Ps3TimeStretching = p3ts.GetBoolean();
+        if (root.TryGetProperty("ps3ConsoleLanguage", out var p3cl)) cfg.Ps3ConsoleLanguage = p3cl.GetString() ?? "Portuguese (Brazil)";
+        if (root.TryGetProperty("ps3PadHandler", out var p3ph)) cfg.Ps3PadHandler = p3ph.GetString() ?? "XInput";
+        if (root.TryGetProperty("ps3ShowFps", out var p3fps)) cfg.Ps3ShowFps = p3fps.GetBoolean();
 
         if (root.TryGetProperty("customization", out var cust) && cust.ValueKind == JsonValueKind.Object)
         {
@@ -2642,6 +2965,9 @@ public sealed class PCS5Server : IDisposable
                         "audio" => "Áudio Tema (*.mp3;*.ogg;*.wav;*.m4a;*.flac)|*.mp3;*.ogg;*.wav;*.m4a;*.flac|Todos (*.*)|*.*",
                         "video" => "Vídeo de Fundo (*.mp4;*.webm)|*.mp4;*.webm|Todos (*.*)|*.*",
                         "zip" => "Pacote de Texturas HD (*.zip)|*.zip|Todos (*.*)|*.*",
+                        "ps3fw" => "Firmware Oficial PS3 (PS3UPDAT.PUP)|*.pup|Todos (*.*)|*.*",
+                        "ps3pkg" => "Pacote de Jogo PS3 (*.pkg)|*.pkg|Todos (*.*)|*.*",
+                        "ps3rap" => "Licença RAP PS3 (*.rap)|*.rap|Todos (*.*)|*.*",
                         "game" => "Jogos PS2 (*.iso;*.elf;*.bin;*.chd;*.cso)|*.iso;*.elf;*.bin;*.chd;*.cso|Todos (*.*)|*.*",
                         _ => "Todos os arquivos (*.*)|*.*",
                     };
@@ -2834,6 +3160,23 @@ public sealed class PCS5Server : IDisposable
         RaApiKey = cfg.RaApiKey,
         RaScore = cfg.RaScore,
         RaSoftcoreScore = cfg.RaSoftcoreScore,
+        Ps3Renderer = cfg.Ps3Renderer,
+        Ps3ResolutionScale = cfg.Ps3ResolutionScale,
+        Ps3AspectRatio = cfg.Ps3AspectRatio,
+        Ps3Anisotropy = cfg.Ps3Anisotropy,
+        Ps3Vsync = cfg.Ps3Vsync,
+        Ps3FrameLimit = cfg.Ps3FrameLimit,
+        Ps3WriteColorBuffers = cfg.Ps3WriteColorBuffers,
+        Ps3ReadColorBuffers = cfg.Ps3ReadColorBuffers,
+        Ps3StrictRendering = cfg.Ps3StrictRendering,
+        Ps3ShaderMode = cfg.Ps3ShaderMode,
+        Ps3SpuBlockSize = cfg.Ps3SpuBlockSize,
+        Ps3SpuThreads = cfg.Ps3SpuThreads,
+        Ps3AudioVolume = cfg.Ps3AudioVolume,
+        Ps3TimeStretching = cfg.Ps3TimeStretching,
+        Ps3ConsoleLanguage = cfg.Ps3ConsoleLanguage,
+        Ps3PadHandler = cfg.Ps3PadHandler,
+        Ps3ShowFps = cfg.Ps3ShowFps,
         Customization = CloneJson(cfg.Customization),
         ActivityCards = CloneJson(cfg.ActivityCards),
     };
@@ -2892,6 +3235,23 @@ public sealed class PCS5Server : IDisposable
             cfg.RaApiKey = s.RaApiKey;
             cfg.RaScore = s.RaScore;
             cfg.RaSoftcoreScore = s.RaSoftcoreScore;
+            cfg.Ps3Renderer = string.IsNullOrWhiteSpace(s.Ps3Renderer) ? "Vulkan" : s.Ps3Renderer;
+            cfg.Ps3ResolutionScale = s.Ps3ResolutionScale > 0 ? s.Ps3ResolutionScale : 150;
+            cfg.Ps3AspectRatio = string.IsNullOrWhiteSpace(s.Ps3AspectRatio) ? "16:9" : s.Ps3AspectRatio;
+            cfg.Ps3Anisotropy = s.Ps3Anisotropy;
+            cfg.Ps3Vsync = s.Ps3Vsync;
+            cfg.Ps3FrameLimit = string.IsNullOrWhiteSpace(s.Ps3FrameLimit) ? "Auto" : s.Ps3FrameLimit;
+            cfg.Ps3WriteColorBuffers = s.Ps3WriteColorBuffers;
+            cfg.Ps3ReadColorBuffers = s.Ps3ReadColorBuffers;
+            cfg.Ps3StrictRendering = s.Ps3StrictRendering;
+            cfg.Ps3ShaderMode = string.IsNullOrWhiteSpace(s.Ps3ShaderMode) ? "Async Shader Recompiler" : s.Ps3ShaderMode;
+            cfg.Ps3SpuBlockSize = string.IsNullOrWhiteSpace(s.Ps3SpuBlockSize) ? "Safe" : s.Ps3SpuBlockSize;
+            cfg.Ps3SpuThreads = s.Ps3SpuThreads;
+            cfg.Ps3AudioVolume = s.Ps3AudioVolume > 0 ? s.Ps3AudioVolume : 100;
+            cfg.Ps3TimeStretching = s.Ps3TimeStretching;
+            cfg.Ps3ConsoleLanguage = string.IsNullOrWhiteSpace(s.Ps3ConsoleLanguage) ? "Portuguese (Brazil)" : s.Ps3ConsoleLanguage;
+            cfg.Ps3PadHandler = string.IsNullOrWhiteSpace(s.Ps3PadHandler) ? "XInput" : s.Ps3PadHandler;
+            cfg.Ps3ShowFps = s.Ps3ShowFps;
             cfg.Customization = CloneJson(s.Customization);
             cfg.ActivityCards = CloneJson(s.ActivityCards);
         }
@@ -2907,13 +3267,25 @@ public sealed class PCS5Server : IDisposable
 
     private async Task<object> BuildGameTrophiesAsync(PCS5ConfigData cfg, string serial, string title)
     {
-        var list = new List<object>();
-        bool raConnected = !string.IsNullOrWhiteSpace(cfg.RaUsername) && !string.IsNullOrWhiteSpace(cfg.RaApiKey);
-        if (raConnected)
+        var list = new List<Dictionary<string, object>>();
+        string source = "retroachievements";
+
+        // 1. Check real native PlayStation 3 Trophy set first if this title has PS3 TROPCONF.SFM
+        var ps3Trophies = _rpcs3.ReadPs3Trophies(title);
+        if (ps3Trophies.Count > 0)
+        {
+            list.AddRange(ps3Trophies);
+            source = "ps3-native";
+        }
+
+        // 2. Otherwise load real RetroAchievements (PS2) + real Platinum Mastery trophy
+        bool raHasApiKey = !string.IsNullOrWhiteSpace(cfg.RaUsername) && !string.IsNullOrWhiteSpace(cfg.RaApiKey);
+        bool raConnected = !string.IsNullOrWhiteSpace(cfg.RaUsername) && (raHasApiKey || !string.IsNullOrWhiteSpace(cfg.RaToken));
+        if (list.Count == 0 && raHasApiKey)
         {
             try
             {
-                string sumUrl = $"https://retroachievements.org/API/API_GetUserSummary.php?u={Uri.EscapeDataString(cfg.RaUsername)}&y={Uri.EscapeDataString(cfg.RaApiKey)}&g=10&a=20";
+                string sumUrl = $"https://retroachievements.org/API/API_GetUserSummary.php?u={Uri.EscapeDataString(cfg.RaUsername)}&y={Uri.EscapeDataString(cfg.RaApiKey)}&g=25&a=30";
                 using var resp = await _http.GetAsync(sumUrl);
                 if (resp.IsSuccessStatusCode)
                 {
@@ -2942,23 +3314,45 @@ public sealed class PCS5Server : IDisposable
                                 using var gDoc = JsonDocument.Parse(await gResp.Content.ReadAsStringAsync());
                                 if (gDoc.RootElement.TryGetProperty("Achievements", out var achs) && achs.ValueKind == JsonValueKind.Object)
                                 {
+                                    int raTotal = 0;
+                                    int raEarned = 0;
                                     foreach (var prop in achs.EnumerateObject())
                                     {
                                         var a = prop.Value;
                                         int pts = a.TryGetProperty("Points", out var pp) && pp.ValueKind == JsonValueKind.Number ? pp.GetInt32() : 10;
-                                        string earnedAt = a.TryGetProperty("DateEarned", out var de) ? (de.GetString() ?? "") : "";
+                                        string earnedAt = a.TryGetProperty("DateEarnedHardcore", out var deh) && !string.IsNullOrEmpty(deh.GetString())
+                                            ? (deh.GetString() ?? "")
+                                            : (a.TryGetProperty("DateEarned", out var de) ? (de.GetString() ?? "") : "");
                                         string badge = a.TryGetProperty("BadgeName", out var bn) ? (bn.GetString() ?? "") : "";
                                         bool earned = !string.IsNullOrEmpty(earnedAt);
-                                        list.Add(new
+                                        raTotal++;
+                                        if (earned) raEarned++;
+                                        list.Add(new Dictionary<string, object>
                                         {
-                                            id = prop.Name,
-                                            title = a.TryGetProperty("Title", out var tt) ? (tt.GetString() ?? "") : "",
-                                            description = a.TryGetProperty("Description", out var dd) ? (dd.GetString() ?? "") : "",
-                                            points = pts,
-                                            tier = pts >= 50 ? "gold" : pts >= 25 ? "silver" : "bronze",
-                                            earned,
-                                            earnedAt,
-                                            badgeUrl = string.IsNullOrEmpty(badge) ? "" : $"https://media.retroachievements.org/Badge/{badge}{(earned ? "" : "_lock")}.png",
+                                            ["id"] = prop.Name,
+                                            ["title"] = a.TryGetProperty("Title", out var tt) ? (tt.GetString() ?? "") : "",
+                                            ["description"] = a.TryGetProperty("Description", out var dd) ? (dd.GetString() ?? "") : "",
+                                            ["points"] = pts,
+                                            ["tier"] = pts >= 50 ? "gold" : pts >= 25 ? "silver" : "bronze",
+                                            ["earned"] = earned,
+                                            ["earnedAt"] = earnedAt,
+                                            ["badgeUrl"] = string.IsNullOrEmpty(badge) ? "" : $"https://media.retroachievements.org/Badge/{badge}{(earned ? "" : "_lock")}.png",
+                                        });
+                                    }
+                                    // Real Platinum Trophy: unlocked automatically when 100% Mastery is achieved on RetroAchievements!
+                                    if (raTotal > 0)
+                                    {
+                                        bool platEarned = raEarned == raTotal;
+                                        list.Insert(0, new Dictionary<string, object>
+                                        {
+                                            ["id"] = $"ra-platinum-{matchedGameId.Value}",
+                                            ["title"] = $"Platina • {title}",
+                                            ["description"] = $"Desbloqueie todos os {raTotal} troféus oficiais do RetroAchievements em {title} (100% Mastery).",
+                                            ["points"] = 100,
+                                            ["tier"] = "platinum",
+                                            ["earned"] = platEarned,
+                                            ["earnedAt"] = platEarned ? "100% Mastery" : "",
+                                            ["badgeUrl"] = "",
                                         });
                                     }
                                 }
@@ -2970,27 +3364,17 @@ public sealed class PCS5Server : IDisposable
             catch { }
         }
 
-        if (list.Count == 0)
-        {
-            // Local PCS5 Milestone Trophies so every PS2 title has a rich PS5 Trophy progress sheet even offline!
-            int playedMins = cfg.PlayTimes.Where(kv => kv.Key.Contains(title, StringComparison.OrdinalIgnoreCase)).Sum(kv => kv.Value);
-            bool hasSave = Directory.Exists(cfg.SavestatesDir) && Directory.GetFiles(cfg.SavestatesDir, $"{serial}*").Length > 0;
-            bool isFav = cfg.Favorites.Any(f => f.Contains(title, StringComparison.OrdinalIgnoreCase));
-            list.Add(new { id = "local-boot", title = "Primeira Partida PS2", description = $"Inicie {title} no motor Vulkan do PCS5.", points = 10, tier = "bronze", earned = playedMins > 0 || hasSave, earnedAt = playedMins > 0 ? "Desbloqueado" : "", badgeUrl = "" });
-            list.Add(new { id = "local-save", title = "Guardião do Memory Card", description = "Crie um Save State rápido (Slot 1–5) neste jogo.", points = 15, tier = "bronze", earned = hasSave, earnedAt = hasSave ? "Desbloqueado" : "", badgeUrl = "" });
-            list.Add(new { id = "local-fav", title = "Clássico da Coleção", description = "Fixe este jogo nos Favoritos da sua barra PS5.", points = 25, tier = "silver", earned = isFav, earnedAt = isFav ? "Desbloqueado" : "", badgeUrl = "" });
-            list.Add(new { id = "local-1h", title = "Maratona PlayStation 2", description = "Acumule 1 hora de jogo neste título.", points = 50, tier = "gold", earned = playedMins >= 60, earnedAt = playedMins >= 60 ? "Desbloqueado" : "", badgeUrl = "" });
-            list.Add(new { id = "local-plat", title = "Platina PCS5", description = "Conecte sua conta RetroAchievements em Configurações → Conquistas para carregar todas as conquistas oficiais deste título.", points = 100, tier = "platinum", earned = false, earnedAt = "", badgeUrl = "" });
-        }
-
-        int earnedCount = list.Count(x => (bool)x.GetType().GetProperty("earned")!.GetValue(x)!);
+        int earnedCount = list.Count(x => x.TryGetValue("earned", out var ev) && ev is bool b && b);
+        int platinumCount = list.Count(x => x.TryGetValue("tier", out var tv) && Equals(tv, "platinum") && x.TryGetValue("earned", out var ev) && ev is bool b && b);
         return new
         {
             ok = true,
             serial,
             title,
+            source,
             raConnected,
             earnedCount,
+            platinumCount,
             totalCount = list.Count,
             percent = list.Count > 0 ? (int)Math.Round(earnedCount * 100.0 / list.Count) : 0,
             items = list,

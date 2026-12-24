@@ -75,34 +75,42 @@
       <div class="top-tabs">
         <button class="tab-btn active" id="tab-games">Jogos</button>
         <button class="tab-btn" id="tab-media">Conteúdo de Mídia</button>
+        <div class="home-plat-pills" id="home-platform-pills" role="group" aria-label="Filtrar console">
+          <button type="button" class="home-plat-pill active" data-home-plat="all">Todos</button>
+          <button type="button" class="home-plat-pill" data-home-plat="ps2">PS2</button>
+          <button type="button" class="home-plat-pill" data-home-plat="ps3">PS3</button>
+        </div>
       </div>
 
       <div class="top-status">
-        <button class="top-icon-btn" id="btn-store" title="Catálogo PS5: Capas 3D, Temas &amp; Músicas">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-netplay" title="Multiplayer Online / Co-op Netplay">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-gallery" title="Galeria de Mídia (F5)">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-project" title="Inspetor do Sistema PCS5 & BIOS (F4)">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8"/><path d="M9 12l2 2 4-4"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-personalize" title="Personalizar Tema & Visual (F3)">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-search" title="Pesquisar (/)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-guide" title="Guia Rápido &amp; Tutorial Passo a Passo">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        </button>
-        <button class="top-icon-btn" id="btn-settings" title="Configurações (F2)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-        <button class="avatar-btn" id="avatar-btn" title="Perfil">A</button>
+        <div class="top-icon-tray">
+          <button class="top-icon-btn" id="btn-store" title="Loja &amp; Capas 3D">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-netplay" title="Multiplayer LAN &amp; 2 Jogadores">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-gallery" title="Galeria de Fotos &amp; Clipes (F5)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-project" title="Status do Sistema &amp; BIOS (F4)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8"/><path d="M9 11l2 2 4-4"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-personalize" title="Aparência &amp; Papel de Parede (F3)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </button>
+          <span class="top-tray-sep" aria-hidden="true"></span>
+          <button class="top-icon-btn" id="btn-search" title="Pesquisar Jogos (/)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-guide" title="Guia Passo a Passo (Ajuda)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.7-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.3" r="0.8" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button class="top-icon-btn" id="btn-settings" title="Configurações (F2)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <button class="avatar-btn" id="avatar-btn" title="Perfil &amp; Trocar Usuário">A</button>
         <div class="clock" id="clock">00:00</div>
       </div>
     </header>
@@ -186,19 +194,51 @@
           </div>
 
           <div class="welcome-col">
-            <div class="ps5-widget clickable" id="welcome-project-card">
-              <div class="widget-head" style="margin-bottom:6px;">
+            <div class="ps5-widget" id="welcome-project-card">
+              <div class="widget-head" style="margin-bottom:10px;">
                 <div class="widget-head-left">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                  <span>Sistema PCS5 (Núcleo PS2)</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span>Início Rápido • PlayStation 2 &amp; 3</span>
                 </div>
-                <strong style="color:#4ade80; font-size:16px;" id="wh-compat-pct">—%</strong>
+                <strong style="color:#4ade80; font-size:14.5px;" id="wh-compat-pct">—%</strong>
               </div>
-              <div class="compat-meter"><div class="compat-fill" id="wh-compat-fill" style="width:0%;"></div></div>
-              <div class="compat-list" id="wh-compat-list"></div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-                <span style="font-size:11.5px; color:var(--ps5-muted);" id="wh-compat-note">Diagnóstico em tempo real</span>
-                <button class="btn-pill" style="height:32px; padding:0 14px; font-size:12px;" id="btn-open-inspector">Ver Detalhes do PCS5</button>
+
+              <div class="wh-quick-grid">
+                <button type="button" class="wh-qa-tile" id="wh-qa-add-games">
+                  <span class="wh-qa-ico">📁</span>
+                  <div>
+                    <strong>Adicionar Jogos</strong>
+                    <small>Escolher pasta PS2 / PS3</small>
+                  </div>
+                </button>
+                <button type="button" class="wh-qa-tile" id="wh-qa-ps3">
+                  <span class="wh-qa-ico">🎮</span>
+                  <div>
+                    <strong>PlayStation 3</strong>
+                    <small>Firmware, .PKG e gráficos</small>
+                  </div>
+                </button>
+                <button type="button" class="wh-qa-tile" id="wh-qa-wallpaper">
+                  <span class="wh-qa-ico">🎨</span>
+                  <div>
+                    <strong>Personalizar Tela</strong>
+                    <small>Papel de parede, tema e foto</small>
+                  </div>
+                </button>
+                <button type="button" class="wh-qa-tile" id="wh-qa-guide">
+                  <span class="wh-qa-ico">📖</span>
+                  <div>
+                    <strong>Como Jogar (Guia)</strong>
+                    <small>Passo a passo para iniciantes</small>
+                  </div>
+                </button>
+              </div>
+
+              <div class="compat-meter" style="margin-top:12px;"><div class="compat-fill" id="wh-compat-fill" style="width:0%;"></div></div>
+              <div class="compat-list hidden" id="wh-compat-list"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                <span style="font-size:11.5px; color:var(--ps5-muted);" id="wh-compat-note">Console pronto para PS2 &amp; PS3</span>
+                <button class="btn-pill" style="height:28px; padding:0 12px; font-size:11.5px;" id="btn-open-inspector">Detalhes Técnicos</button>
               </div>
             </div>
           </div>
@@ -266,79 +306,98 @@
 
     <!-- Media & System View (Replaces Legacy Sistema, Ferramentas & Ajuda Menus) -->
     <main class="home-viewport hidden" id="view-media">
-      <div style="padding-top: 8px; overflow-y:auto; max-height: calc(100vh - 140px); padding-right: 6px;">
-        <h2 style="font-size: 34px; font-weight: 300; margin-bottom: 6px;">Sistema, Ferramentas &amp; Utilitários PCS5</h2>
-        <p style="color: var(--ps5-muted); font-size: 14.5px;">Todas as funções do emulador PlayStation 2 integradas em tela cheia no Console PS5.</p>
+      <div class="media-hub-scroll">
+        <div class="media-hero-banner">
+          <div>
+            <div class="media-eyebrow">PCS5 CONSOLE OS • PLAYSTATION 2 &amp; PLAYSTATION 3</div>
+            <h2 class="media-hero-title">Central de Ferramentas &amp; Mídia</h2>
+            <p class="media-hero-sub">Tudo organizado em 1 clique — adicione jogos PS2/PS3, instale .PKG, veja seus clipes e configure o console sem complicação.</p>
+          </div>
+          <div class="media-spotlight-row">
+            <button type="button" class="media-spot-btn spot-ps3" id="media-open-ps3">
+              <span class="spot-ico">🎮</span>
+              <div><strong>PlayStation 3</strong><small>Firmware, .PKG &amp; Saves</small></div>
+            </button>
+            <button type="button" class="media-spot-btn spot-gal" id="media-open-gallery">
+              <span class="spot-ico">🎬</span>
+              <div><strong>Galeria &amp; Clipes</strong><small>Fotos, 30s e Wallpapers</small></div>
+            </button>
+            <button type="button" class="media-spot-btn spot-net" id="media-open-netplay">
+              <span class="spot-ico">🌐</span>
+              <div><strong>Multiplayer</strong><small>LAN (Radmin) &amp; 2–4P</small></div>
+            </button>
+          </div>
+        </div>
 
-        <div class="media-section-title">Sistema</div>
+        <div class="media-section-title">Jogar &amp; Configuração Rápida</div>
         <div class="media-grid">
-          <button class="media-card" id="media-launch-file">
+          <button class="media-card mc-blue" id="media-launch-file">
             <div class="m-icon">▶</div>
             <h3>Iniciar Arquivo (.ISO / .CHD / .ELF)</h3>
-            <p>Escolha uma imagem ou executável PS2 avulso e inicie imediatamente em tela cheia.</p>
+            <p>Escolha qualquer imagem de jogo avulsa no seu PC e abra direto em tela cheia.</p>
           </button>
-          <button class="media-card" id="media-boot-bios">
+          <button class="media-card mc-blue" id="media-boot-bios">
             <div class="m-icon">◈</div>
             <h3>Iniciar BIOS PlayStation 2</h3>
             <p>Abre o menu clássico do PS2 sem disco para gerenciar Memory Cards e relógio.</p>
           </button>
-          <button class="media-card" id="media-open-wizard">
+          <button class="media-card mc-cyan" id="media-open-wizard">
             <div class="m-icon">✦</div>
-            <h3>Assistente de Configuração PS5</h3>
-            <p>Guia passo a passo de Idioma, BIOS, Pastas de Jogos, Controle e RetroAchievements.</p>
+            <h3>Assistente para Iniciantes</h3>
+            <p>Guia passo a passo de Idioma, BIOS PS2, Pastas de Jogos, Controle e Troféus.</p>
           </button>
-          <button class="media-card" id="media-open-library">
+          <button class="media-card mc-cyan" id="media-open-library">
             <div class="m-icon">▦</div>
-            <h3>Biblioteca &amp; Filtros de Jogos</h3>
-            <p>Grade ou Lista completa com busca, filtro de região, tipo de disco e capas.</p>
+            <h3>Biblioteca PS2 &amp; PS3</h3>
+            <p>Grade ou Lista completa com busca e filtros por console (PS2/PS3), região e formato.</p>
           </button>
         </div>
 
-        <div class="media-section-title">Ferramentas &amp; Diretórios</div>
+        <div class="media-section-title">Jogos, Capas &amp; Pastas</div>
         <div class="media-grid">
-          <button class="media-card" id="media-add-folder">
-            <div class="m-icon">▤</div>
+          <button class="media-card mc-violet" id="media-add-folder">
+            <div class="m-icon">📁</div>
             <h3>Adicionar Pasta de Jogos</h3>
-            <p>Escaneia imagens .ISO, .CHD, .CSO, .BIN, .MDF e .ELF do seu PC.</p>
+            <p>Adicione qualquer pasta do seu HD/SSD para escanear jogos .ISO, .CHD, .CSO e .ELF.</p>
           </button>
-          <button class="media-card" id="media-download-covers">
+          <button class="media-card mc-violet" id="media-download-covers">
             <div class="m-icon">🖼</div>
-            <h3>Baixador de Capas</h3>
-            <p>Baixa automaticamente artes oficiais de capa pelos seriais detectados.</p>
+            <h3>Baixador de Capas 3D</h3>
+            <p>Baixa automaticamente as artes oficiais de capa para todos os seus jogos detectados.</p>
           </button>
-          <button class="media-card" id="media-select-exe">
+          <button class="media-card mc-emerald" id="media-select-exe">
             <div class="m-icon">⚙</div>
-            <h3>Configurações Completas do Emulador</h3>
-            <p>Acesse Gráficos, Emulação, Áudio, Memory Cards, Rede/HDD, OSD e Conquistas.</p>
+            <h3>Configurações (Fácil &amp; Pro)</h3>
+            <p>Gráficos 1-Clique até 4K, PlayStation 3, Áudio, Memory Cards, Idiomas e Controles.</p>
           </button>
-          <button class="media-card" id="media-open-datadir">
+          <button class="media-card mc-emerald" id="media-open-datadir">
             <div class="m-icon">📂</div>
-            <h3>Abrir Pasta de Dados PCS5</h3>
-            <p>Abre no Explorer as pastas de BIOS, Cheats (.pnach), Save States, Memory Cards e Capturas.</p>
+            <h3>Pasta de Dados &amp; Saves</h3>
+            <p>Abre no Windows as pastas de BIOS, Saves, Memory Cards, Cheats e Capturas.</p>
           </button>
         </div>
 
-        <div class="media-section-title">Manutenção &amp; Informações</div>
+        <div class="media-section-title">Sistema &amp; Utilitários</div>
         <div class="media-grid">
-          <button class="media-card" id="media-open-inspector">
+          <button class="media-card mc-gold" id="media-open-inspector">
             <div class="m-icon">✓</div>
-            <h3>Inspetor do Sistema PCS5 &amp; BIOS</h3>
-            <p>Diagnóstico ao vivo de compatibilidade, arquivos da BIOS e núcleo PS2 portátil.</p>
+            <h3>Diagnóstico PS2 &amp; PS3</h3>
+            <p>Status ao vivo dos núcleos PS2/PS3, BIOS, Firmware PS3 e compatibilidade.</p>
           </button>
-          <button class="media-card" id="media-create-shortcut">
+          <button class="media-card mc-gold" id="media-create-shortcut">
             <div class="m-icon">★</div>
             <h3>Criar Atalho na Área de Trabalho</h3>
-            <p>Gera um atalho direto para abrir o PCS5 pelo Desktop do Windows.</p>
+            <p>Gera um atalho com o ícone oficial do PCS5 direto no Desktop do Windows.</p>
           </button>
-          <button class="media-card" id="media-open-cheats-dir">
+          <button class="media-card mc-gold" id="media-open-cheats-dir">
             <div class="m-icon">⚡</div>
-            <h3>Pasta de Cheats &amp; Patches</h3>
-            <p>Abre diretamente o diretório de arquivos .pnach e patches da comunidade.</p>
+            <h3>Pasta de Cheats &amp; Patches 60 FPS</h3>
+            <p>Abre diretamente o diretório de arquivos .pnach e patches 60 FPS da comunidade.</p>
           </button>
-          <button class="media-card" id="media-about-pcsx2">
+          <button class="media-card mc-gold" id="media-about-pcsx2">
             <div class="m-icon">ℹ</div>
-            <h3>Sobre o PCS5 v1.0 (Núcleo Próprio R5900 + GS)</h3>
-            <p>Emulador PlayStation 2 criado do zero em C# (.NET 10) com Console OS PS5 completo.</p>
+            <h3>Sobre o PCS5 v2.0 (PS2 &amp; PS3)</h3>
+            <p>Console OS inspirado no PS5 em C# (.NET 10) com núcleos Vulkan PS2 e PS3 embutidos.</p>
           </button>
         </div>
       </div>
@@ -486,7 +545,11 @@
             <button class="glyph-pill-btn" data-layout="generic">USB</button>
           </div>
         </div>
-        <div class="cc-status-footer" id="cc-pcsx2-status">Verificando núcleo PS2...</div>
+        <div class="cc-section-block" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+          <button class="btn-pill" id="cc-open-pad-settings" style="height:34px; font-size:12px;">🎮 Configurar / Testar Controles</button>
+          <button class="btn-pill" id="cc-open-ps3-settings" style="height:34px; font-size:12px;">⚙️ Ajustes PlayStation 3</button>
+        </div>
+        <div class="cc-status-footer" id="cc-pcsx2-status">Verificando núcleos PS2 &amp; PS3...</div>
       </div>
 
       <div class="cc-card cc-card-audio">
@@ -494,8 +557,15 @@
         <div class="cc-audio-stack">
           <button class="btn-pill cc-audio-btn" id="cc-toggle-ambient">Música Ambiente: ON</button>
           <button class="btn-pill cc-audio-btn" id="cc-toggle-sfx">Efeitos UI: ON</button>
+          <div class="cc-vol-box">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--ps5-muted); margin-bottom:6px;">
+              <span>🔊 Volume dos Jogos</span>
+              <strong id="cc-emu-vol-val" style="color:#fff;">100%</strong>
+            </div>
+            <input type="range" id="cc-emu-vol-slider" min="0" max="150" step="5" value="100" style="width:100%; accent-color:#58c4ff; cursor:pointer;" />
+          </div>
         </div>
-        <div class="cc-audio-hint">Use o botão central do controle ou F9 para alternar o menu rápido.</div>
+        <div class="cc-audio-hint">Botão central do controle, ESC ou F9 alterna este menu rápido.</div>
       </div>
     </div>
 
@@ -552,7 +622,11 @@
         <h2>Configurações do PCS5 &amp; Console PS5</h2>
         <span class="bios-badge" id="settings-sync-badge">Núcleo PS2 Sincronizado</span>
       </div>
-      <div style="display:flex; gap:10px; align-items:center;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="settings-mode-switch" id="settings-mode-switch" title="Alterne entre Modo Fácil (iniciantes) e Modo Avançado (todos os ajustes técnicos)">
+          <button type="button" class="smode-btn active" id="btn-mode-easy">🟢 Modo Fácil</button>
+          <button type="button" class="smode-btn" id="btn-mode-pro">⚙️ Avançado</button>
+        </div>
         <button class="btn-pill" id="btn-open-wizard-from-settings">✦ Assistente Inicial</button>
         <button class="btn-pill" id="close-settings">Voltar (○ / Esc)</button>
       </div>
@@ -565,15 +639,16 @@
           <button data-sec="interface">🖥 Interface</button>
           <button data-sec="gamelist">📁 Lista de Jogos</button>
           <button data-sec="bios">🧩 BIOS PS2</button>
+          <button data-sec="ps3">🎮 PlayStation 3</button>
           <div class="settings-nav-sep">Emulador &amp; Núcleo</div>
-          <button data-sec="emulation">⚡ Emulação</button>
+          <button data-sec="emulation" data-pro-tab="true">⚡ Emulação</button>
           <button data-sec="graphics">🖼 Gráficos</button>
-          <button data-sec="osd">📊 Exibição na Tela (OSD)</button>
+          <button data-sec="osd" data-pro-tab="true">📊 Exibição na Tela (OSD)</button>
           <button data-sec="audio">🔊 Áudio</button>
           <div class="settings-nav-sep">Armazenamento &amp; Rede</div>
           <button data-sec="memcards">💾 Cartões de Memória</button>
-          <button data-sec="network">🌐 Rede &amp; HDD</button>
-          <button data-sec="folders">📂 Pastas</button>
+          <button data-sec="network" data-pro-tab="true">🌐 Rede &amp; HDD</button>
+          <button data-sec="folders" data-pro-tab="true">📂 Pastas</button>
           <button data-sec="achievements">🏆 Conquistas</button>
           <div class="settings-nav-sep">Entrada</div>
           <button data-sec="controllers">🎮 Controles &amp; Atalhos</button>
@@ -903,7 +978,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
                   <div>
                     <label>🔄 Atualização Automática do Sistema PCS5 (Estilo Console)</label>
-                    <small id="sys-update-status">Versão atual: PCS5 v1.5.0 — verifica, baixa e instala novas versões automaticamente.</small>
+                    <small id="sys-update-status">Versão atual: PCS5 v2.0.0 — verifica, baixa e instala novas versões automaticamente.</small>
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button class="btn-pill" id="btn-check-system-update">Verificar Atualização</button>
@@ -1006,6 +1081,267 @@
             </div>
             <div style="display:flex; justify-content:flex-end; margin-top:10px;">
               <button class="btn-pill" id="btn-test-bios-from-settings">▶ Testar Inicialização da BIOS PS2</button>
+            </div>
+          </div>
+
+          <!-- 4b. PlayStation 3 (Núcleo Nativo Integrado em Sub-abas) -->
+          <div class="settings-panel hidden" data-panel="ps3">
+            <div class="subtab-bar" id="ps3-subtabs">
+              <button class="subtab-btn active" data-subtab="ps3-sys">🧩 Sistema &amp; Jogos PS3</button>
+              <button class="subtab-btn" data-subtab="ps3-gfx">🖼 Gráficos &amp; Vídeo PS3</button>
+              <button class="subtab-btn" data-subtab="ps3-core">⚡ CPU, Áudio &amp; Controle PS3</button>
+              <button class="subtab-btn" data-subtab="ps3-saves">💾 Saves &amp; Co-op PS3</button>
+            </div>
+
+            <div data-subpanel="ps3-sys">
+              <div class="settings-group-title">Núcleo PlayStation 3 &amp; Firmware</div>
+              <div class="setting-row">
+                <div>
+                  <label>Núcleo Gráfico PlayStation 3</label>
+                  <small id="ps3-engine-path">Verificando núcleo PS3 integrado...</small>
+                </div>
+                <span class="bios-badge" id="ps3-engine-badge">Verificando...</span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Firmware Oficial PS3 (PS3UPDAT.PUP)</label>
+                  <small id="ps3-fw-status">Importe o arquivo gratuito PS3UPDAT.PUP da Sony uma única vez.</small>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <span class="bios-badge" id="ps3-fw-badge">Não instalado</span>
+                  <button class="btn-play" id="btn-ps3-import-fw" style="height:36px; min-width:0; font-size:12.5px;">📦 Importar Firmware</button>
+                </div>
+              </div>
+
+              <div class="settings-group-title" style="margin-top:14px;">Biblioteca &amp; Instalação de Jogos PS3</div>
+              <div class="setting-row">
+                <div>
+                  <label>Adicionar Pasta de Jogos PS3 ou Instalar .PKG</label>
+                  <small>Suporta pastas JB (<code>PS3_GAME/USRDIR/EBOOT.BIN</code>), <code>Games\PS3</code> e pacotes <code>.pkg</code> (com <code>.rap</code> automático na mesma pasta).</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn-pill" id="btn-ps3-add-dir">📁 Adicionar Pasta PS3</button>
+                  <button class="btn-pill" id="btn-ps3-install-pkg">📦 Instalar .PKG</button>
+                </div>
+              </div>
+              <div id="ps3-dirs-list" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
+            </div>
+
+            <div data-subpanel="ps3-gfx" class="hidden">
+              <div class="settings-group-title">Perfis Rápidos 1-Clique (PlayStation 3)</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                <button class="btn-pill" id="btn-ps3-preset-720">🟢 720p Leve</button>
+                <button class="btn-pill" id="btn-ps3-preset-1080">🔵 1080p PS5 Remaster ★</button>
+                <button class="btn-pill" id="btn-ps3-preset-1440">🟣 1440p Ultra QHD</button>
+                <button class="btn-pill" id="btn-ps3-preset-4k">👑 4K UHD (2160p)</button>
+              </div>
+              <div class="settings-group-title">Gráficos &amp; Resolução PS3 (Salvo por Perfil)</div>
+              <div class="setting-row">
+                <div>
+                  <label>API Gráfica PS3</label>
+                  <small>Vulkan é recomendado para máxima velocidade e estabilidade.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-renderer">
+                  <option value="Vulkan">Vulkan (Recomendado)</option>
+                  <option value="OpenGL">OpenGL</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Escala de Resolução Interna PS3</label>
+                  <small>150% (1080p) entrega nitidez excelente; 300% = 4K UHD.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-scale">
+                  <option value="100">100% — 720p Nativo</option>
+                  <option value="150">150% — 1080p Full HD ★</option>
+                  <option value="200">200% — 1440p QHD</option>
+                  <option value="300">300% — 4K UHD (2160p)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Proporção de Tela</label>
+                  <small>16:9 Widescreen é o padrão oficial do PS3.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-aspect">
+                  <option value="16:9">16:9 Widescreen</option>
+                  <option value="4:3">4:3 Clássico</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Filtro Anisotrópico</label>
+                  <small>Deixa pisos e texturas distantes mais nítidos sem perda de FPS.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-aniso">
+                  <option value="0">Automático</option>
+                  <option value="4">4x</option>
+                  <option value="8">8x</option>
+                  <option value="16">16x (Máximo)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Limite de FPS (Frame Limit)</label>
+                  <small>Auto respeita a taxa nativa de cada jogo PS3.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-framelimit">
+                  <option value="Auto">Auto (Recomendado)</option>
+                  <option value="60">60 FPS</option>
+                  <option value="30">30 FPS</option>
+                  <option value="Off">Desligado (Ilimitado)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Compilação de Shaders</label>
+                  <small>Assíncrono evita engasgos durante o jogo.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-shader">
+                  <option value="Async Recompiler with Shader Interpreter">Assíncrono + Intérprete (Recomendado • Zero Stutter)</option>
+                  <option value="Async (multi threaded)">Assíncrono Multi-Thread</option>
+                  <option value="Legacy">Legado (Síncrono)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>V-Sync (Sincronização Vertical)</label>
+                  <small>Elimina cortes horizontais na tela.</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-vsync" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Write Color Buffers (WCB)</label>
+                  <small>Corrige iluminação/tela preta em Demon's Souls, God of War III e MGS4.</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-wcb" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Read Color Buffers (RCB)</label>
+                  <small>Necessário em alguns títulos específicos com efeitos de pós-processamento.</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-rcb" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Strict Rendering Mode</label>
+                  <small>Máxima fidelidade gráfica (reduz FPS; use só se houver bugs visuais).</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-strict" style="width:20px; height:20px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Exibir Contador de FPS PS3</label>
+                  <small>Mostra taxa de quadros minimalista no canto da tela.</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-fps" style="width:20px; height:20px;" />
+              </div>
+            </div>
+
+            <div data-subpanel="ps3-core" class="hidden">
+              <div class="settings-group-title">CPU Cell, Áudio, Idioma &amp; Controle PS3</div>
+              <div class="setting-row">
+                <div>
+                  <label>SPU Block Size</label>
+                  <small>Safe garante estabilidade; Mega melhora FPS em jogos pesados.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-spu-block">
+                  <option value="Safe">Safe (Estável)</option>
+                  <option value="Mega">Mega (Mais Desempenho)</option>
+                  <option value="Giga">Giga (Experimental)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Threads SPU Preferidas</label>
+                  <small>Auto ajusta automaticamente para o número de núcleos da sua CPU.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-spu-threads">
+                  <option value="0">Auto (Recomendado)</option>
+                  <option value="1">1 Thread</option>
+                  <option value="2">2 Threads</option>
+                  <option value="3">3 Threads</option>
+                  <option value="4">4 Threads</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Controle Principal (Jogador 1)</label>
+                  <small>Configurado automaticamente pelo PCS5 sem janelas externas.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-pad">
+                  <option value="XInput">Xbox / XInput (Padrão)</option>
+                  <option value="DualSense">DualSense (PS5 Nativo)</option>
+                  <option value="DualShock 4">DualShock 4 (PS4 Nativo)</option>
+                  <option value="Keyboard">Teclado</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Idioma do Sistema PS3 (Jogos)</label>
+                  <small>Define o idioma que os jogos de PS3 carregam automaticamente.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-lang">
+                  <option value="Portuguese (Brazil)">Português (Brasil)</option>
+                  <option value="Portuguese (Portugal)">Português (Portugal)</option>
+                  <option value="English (US)">English (US)</option>
+                  <option value="Spanish">Español</option>
+                  <option value="French">Français</option>
+                  <option value="German">Deutsch</option>
+                  <option value="Italian">Italiano</option>
+                  <option value="Japanese">日本語</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Volume do Áudio PS3</label>
+                  <small>Ajusta o volume mestre dos jogos de PlayStation 3.</small>
+                </div>
+                <select class="ps5-select" id="cfg-ps3-vol">
+                  <option value="50">50%</option>
+                  <option value="75">75%</option>
+                  <option value="100">100% (Padrão)</option>
+                  <option value="125">125%</option>
+                  <option value="150">150%</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label>Time Stretching de Áudio</label>
+                  <small>Evita estalos no som caso o FPS caia momentaneamente.</small>
+                </div>
+                <input type="checkbox" id="cfg-ps3-timestretch" style="width:20px; height:20px;" />
+              </div>
+            </div>
+
+            <div data-subpanel="ps3-saves" class="hidden">
+              <div class="settings-group-title">Saves do PlayStation 3 &amp; Backup (Cloud Sync Integrado)</div>
+              <div class="setting-row">
+                <div>
+                  <label>Navegador Visual de Saves PS3</label>
+                  <small>Lê os saves reais de PS3 com capa, nome do jogo, data e cria backup compactado em 1 clique.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn-pill" id="btn-ps3-scan-saves">🔍 Listar Saves PS3</button>
+                  <button class="btn-play" id="btn-ps3-backup-saves" style="height:36px; min-width:0; font-size:12.5px;">💾 Backup Saves (.zip)</button>
+                </div>
+              </div>
+              <div id="ps3-saves-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; margin:10px 0 18px;"></div>
+
+              <div class="settings-group-title">Multiplayer Local PS3 (2 a 4 Jogadores no Mesmo PC)</div>
+              <div class="setting-row">
+                <div>
+                  <label>Configuração Rápida de Controles PS3</label>
+                  <small>Aplica mapeamento completo de todos os botões automaticamente para jogar de 2 ou 4 na mesma tela.</small>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn-pill" id="btn-ps3-coop-2p">🎮 2 Controles</button>
+                  <button class="btn-pill" id="btn-ps3-coop-pk">🎮+⌨️ Controle + Teclado</button>
+                  <button class="btn-pill" id="btn-ps3-coop-4p">👥 4 Jogadores</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1932,6 +2268,11 @@
           <option value="NTSC-U">NTSC-U (USA)</option>
           <option value="PAL">PAL (EUR)</option>
           <option value="NTSC-J">NTSC-J (JPN)</option>
+        </select>
+        <select class="ps5-select" id="lib-filter-platform" style="height:36px; min-width:0; font-size:12.5px;">
+          <option value="ALL">Todos (PS2 + PS3)</option>
+          <option value="PS2">PlayStation 2</option>
+          <option value="PS3">PlayStation 3</option>
         </select>
         <button class="btn-pill" id="lib-toggle-view">▦ Grade / Lista</button>
         <button class="btn-pill" id="lib-scan-btn">↻ Escanear</button>
@@ -3149,7 +3490,7 @@
     <div class="modal-header">
       <div style="display:flex; align-items:center; gap:14px;">
         <h2>Atualização de Software do Sistema PCS5</h2>
-        <span class="bios-badge" id="upd-ver-badge">v1.5.0</span>
+        <span class="bios-badge" id="upd-ver-badge">v2.0.0</span>
       </div>
       <button class="btn-pill" id="close-system-update">Fechar (○ / Esc)</button>
     </div>

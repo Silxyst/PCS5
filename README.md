@@ -6,13 +6,13 @@
 
 <img src="docs/assets/pcs5-icon.png" alt="PCS5 Icon" width="84" />
 
-# PCS5 — PlayStation 2 Emulator • Console OS
+# PCS5 — PlayStation 2 & PlayStation 3 Emulator • Console OS
 
-**Jogue clássicos de PlayStation 2 em 1080p, 1440p e 4K UHD com a experiência completa de um console PlayStation 5 no Windows.**
+**Jogue clássicos de PlayStation 2 e PlayStation 3 em 1080p, 1440p e 4K UHD com a experiência completa de um console PlayStation 5 no Windows.**
 
 <p>
   <a href="https://github.com/Silxyst/PCS5/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v1.5.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v1.5.0" />
+    <img src="https://img.shields.io/badge/RELEASE-v2.0.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v2.0.0" />
   </a>
   <img src="https://img.shields.io/badge/WINDOWS-10%20%7C%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
@@ -51,7 +51,7 @@
 > O **PCS5** é um emulador focado em **experiência real de console na TV ou no monitor**, controlado 100% pelo controle **DualSense**, **Xbox** ou **Switch Pro**, com instalador moderno próprio (`PCS5-Setup.exe`) em arquivo único que já inclui o `.NET 10` e o motor gráfico **Vulkan 1.3 / DirectX 12**.
 
 > [!TIP]
-> **🆕 Novidades da v1.5.0:** **Seletor Multi-Perfil no Boot estilo Netflix / Crunchyroll** ("Quem está jogando?" com criação, edição, duplicação e configurações + Memory Card 100% independentes por perfil) • **Estúdio de Perfil Discord Nitro × PS5 turbinado** (10 decorações de avatar, 6 nameplates, 9 estilos de nome, banner GIF/vídeo, links sociais e modo aleatório) • **Auto-Updater Estilo Console** (`--auto-update` + SHA-256) • **7 Idiomas 100% completos** • **Live Wallpapers** • **Bandeja do Windows** • **OBS Studio Vulkan 60 FPS**.
+> **🆕 Novidades da v2.0.0 (MEGA UPDATE PS2 + PS3):** **Suporte completo e embutido a PlayStation 3** (núcleo Vulkan + AMD FSR + compilação multi-thread, suporte automático a `.ISO`, pastas JB e `.PKG`, firmware 1-clique, Navegador de Saves PS3 + Backup + Cloud Sync, Co-op 2–4P e Monitor de Hardware Cell/RSX ao vivo) • **Interface Modo Fácil (iniciantes) & Modo Avançado (Pro)** + **Início Rápido PS2 & PS3** + **Central de Ferramentas redesenhada** • **Sistema de Troféus Unificado Real com Platina** (RetroAchievements PS2 100% + Troféus oficiais PS3) • **Branding nativo PCS5 no Mixer de Volume do Windows** • **Multi-Perfil estilo Netflix & Estúdio Nitro**.
 
 ---
 
