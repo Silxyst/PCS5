@@ -29,6 +29,7 @@ import androidx.documentfile.provider.DocumentFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -40,6 +41,16 @@ class MainActivity : AppCompatActivity() {
 
     private val supportedExtensions = setOf("iso", "chd", "cso", "bin", "gz", "nrg")
     private val serialRegex = Regex("([A-Z]{4})[-_ ]?(\\d{3})\\.?(\\d{2})", RegexOption.IGNORE_CASE)
+
+    private val biosPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) return@registerForActivityResult
+            ioExecutor.execute {
+                val importedName = importBiosFromUri(uri)
+                val quoted = if (importedName != null) JSONObject.quote(importedName) else "null"
+                emitJs("window.onPcs5BiosImported && window.onPcs5BiosImported($quoted)")
+            }
+        }
 
     private val folderPickerLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
@@ -213,15 +224,47 @@ class MainActivity : AppCompatActivity() {
         return isTvMode || hasLeanback || hasNoTouch
     }
 
+    private fun getBiosDir(): File {
+        val base = getExternalFilesDir(null) ?: filesDir
+        return File(base, "bios").apply { mkdirs() }
+    }
+
+    private fun getFirstBiosFile(): File? {
+        return getBiosDir().listFiles()?.firstOrNull { it.isFile && it.length() >= 512 * 1024 }
+    }
+
+    private fun importBiosFromUri(uri: Uri): String? {
+        return try {
+            val doc = DocumentFile.fromSingleUri(this, uri)
+            val rawName = doc?.name?.takeIf { it.isNotBlank() } ?: "ps2_bios.bin"
+            val safeName = rawName.replace(Regex("[^a-zA-Z0-9._ -]"), "_")
+            val dest = File(getBiosDir(), safeName)
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(dest).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return null
+            if (dest.exists() && dest.length() >= 512 * 1024) dest.name else {
+                dest.delete()
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun detectPs2Engine(): JSONObject {
-        val coreFile = File(applicationInfo.nativeLibraryDir, "libplay_libretro_android.so")
+        val coreFile = File(applicationInfo.nativeLibraryDir, "libemucore.so")
         val installed = coreFile.exists()
+        val bios = getFirstBiosFile()
         return JSONObject().apply {
             put("installed", installed)
             put("packageName", packageName)
-            put("name", "PCS5 PS2 Embutido (Play! • Sem BIOS)")
+            put("name", "PCS5 PS2 (PCSX2 ARM64 • Vulkan)")
             put("activity", Ps2GameActivity::class.java.name)
             put("embedded", true)
+            put("biosReady", bios != null)
+            put("biosName", bios?.name ?: "")
         }
     }
 
@@ -339,12 +382,20 @@ class MainActivity : AppCompatActivity() {
         fileName: String,
         gameId: String
     ): JSONObject {
-        val coreFile = File(applicationInfo.nativeLibraryDir, "libplay_libretro_android.so")
+        val coreFile = File(applicationInfo.nativeLibraryDir, "libemucore.so")
         if (!coreFile.exists()) {
             return JSONObject().apply {
                 put("ok", false)
                 put("error", "CORE_MISSING")
-                put("message", "Núcleo PS2 embutido não compatível com a arquitetura deste aparelho.")
+                put("message", "Núcleo PCSX2 ARM64 embutido não compatível com a arquitetura deste aparelho.")
+            }
+        }
+
+        if (getFirstBiosFile() == null) {
+            return JSONObject().apply {
+                put("ok", false)
+                put("error", "BIOS_MISSING")
+                put("message", "Importe uma BIOS PS2 (.bin) clicando em '+ Importar BIOS (.bin)' antes de jogar.")
             }
         }
 
@@ -404,6 +455,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getCachedGames(): String {
             return prefs.getString("cached_games", "[]") ?: "[]"
+        }
+
+        @JavascriptInterface
+        fun pickBiosFile() {
+            runOnUiThread {
+                try {
+                    biosPickerLauncher.launch(arrayOf("*/*"))
+                } catch (_: Exception) {
+                }
+            }
         }
 
         @JavascriptInterface

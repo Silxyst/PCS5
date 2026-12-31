@@ -17,15 +17,18 @@
       remoteTileSub: "Transmita jogos de PS2 e PS3 direto do seu PC Windows para o celular ou TV Box pela rede Wi-Fi / LAN.",
       btnPlay: "▶ Jogar Agora",
       btnAddFolder: "+ Adicionar Pasta",
+      btnImportBios: "+ Importar BIOS (.bin)",
       btnRescan: "Atualizar Jogos",
       btnOpenRemote: "Abrir Remote Play",
-      btnGetEngine: "Baixar Motor PS2 (NetherSX2)",
-      btnRecheck: "Verificar Novamente",
+      btnGetEngine: "Baixar Motor PS2",
+      btnRecheck: "Verificar Motor",
       btnClearFolders: "Limpar Pastas",
       btnConnectPc: "Conectar ao PC",
-      engineBuiltInDesc: "Motor nativo de PlayStation 2 integrado 100% dentro do PCS5 (OpenGL ES 3.0 + HLE BIOS). Nenhum aplicativo externo ou arquivo de BIOS é necessário.",
-      engineReady: "Embutido • Sem BIOS",
+      engineBuiltInDesc: "Motor nativo PCSX2 ARM64 (ARMSX2 v3.1) integrado 100% dentro do PCS5 com Vulkan. Importe uma BIOS PS2 (.bin) e escolha sua pasta de jogos.",
+      engineReady: "PCSX2 ARM64 • Vulkan",
       engineMissing: "Núcleo Indisponível",
+      biosReady: "BIOS PS2 Pronta",
+      biosMissing: "Importar BIOS (.bin)",
       remoteTitle: "Jogue PS2 & PS3 do seu PC no Celular ou TV Box",
       remoteDesc: "Conecte-se ao seu PC rodando o PCS5 v2.0 na mesma rede Wi-Fi, Cabo ou Radmin VPN para jogar PlayStation 2 e PlayStation 3 em até 60 FPS mesmo em TV Box básica.",
       remoteStep1Title: "Mesma Rede ou Radmin VPN",
@@ -329,7 +332,7 @@
       model: "Android Preview",
       manufacturer: "PCS5",
       sdkInt: 35,
-      engine: { installed: true, name: "PCS5 PS2 Embutido (Play! • Sem BIOS)", packageName: "com.silxyst.pcs5" },
+      engine: { installed: true, name: "PCS5 PS2 (PCSX2 ARM64 • Vulkan)", packageName: "com.silxyst.pcs5", biosReady: false, biosName: "" },
       folders: [],
       remotePlayUrl: ""
     },
@@ -563,19 +566,22 @@
       `;
       titleEl.textContent = tile.title;
       subEl.textContent = tile.subtitle;
+      const biosReady = !!(state.device.engine && state.device.engine.biosReady);
       actionsEl.innerHTML = `
-        <button class="ps5-btn primary" id="hero-primary-btn">${escapeHtml(t("btnAddFolder"))}</button>
-        <button class="ps5-btn secondary" id="hero-secondary-btn">${escapeHtml(t("btnOpenRemote"))}</button>
+        <button class="ps5-btn primary" id="hero-primary-btn">${escapeHtml(biosReady ? t("btnAddFolder") : t("btnImportBios"))}</button>
+        <button class="ps5-btn secondary" id="hero-secondary-btn">${escapeHtml(biosReady ? t("btnImportBios") : t("btnAddFolder"))}</button>
       `;
-      document.getElementById("hero-primary-btn").onclick = () => pickFolder();
-      document.getElementById("hero-secondary-btn").onclick = () => switchTab("remote");
+      document.getElementById("hero-primary-btn").onclick = () => (biosReady ? pickFolder() : pickBios());
+      document.getElementById("hero-secondary-btn").onclick = () => (biosReady ? pickBios() : pickFolder());
     }
 
+    const biosOk = !!(state.device.engine && state.device.engine.biosReady);
+    const biosName = (state.device.engine && state.device.engine.biosName) || "";
     cardsEl.innerHTML = `
       <div class="mini-card">
-        <div class="mini-card-kicker">PS2 ENGINE</div>
-        <div class="mini-card-val">${engineOk ? "✅ " + escapeHtml(engineName) : "⚠️ " + escapeHtml(t("engineMissing"))}</div>
-        <div class="mini-card-sub">${engineOk ? escapeHtml(t("engineReady")) : "ARM64 / ARMv7"}</div>
+        <div class="mini-card-kicker">BIOS PS2 • PCSX2 ARM64</div>
+        <div class="mini-card-val">${biosOk ? "✅ " + escapeHtml(biosName || t("biosReady")) : "⚠️ " + escapeHtml(t("biosMissing"))}</div>
+        <div class="mini-card-sub">${engineOk ? escapeHtml(engineName) : escapeHtml(t("engineMissing"))}</div>
       </div>
       <div class="mini-card">
         <div class="mini-card-kicker">LIBRARY</div>
@@ -592,12 +598,13 @@
     }
 
     const engineOk = !!(state.device.engine && state.device.engine.installed);
-    const engineName = (state.device.engine && state.device.engine.name) || "PCS5 PS2 Embutido";
+    const biosOk = !!(state.device.engine && state.device.engine.biosReady);
+    const engineName = (state.device.engine && state.device.engine.name) || "PCS5 PS2 (PCSX2 ARM64 • Vulkan)";
     const engPill = document.getElementById("engine-pill");
     if (engPill) {
-      engPill.textContent = engineOk ? "● PS2 Embutido" : `● ${t("engineMissing")}`;
-      engPill.classList.toggle("ok", engineOk);
-      engPill.classList.toggle("missing", !engineOk);
+      engPill.textContent = engineOk && biosOk ? "● PS2 Vulkan + BIOS" : (engineOk ? "● Falta BIOS PS2" : `● ${t("engineMissing")}`);
+      engPill.classList.toggle("ok", engineOk && biosOk);
+      engPill.classList.toggle("missing", !(engineOk && biosOk));
     }
 
     const setEngName = document.getElementById("settings-engine-name");
@@ -664,6 +671,14 @@
     });
   }
 
+  function pickBios() {
+    if (BRIDGE && BRIDGE.pickBiosFile) {
+      BRIDGE.pickBiosFile();
+    } else {
+      showToast("Importação de BIOS disponível no Android APK.");
+    }
+  }
+
   function pickFolder() {
     if (BRIDGE && BRIDGE.pickGamesFolder) {
       BRIDGE.pickGamesFolder();
@@ -692,6 +707,9 @@
       );
       if (!res.ok) {
         showToast(res.message || "Erro ao iniciar jogo no motor PS2 embutido.");
+        if (res.error === "BIOS_MISSING") {
+          pickBios();
+        }
       }
     } catch (err) {
       showToast("Erro ao comunicar com o motor PS2 embutido.");
@@ -763,6 +781,16 @@
   // Native callbacks from MainActivity.kt
   window.onPcs5NativeKey = function (key) {
     handleNavKey(key);
+  };
+
+  window.onPcs5BiosImported = function (name) {
+    loadDeviceState();
+    renderAll();
+    if (name) {
+      showToast(`✅ BIOS PS2 importada: ${name}`);
+    } else {
+      showToast("Arquivo de BIOS inválido (selecione um .bin de 4 MB).");
+    }
   };
 
   window.onPcs5FolderPicked = function (uri) {
@@ -849,6 +877,10 @@
       state.device.folders = [];
       renderAll();
     });
+    const btnBios = document.getElementById("btn-import-bios-settings");
+    if (btnBios) {
+      btnBios.addEventListener("click", pickBios);
+    }
     const btnRecheck = document.getElementById("btn-recheck-engine");
     if (btnRecheck) {
       btnRecheck.addEventListener("click", () => {

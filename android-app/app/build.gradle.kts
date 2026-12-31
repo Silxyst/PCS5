@@ -9,13 +9,13 @@ android {
 
     defaultConfig {
         applicationId = "com.silxyst.pcs5"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 35
-        versionCode = 200
-        versionName = "2.0.0"
+        versionCode = 201
+        versionName = "2.0.1"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -53,5 +53,4 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
-    implementation("com.github.Swordfish90:LibretroDroid:0.13.2")
 }

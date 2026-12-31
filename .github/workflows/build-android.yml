@@ -29,21 +29,12 @@ jobs:
         with:
           gradle-version: 8.11.1
 
-      - name: Fetch Embedded Native Play! PS2 Cores (ARM64 + ARMv7)
+      - name: Fetch Embedded ARMSX2 (PCSX2 ARM64 v3.1) Native Engine
         run: |
           mkdir -p android-app/app/src/main/jniLibs/arm64-v8a
-          mkdir -p android-app/app/src/main/jniLibs/armeabi-v7a
-
-          curl -fSL "https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/play_libretro_android.so.zip" -o /tmp/play_arm64.zip
-          unzip -o /tmp/play_arm64.zip -d /tmp/play_arm64
-          cp /tmp/play_arm64/play_libretro_android.so android-app/app/src/main/jniLibs/arm64-v8a/libplay_libretro_android.so
-
-          curl -fSL "https://buildbot.libretro.com/nightly/android/latest/armeabi-v7a/play_libretro_android.so.zip" -o /tmp/play_arm32.zip
-          unzip -o /tmp/play_arm32.zip -d /tmp/play_arm32
-          cp /tmp/play_arm32/play_libretro_android.so android-app/app/src/main/jniLibs/armeabi-v7a/libplay_libretro_android.so
-
-          ls -lh android-app/app/src/main/jniLibs/arm64-v8a/libplay_libretro_android.so \
-                 android-app/app/src/main/jniLibs/armeabi-v7a/libplay_libretro_android.so
+          curl -fSL "https://github.com/ARMSX2/ARMSX2/releases/download/3.1/ARMSX2-3.1-legacy-armv8.0-sdk26.apk" -o /tmp/armsx2.apk
+          unzip -o -j /tmp/armsx2.apk "lib/arm64-v8a/*.so" -d android-app/app/src/main/jniLibs/arm64-v8a/
+          ls -lh android-app/app/src/main/jniLibs/arm64-v8a/
 
       - name: Generate Release Signing Keystore
         run: |
