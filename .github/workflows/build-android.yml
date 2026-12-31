@@ -1,4 +1,4 @@
-name: Build PCS5 Android & TV Box APK
+name: Build PCS5 Remote Play Android & TV Box APK
 
 on:
   push:
@@ -29,13 +29,6 @@ jobs:
         with:
           gradle-version: 8.11.1
 
-      - name: Fetch Embedded ARMSX2 (PCSX2 ARM64 v3.1) Native Engine
-        run: |
-          mkdir -p android-app/app/src/main/jniLibs/arm64-v8a
-          curl -fSL "https://github.com/ARMSX2/ARMSX2/releases/download/3.1/ARMSX2-3.1-legacy-armv8.0-sdk26.apk" -o /tmp/armsx2.apk
-          unzip -o -j /tmp/armsx2.apk "lib/arm64-v8a/*.so" -d android-app/app/src/main/jniLibs/arm64-v8a/
-          ls -lh android-app/app/src/main/jniLibs/arm64-v8a/
-
       - name: Generate Release Signing Keystore
         run: |
           keytool -genkeypair -v \
@@ -46,7 +39,7 @@ jobs:
             -validity 10000 \
             -storepass pcs5android2026 \
             -keypass pcs5android2026 \
-            -dname "CN=PCS5, OU=Silxyst, O=PCS5 Project, L=BR, S=SP, C=BR"
+            -dname "CN=PCS5 Remote Play, OU=Silxyst, O=PCS5 Project, L=BR, S=SP, C=BR"
 
       - name: Build Signed Release APK
         working-directory: android-app
@@ -58,16 +51,16 @@ jobs:
             -Pandroid.injected.signing.key.password=pcs5android2026 \
             --no-daemon
 
-      - name: Prepare PCS5-Android.apk
+      - name: Prepare PCS5-RemotePlay.apk
         run: |
           mkdir -p dist-android
-          cp android-app/app/build/outputs/apk/release/app-release.apk dist-android/PCS5-Android.apk
-          ls -lh dist-android/PCS5-Android.apk
-          sha256sum dist-android/PCS5-Android.apk
+          cp android-app/app/build/outputs/apk/release/app-release.apk dist-android/PCS5-RemotePlay.apk
+          ls -lh dist-android/PCS5-RemotePlay.apk
+          sha256sum dist-android/PCS5-RemotePlay.apk
 
-      - name: Upload PCS5-Android.apk Artifact
+      - name: Upload PCS5-RemotePlay.apk Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PCS5-Android-APK
-          path: dist-android/PCS5-Android.apk
+          name: PCS5-RemotePlay-APK
+          path: dist-android/PCS5-RemotePlay.apk
           retention-days: 90

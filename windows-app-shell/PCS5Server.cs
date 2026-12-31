@@ -27,6 +27,7 @@ public sealed class PCS5Server : IDisposable
     private readonly ClipRecorderService _clipRecorder;
     private readonly CloudSyncService _cloudSync = new();
     private readonly NetplayService _netplay;
+    private readonly RemotePlayService _remotePlay;
     private readonly SystemUpdateService _updater;
     private readonly ChdConverterService _chd;
     private readonly DualSenseLedService _dualsense = new();
@@ -68,6 +69,7 @@ public sealed class PCS5Server : IDisposable
         _trophies = new TrophyPollerService(_storage);
         _enhancements = new GameEnhancementsService(_pcsx2);
         _clipRecorder = new ClipRecorderService(captureRectProvider ?? (() => null));
+        _remotePlay = new RemotePlayService(() => _port, captureRectProvider ?? (() => null));
         _chd = new ChdConverterService(repoRoot);
         _netplay = new NetplayService(
             captureRectProvider ?? (() => null),
@@ -214,6 +216,7 @@ public sealed class PCS5Server : IDisposable
                 _listener = listener;
                 _cts = new CancellationTokenSource();
                 _acceptTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
+                _remotePlay.Start();
                 return;
             }
             catch (Exception ex)
@@ -3427,6 +3430,7 @@ public sealed class PCS5Server : IDisposable
         try { _discord.Dispose(); } catch { }
         try { _trophies.Dispose(); } catch { }
         try { _clipRecorder.Dispose(); } catch { }
+        try { _remotePlay.Dispose(); } catch { }
         try { _netplay.Dispose(); } catch { }
         try { _enhancements.Dispose(); } catch { }
         try { _updater.Dispose(); } catch { }

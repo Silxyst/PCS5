@@ -9,14 +9,10 @@ android {
 
     defaultConfig {
         applicationId = "com.silxyst.pcs5"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 35
-        versionCode = 201
-        versionName = "2.0.1"
-
-        ndk {
-            abiFilters += listOf("arm64-v8a")
-        }
+        versionCode = 210
+        versionName = "2.1.0"
     }
 
     buildTypes {
@@ -29,12 +25,6 @@ android {
         }
         debug {
             isMinifyEnabled = false
-        }
-    }
-
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
         }
     }
 
@@ -51,6 +41,5 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
 }
