@@ -1,0 +1,82 @@
+name: Build PCS5 Android & TV Box APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Fetch Embedded Native Play! PS2 Cores (ARM64 + ARMv7)
+        run: |
+          mkdir -p android-app/app/src/main/jniLibs/arm64-v8a
+          mkdir -p android-app/app/src/main/jniLibs/armeabi-v7a
+
+          curl -fSL "https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/play_libretro_android.so.zip" -o /tmp/play_arm64.zip
+          unzip -o /tmp/play_arm64.zip -d /tmp/play_arm64
+          cp /tmp/play_arm64/play_libretro_android.so android-app/app/src/main/jniLibs/arm64-v8a/libplay_libretro_android.so
+
+          curl -fSL "https://buildbot.libretro.com/nightly/android/latest/armeabi-v7a/play_libretro_android.so.zip" -o /tmp/play_arm32.zip
+          unzip -o /tmp/play_arm32.zip -d /tmp/play_arm32
+          cp /tmp/play_arm32/play_libretro_android.so android-app/app/src/main/jniLibs/armeabi-v7a/libplay_libretro_android.so
+
+          ls -lh android-app/app/src/main/jniLibs/arm64-v8a/libplay_libretro_android.so \
+                 android-app/app/src/main/jniLibs/armeabi-v7a/libplay_libretro_android.so
+
+      - name: Generate Release Signing Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore android-app/pcs5-release.jks \
+            -alias pcs5 \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass pcs5android2026 \
+            -keypass pcs5android2026 \
+            -dname "CN=PCS5, OU=Silxyst, O=PCS5 Project, L=BR, S=SP, C=BR"
+
+      - name: Build Signed Release APK
+        working-directory: android-app
+        run: |
+          gradle :app:assembleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android-app/pcs5-release.jks" \
+            -Pandroid.injected.signing.store.password=pcs5android2026 \
+            -Pandroid.injected.signing.key.alias=pcs5 \
+            -Pandroid.injected.signing.key.password=pcs5android2026 \
+            --no-daemon
+
+      - name: Prepare PCS5-Android.apk
+        run: |
+          mkdir -p dist-android
+          cp android-app/app/build/outputs/apk/release/app-release.apk dist-android/PCS5-Android.apk
+          ls -lh dist-android/PCS5-Android.apk
+          sha256sum dist-android/PCS5-Android.apk
+
+      - name: Upload PCS5-Android.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCS5-Android-APK
+          path: dist-android/PCS5-Android.apk
+          retention-days: 90
