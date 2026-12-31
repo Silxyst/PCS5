@@ -6,7 +6,7 @@
   <title>PCS5 Remote Play</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-theme="blue">
   <div id="ambient-bg">
     <div class="ambient-glow glow-a"></div>
     <div class="ambient-glow glow-b"></div>
@@ -18,11 +18,13 @@
     <header class="topbar">
       <div class="brand-wrap">
         <span class="brand-logo">PCS5</span>
-        <span class="brand-sub">REMOTE PLAY</span>
+        <span class="brand-sub">REMOTE PLAY PRO</span>
       </div>
       <div class="topbar-right">
+        <span class="pill" id="gamepad-pill">🎮 Sem Controle BT</span>
         <span class="pill" id="device-pill">📱 Android</span>
-        <div class="lang-mini" id="lang-pills"></div>
+        <button class="ps5-btn secondary small" id="btn-open-guide" type="button">❓ Guia</button>
+        <button class="ps5-btn secondary small" id="btn-open-settings-home" type="button">⚙ Configurações</button>
         <span class="clock" id="clock">00:00</span>
       </div>
     </header>
@@ -32,7 +34,7 @@
         <div class="kicker">PLAYSTATION 2 & PLAYSTATION 3 • WI-FI / RADMIN VPN</div>
         <h1 class="hero-title" data-i18n="connectTitle">Conecte ao seu PC com PCS5</h1>
         <p class="hero-desc" data-i18n="connectDesc">
-          Jogue toda a sua biblioteca de PS2 e PS3 do computador direto no celular ou TV Box em tempo real — sem ocupar espaço, sem BIOS no celular e com controle na tela ou Bluetooth.
+          Jogue PS2 e PS3 do seu computador direto no celular ou TV Box em tempo real — com DualSense virtual completo (2 analógicos), controle Bluetooth/USB, 5 slots de Save State, Rewind e temas PS5.
         </p>
 
         <div class="input-group">
@@ -47,11 +49,14 @@
           <button class="ps5-btn primary" id="btn-connect" data-i18n="btnConnect">Conectar</button>
         </div>
 
+        <div class="recent-hosts-wrap" id="recent-hosts-wrap"></div>
+
         <div class="quality-row">
           <span class="quality-label" data-i18n="qualityLabel">Qualidade do Vídeo:</span>
           <div class="quality-pills" id="quality-pills">
             <button class="q-pill" data-q="smooth" type="button">⚡ 540p • 60 FPS</button>
             <button class="q-pill active" data-q="balanced" type="button">✨ 720p • 30 FPS</button>
+            <button class="q-pill" data-q="hd60" type="button">🚀 720p • 60 FPS</button>
             <button class="q-pill" data-q="hd" type="button">🎬 1080p • 30 FPS</button>
           </div>
         </div>
@@ -75,8 +80,8 @@
     </main>
 
     <footer class="footer-bar">
-      <span>PCS5 Remote Play v2.1.0 • Porta 5178</span>
-      <span data-i18n="footerTip">Compatível com Celular, Tablet, TV Box, DualSense e Xbox</span>
+      <span>PCS5 Remote Play Pro v2.1.0 • Porta 5178</span>
+      <span data-i18n="footerTip">DualSense Virtual • Gamepad Bluetooth/USB • Temas PS5 • TV Box</span>
     </footer>
   </div>
 
@@ -86,11 +91,19 @@
       <div class="brand-wrap">
         <span class="brand-logo">PCS5</span>
         <span class="pill ok" id="connected-host-pill">● Conectado</span>
+        <div class="filter-pills" id="platform-filters">
+          <button class="f-pill active" data-plat="ALL" type="button">Todos</button>
+          <button class="f-pill" data-plat="FAV" type="button">⭐ Favoritos</button>
+          <button class="f-pill" data-plat="PS2" type="button">PS2</button>
+          <button class="f-pill" data-plat="PS3" type="button">PS3</button>
+        </div>
       </div>
       <div class="topbar-right">
-        <button class="ps5-btn primary small" id="btn-watch-live" data-i18n="btnWatchLive">📺 Ver Tela do PC</button>
-        <button class="ps5-btn secondary small" id="btn-refresh-lib" data-i18n="btnRefresh">↻ Atualizar</button>
-        <button class="ps5-btn danger small" id="btn-disconnect" data-i18n="btnDisconnect">Desconectar</button>
+        <input type="text" id="lib-search-input" class="ps5-search" placeholder="🔎 Buscar jogo..." autocomplete="off" />
+        <button class="ps5-btn primary small" id="btn-watch-live" data-i18n="btnWatchLive">📺 Tela PC</button>
+        <button class="ps5-btn secondary small" id="btn-open-settings-lib" type="button">⚙</button>
+        <button class="ps5-btn secondary small" id="btn-refresh-lib" type="button">↻</button>
+        <button class="ps5-btn danger small" id="btn-disconnect" data-i18n="btnDisconnect">Sair</button>
       </div>
     </header>
 
@@ -108,22 +121,24 @@
     </main>
   </div>
 
-  <!-- SCREEN 3: LIVE STREAM + DUALSENSE TOUCH CONTROLLER -->
+  <!-- SCREEN 3: LIVE STREAM + PRO DUALSENSE CONTROLLER -->
   <div id="screen-stream" class="screen stream-screen">
     <img id="stream-video" class="stream-video" alt="PCS5 Live Stream" />
 
+    <!-- Subtle top HUD bar -->
     <div class="stream-topbar" id="stream-topbar">
-      <span class="stream-badge" id="stream-status-badge">● AO VIVO • PCS5</span>
+      <span class="stream-badge" id="stream-status-badge">● AO VIVO</span>
+      <span class="stream-ping" id="stream-ping-badge">🟢 -- ms</span>
       <div class="stream-controls">
-        <button class="mini-pill-btn" id="btn-toggle-pad" type="button">🎮 Controle</button>
-        <button class="mini-pill-btn" id="btn-stream-ps" type="button">PS Menu</button>
-        <button class="mini-pill-btn" id="btn-stream-lib" type="button">🏠 Jogos</button>
-        <button class="mini-pill-btn danger" id="btn-stream-stop" type="button">✕ Encerrar</button>
+        <button class="mini-pill-btn" id="btn-stream-quick" type="button">⚙ Menu</button>
+        <button class="mini-pill-btn" id="btn-stream-snap" type="button">📸</button>
+        <button class="mini-pill-btn" id="btn-toggle-pad" type="button">🎮</button>
+        <button class="mini-pill-btn" id="btn-stream-lib" type="button">🏠</button>
       </div>
     </div>
 
-    <!-- DualSense Virtual Touch Overlay (Phones) -->
-    <div id="touch-pad" class="touch-pad">
+    <!-- PRO DUALSENSE VIRTUAL OVERLAY -->
+    <div id="touch-pad" class="touch-pad layout-full">
       <div class="pad-shoulders-left">
         <button class="pad-btn shoulder" data-btn="L2" type="button">L2</button>
         <button class="pad-btn shoulder" data-btn="L1" type="button">L1</button>
@@ -140,9 +155,8 @@
         <button class="pad-btn d-down" data-btn="DOWN" type="button">▼</button>
       </div>
 
-      <div class="pad-center">
-        <button class="pad-btn small-pill" data-btn="SELECT" type="button">SELECT</button>
-        <button class="pad-btn small-pill" data-btn="START" type="button">START</button>
+      <div class="stick-zone stick-left" id="stick-left">
+        <div class="stick-knob" id="knob-left">L</div>
       </div>
 
       <div class="pad-face">
@@ -150,6 +164,177 @@
         <button class="pad-btn f-sq" data-btn="SQUARE" type="button">□</button>
         <button class="pad-btn f-cir" data-btn="CIRCLE" type="button">○</button>
         <button class="pad-btn f-x" data-btn="CROSS" type="button">✕</button>
+      </div>
+
+      <div class="stick-zone stick-right" id="stick-right">
+        <div class="stick-knob" id="knob-right">R</div>
+      </div>
+
+      <div class="pad-center">
+        <button class="pad-btn mini-round" data-btn="L3" type="button">L3</button>
+        <button class="pad-btn small-pill" data-btn="SELECT" type="button">SHARE</button>
+        <button class="pad-btn ps-home-btn" id="btn-pad-ps" data-btn="PS" type="button">PS</button>
+        <button class="pad-btn small-pill" data-btn="START" type="button">OPTIONS</button>
+        <button class="pad-btn mini-round" data-btn="R3" type="button">R3</button>
+      </div>
+    </div>
+
+    <!-- IN-GAME PS5 QUICK MENU OVERLAY -->
+    <div id="quick-menu-overlay" class="modal-backdrop">
+      <div class="quick-drawer">
+        <div class="settings-header">
+          <div>
+            <div class="kicker">PCS5 REMOTE PLAY • MENU RÁPIDO</div>
+            <h3 class="card-title" id="quick-game-title">Menu do Jogo</h3>
+          </div>
+          <span class="pill ok" id="qm-live-stat">● Online</span>
+        </div>
+
+        <!-- 5 Save State Slots -->
+        <div class="slot-bar">
+          <span class="slot-label">Slot de Save State:</span>
+          <div class="slot-pills" id="qm-slot-pills">
+            <button class="q-pill active" data-slot="1" type="button">Slot 1</button>
+            <button class="q-pill" data-slot="2" type="button">Slot 2</button>
+            <button class="q-pill" data-slot="3" type="button">Slot 3</button>
+            <button class="q-pill" data-slot="4" type="button">Slot 4</button>
+            <button class="q-pill" data-slot="5" type="button">Slot 5</button>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <button class="ps5-btn primary" id="qm-resume" type="button">▶ Retomar Jogo</button>
+          <button class="ps5-btn secondary" id="qm-pc-menu" type="button">🎮 Menu PS5 no PC (F9)</button>
+          <button class="ps5-btn secondary" id="qm-save" type="button">💾 Salvar no Slot</button>
+          <button class="ps5-btn secondary" id="qm-load" type="button">📂 Carregar do Slot</button>
+          <button class="ps5-btn secondary" id="qm-rewind" type="button">⏪ Voltar 6s (Rewind)</button>
+          <button class="ps5-btn secondary" id="qm-slowmo" type="button">🐢 Câmera Lenta</button>
+          <button class="ps5-btn secondary" id="qm-snap" type="button">📸 Capturar Tela</button>
+          <button class="ps5-btn secondary" id="qm-fit" type="button">🖥️ Tela: Ajustar / Preencher</button>
+          <button class="ps5-btn secondary" id="qm-pad" type="button">🕹️ Mostrar / Ocultar Controle</button>
+          <button class="ps5-btn secondary" id="qm-settings" type="button">⚙ Configurações & Temas</button>
+          <button class="ps5-btn secondary" id="qm-lib" type="button">🏠 Voltar à Biblioteca</button>
+          <button class="ps5-btn danger" id="qm-stop" type="button">✕ Fechar Jogo no PC</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="settings-sheet">
+      <div class="settings-header">
+        <div>
+          <div class="kicker">PCS5 REMOTE PLAY PRO</div>
+          <h2 class="card-title">Configurações & Personalização</h2>
+        </div>
+        <button class="ps5-btn primary small" id="btn-close-settings" type="button">Concluir</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="set-group">
+          <div class="set-label">🎨 Tema Visual PS5</div>
+          <div class="quality-pills" id="settings-theme-pills">
+            <button class="q-pill" data-theme-pick="blue" type="button">🔵 PS5 Blue</button>
+            <button class="q-pill" data-theme-pick="purple" type="button">🟣 Midnight</button>
+            <button class="q-pill" data-theme-pick="crimson" type="button">🔴 Crimson</button>
+            <button class="q-pill" data-theme-pick="emerald" type="button">🟢 Emerald</button>
+            <button class="q-pill" data-theme-pick="gold" type="button">🟡 Gold</button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">📺 Qualidade do Streaming</div>
+          <div class="quality-pills" id="settings-quality-pills">
+            <button class="q-pill" data-q="smooth" type="button">540p • 60 FPS</button>
+            <button class="q-pill" data-q="balanced" type="button">720p • 30 FPS</button>
+            <button class="q-pill" data-q="hd60" type="button">720p • 60 FPS</button>
+            <button class="q-pill" data-q="hd" type="button">1080p • 30 FPS</button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">🖥️ Proporção de Vídeo</div>
+          <div class="quality-pills" id="settings-fit-pills">
+            <button class="q-pill" data-fit="contain" type="button">Ajustar (16:9 Original)</button>
+            <button class="q-pill" data-fit="cover" type="button">Preencher Tela Inteira</button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">🎮 Estilo do Controle na Tela</div>
+          <div class="quality-pills" id="settings-layout-pills">
+            <button class="q-pill" data-layout="full" type="button">DualSense Pro (2 Analógicos)</button>
+            <button class="q-pill" data-layout="classic" type="button">Clássico PS2 (Só D-Pad)</button>
+            <button class="q-pill" data-layout="minimal" type="button">Minimalista</button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">🔆 Opacidade do Controle na Tela: <strong id="opacity-val">75%</strong></div>
+          <input type="range" id="range-opacity" min="25" max="100" value="75" class="ps5-range" />
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">📐 Tamanho dos Botões na Tela</div>
+          <div class="quality-pills" id="settings-size-pills">
+            <button class="q-pill" data-size="sm" type="button">Compacto</button>
+            <button class="q-pill" data-size="md" type="button">Padrão</button>
+            <button class="q-pill" data-size="lg" type="button">Grande</button>
+          </div>
+        </div>
+
+        <div class="set-toggles">
+          <label class="toggle-row">
+            <span>📳 Vibração Tátil nos Botões</span>
+            <input type="checkbox" id="chk-haptic" checked />
+          </label>
+          <label class="toggle-row">
+            <span>🎮 Auto-ocultar Controle na Tela com Gamepad Bluetooth/USB</span>
+            <input type="checkbox" id="chk-autohide-pad" checked />
+          </label>
+          <label class="toggle-row">
+            <span>📊 Mostrar Latência (ms) e Sinal ao Vivo</span>
+            <input type="checkbox" id="chk-show-ping" checked />
+          </label>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">🌐 Idioma</div>
+          <div class="quality-pills" id="settings-lang-pills"></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-label">🕹️ Controle Físico Detectado</div>
+          <div class="empty-hint" id="settings-gamepad-status">Nenhum controle Bluetooth/USB detectado. Pareie DualSense, Xbox, Gamesir ou Ipega pelo Bluetooth do celular.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK GUIDE MODAL (Wi-Fi & Radmin VPN) -->
+  <div id="guide-modal" class="modal-backdrop">
+    <div class="settings-sheet">
+      <div class="settings-header">
+        <div>
+          <div class="kicker">TUTORIAL RÁPIDO</div>
+          <h2 class="card-title">Como Conectar no Wi-Fi ou Radmin VPN</h2>
+        </div>
+        <button class="ps5-btn primary small" id="btn-close-guide" type="button">Entendi</button>
+      </div>
+      <div class="settings-body">
+        <div class="empty-hint">
+          <strong>1. Na mesma rede Wi-Fi (Casa):</strong><br/>
+          Abra o <strong>PCS5</strong> no seu PC Windows, deixe o celular ou TV Box no mesmo Wi-Fi e toque em <strong>🔍 Procurar</strong>. Seu PC aparece automaticamente!
+        </div>
+        <div class="empty-hint">
+          <strong>2. Pela Internet / Fora de Casa (Radmin VPN):</strong><br/>
+          Instale o Radmin VPN no PC e entre na mesma rede LAN. Digite o IP que começa com <strong>26.x.x.x</strong> no campo acima e toque em <strong>Conectar</strong>.
+        </div>
+        <div class="empty-hint">
+          <strong>3. Controle Bluetooth / TV Box:</strong><br/>
+          Conecte seu DualSense, Xbox, Gamesir ou Ipega pelo Bluetooth do Android. O app detecta automaticamente, suporta os 2 analógicos, gatilhos L2/R2, L3/R3 e botão PS/Guide!
+        </div>
       </div>
     </div>
   </div>

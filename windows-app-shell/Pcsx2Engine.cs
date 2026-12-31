@@ -658,6 +658,41 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
         }
     }
 
+    public void ApplyRemotePad1Button(string button, bool pressed)
+    {
+        if (!IsRunning) return;
+        IntPtr target = ResolveGameInputHwnd();
+        if (target == IntPtr.Zero) return;
+
+        switch (button.ToUpperInvariant())
+        {
+            case "UP":       PostKeyTransition(target, 0x26, pressed); break; // Up (DPad)
+            case "DOWN":     PostKeyTransition(target, 0x28, pressed); break; // Down
+            case "LEFT":     PostKeyTransition(target, 0x25, pressed); break; // Left
+            case "RIGHT":    PostKeyTransition(target, 0x27, pressed); break; // Right
+            case "LUP":      PostKeyTransition(target, 0x57, pressed); break; // W (Left Stick)
+            case "LDOWN":    PostKeyTransition(target, 0x53, pressed); break; // S
+            case "LLEFT":    PostKeyTransition(target, 0x41, pressed); break; // A
+            case "LRIGHT":   PostKeyTransition(target, 0x44, pressed); break; // D
+            case "RUP":      PostKeyTransition(target, 0x68, pressed); break; // Numpad8 (Right Stick)
+            case "RDOWN":    PostKeyTransition(target, 0x62, pressed); break; // Numpad2
+            case "RLEFT":    PostKeyTransition(target, 0x64, pressed); break; // Numpad4
+            case "RRIGHT":   PostKeyTransition(target, 0x66, pressed); break; // Numpad6
+            case "CROSS":    PostKeyTransition(target, 0x4B, pressed); break; // K
+            case "CIRCLE":   PostKeyTransition(target, 0x4C, pressed); break; // L
+            case "SQUARE":   PostKeyTransition(target, 0x4A, pressed); break; // J
+            case "TRIANGLE": PostKeyTransition(target, 0x49, pressed); break; // I
+            case "L1":       PostKeyTransition(target, 0x51, pressed); break; // Q
+            case "R1":       PostKeyTransition(target, 0x45, pressed); break; // E
+            case "L2":       PostKeyTransition(target, 0x31, pressed); break; // 1
+            case "R2":       PostKeyTransition(target, 0x33, pressed); break; // 3
+            case "L3":       PostKeyTransition(target, 0x32, pressed); break; // 2
+            case "R3":       PostKeyTransition(target, 0x34, pressed); break; // 4
+            case "START":    PostKeyTransition(target, 0x0D, pressed); break; // Return
+            case "SELECT":   PostKeyTransition(target, 0x08, pressed); break; // Backspace
+        }
+    }
+
     private IntPtr ResolveGameInputHwnd()
     {
         IntPtr target = _embeddedHwnd;
@@ -801,14 +836,50 @@ public sealed class Pcsx2Engine : IEmulatorEngine, IDisposable
         return result;
     }
 
+    private static readonly Dictionary<string, string> Pad1RemoteKeyboardMirror = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Up"] = "Keyboard/Up",
+        ["Down"] = "Keyboard/Down",
+        ["Left"] = "Keyboard/Left",
+        ["Right"] = "Keyboard/Right",
+        ["LUp"] = "Keyboard/W",
+        ["LDown"] = "Keyboard/S",
+        ["LLeft"] = "Keyboard/A",
+        ["LRight"] = "Keyboard/D",
+        ["RUp"] = "Keyboard/Numpad8",
+        ["RDown"] = "Keyboard/Numpad2",
+        ["RLeft"] = "Keyboard/Numpad4",
+        ["RRight"] = "Keyboard/Numpad6",
+        ["Cross"] = "Keyboard/K",
+        ["Circle"] = "Keyboard/L",
+        ["Square"] = "Keyboard/J",
+        ["Triangle"] = "Keyboard/I",
+        ["L1"] = "Keyboard/Q",
+        ["R1"] = "Keyboard/E",
+        ["L2"] = "Keyboard/1",
+        ["R2"] = "Keyboard/3",
+        ["L3"] = "Keyboard/2",
+        ["R3"] = "Keyboard/4",
+        ["Start"] = "Keyboard/Return",
+        ["Select"] = "Keyboard/Backspace"
+    };
+
     private static void WriteIni(string path, Dictionary<string, Dictionary<string, string>> sections)
     {
         var sb = new StringBuilder();
         foreach (var (sec, kv) in sections)
         {
             sb.Append('[').Append(sec).AppendLine("]");
+            bool isPad1 = sec.Equals("Pad1", StringComparison.OrdinalIgnoreCase);
             foreach (var (k, v) in kv)
+            {
                 sb.Append(k).Append(" = ").AppendLine(v);
+                if (isPad1 && !v.StartsWith("Keyboard/", StringComparison.OrdinalIgnoreCase) &&
+                    Pad1RemoteKeyboardMirror.TryGetValue(k, out var kbBind))
+                {
+                    sb.Append(k).Append(" = ").AppendLine(kbBind);
+                }
+            }
             sb.AppendLine();
         }
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));

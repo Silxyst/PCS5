@@ -416,6 +416,69 @@ public sealed class Rpcs3Engine : IDisposable
         return (true, $"Iniciando {title} no Núcleo PlayStation 3 ({cfg.Ps3Renderer})...");
     }
 
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+    private const uint WM_KEYDOWN = 0x0100;
+    private const uint WM_KEYUP = 0x0101;
+
+    public void ApplyRemotePad1Button(string button, bool pressed)
+    {
+        if (!IsRunning) return;
+        IntPtr target = _embeddedHwnd;
+        if (target == IntPtr.Zero)
+        {
+            lock (_procLock)
+            {
+                if (_proc != null && !_proc.HasExited)
+                {
+                    try { _proc.Refresh(); target = _proc.MainWindowHandle; } catch { }
+                }
+            }
+        }
+        if (target == IntPtr.Zero) return;
+
+        void PostKey(int vk)
+        {
+            uint scan = MapVirtualKey((uint)vk, 0);
+            IntPtr lParam = pressed
+                ? (IntPtr)((scan << 16) | 1u)
+                : (IntPtr)((scan << 16) | 0xC0000001u);
+            PostMessage(target, pressed ? WM_KEYDOWN : WM_KEYUP, (IntPtr)vk, lParam);
+        }
+
+        switch (button.ToUpperInvariant())
+        {
+            case "UP":       PostKey(0x26); break; // Up
+            case "DOWN":     PostKey(0x28); break; // Down
+            case "LEFT":     PostKey(0x25); break; // Left
+            case "RIGHT":    PostKey(0x27); break; // Right
+            case "LUP":      PostKey(0x57); break; // W (Left Stick)
+            case "LDOWN":    PostKey(0x53); break; // S
+            case "LLEFT":    PostKey(0x41); break; // A
+            case "LRIGHT":   PostKey(0x44); break; // D
+            case "RUP":      PostKey(0x49); break; // I (Right Stick)
+            case "RDOWN":    PostKey(0x4B); break; // K
+            case "RLEFT":    PostKey(0x4A); break; // J
+            case "RRIGHT":   PostKey(0x4C); break; // L
+            case "CROSS":    PostKey(0x20); break; // Space
+            case "CIRCLE":   PostKey(0x58); break; // X
+            case "SQUARE":   PostKey(0x46); break; // F
+            case "TRIANGLE": PostKey(0x52); break; // R
+            case "L1":       PostKey(0x51); break; // Q
+            case "R1":       PostKey(0x45); break; // E
+            case "L2":       PostKey(0x31); break; // 1
+            case "R2":       PostKey(0x33); break; // 3
+            case "L3":       PostKey(0x32); break; // 2
+            case "R3":       PostKey(0x34); break; // 4
+            case "START":    PostKey(0x0D); break; // Return
+            case "SELECT":   PostKey(0x08); break; // Backspace
+        }
+    }
+
     public void Stop()
     {
         Process? p;

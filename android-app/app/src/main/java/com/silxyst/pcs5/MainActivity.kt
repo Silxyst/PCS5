@@ -1,4 +1,4 @@
-// language: Kotlin, file: MainActivity.kt, target: PCS5 Remote Play for Android & TV Box (API 24-35)
+// language: Kotlin, file: MainActivity.kt, target: PCS5 Remote Play Pro for Android & TV Box (API 24-35)
 package com.silxyst.pcs5
 
 import android.annotation.SuppressLint
@@ -9,7 +9,9 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -33,6 +35,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("pcs5_remote_play_prefs", Context.MODE_PRIVATE) }
+
+    // Edge-state tracker for physical analog sticks & triggers so we only send changes
+    private val axisStates = mutableMapOf(
+        "LUP" to false, "LDOWN" to false, "LLEFT" to false, "LRIGHT" to false,
+        "RUP" to false, "RDOWN" to false, "RLEFT" to false, "RRIGHT" to false,
+        "UP" to false, "DOWN" to false, "LEFT" to false, "RIGHT" to false,
+        "L2" to false, "R2" to false
+    )
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +107,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun sendVirtualButton(button: String, isDown: Boolean) {
+        val js = """
+            (function(){
+                var el = document.activeElement;
+                var isInput = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+                if (isInput && '$button' !== 'CIRCLE') return;
+                if (window.onPcs5RemoteKey) window.onPcs5RemoteKey('$button', $isDown);
+            })();
+        """.trimIndent()
+        emitJs(js)
+    }
+
+    private fun updateAxisButton(button: String, active: Boolean) {
+        val prev = axisStates[button] ?: false
+        if (prev != active) {
+            axisStates[button] = active
+            sendVirtualButton(button, active)
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isDown = event.action == KeyEvent.ACTION_DOWN
         val isUp = event.action == KeyEvent.ACTION_UP
@@ -119,26 +149,80 @@ class MainActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_BUTTON_R1 -> "R1"
             KeyEvent.KEYCODE_BUTTON_L2 -> "L2"
             KeyEvent.KEYCODE_BUTTON_R2 -> "R2"
+            KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
             KeyEvent.KEYCODE_BUTTON_START,
             KeyEvent.KEYCODE_MENU -> "START"
             KeyEvent.KEYCODE_BUTTON_SELECT -> "SELECT"
+            KeyEvent.KEYCODE_BUTTON_MODE -> "PS"
             else -> null
         }
 
         if (button != null) {
             if (isDown && event.repeatCount > 0) return true
-            val js = """
-                (function(){
-                    var el = document.activeElement;
-                    var isInput = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
-                    if (isInput && '$button' !== 'CIRCLE') return;
-                    if (window.onPcs5RemoteKey) window.onPcs5RemoteKey('$button', $isDown);
-                })();
-            """.trimIndent()
-            emitJs(js)
+            sendVirtualButton(button, isDown)
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val isJoystick = (event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
+            (event.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+        if (isJoystick && event.action == MotionEvent.ACTION_MOVE) {
+            val deadzone = 0.35f
+
+            val lx = event.getAxisValue(MotionEvent.AXIS_X)
+            val ly = event.getAxisValue(MotionEvent.AXIS_Y)
+            updateAxisButton("LLEFT", lx < -deadzone)
+            updateAxisButton("LRIGHT", lx > deadzone)
+            updateAxisButton("LUP", ly < -deadzone)
+            updateAxisButton("LDOWN", ly > deadzone)
+
+            val rx = event.getAxisValue(MotionEvent.AXIS_Z)
+            val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
+            updateAxisButton("RLEFT", rx < -deadzone)
+            updateAxisButton("RRIGHT", rx > deadzone)
+            updateAxisButton("RUP", ry < -deadzone)
+            updateAxisButton("RDOWN", ry > deadzone)
+
+            val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            updateAxisButton("LEFT", hatX < -0.5f)
+            updateAxisButton("RIGHT", hatX > 0.5f)
+            updateAxisButton("UP", hatY < -0.5f)
+            updateAxisButton("DOWN", hatY > 0.5f)
+
+            val l2 = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_BRAKE)
+            )
+            val r2 = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_GAS)
+            )
+            updateAxisButton("L2", l2 > 0.35f)
+            updateAxisButton("R2", r2 > 0.35f)
+            return true
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun getConnectedGamepadsList(): JSONArray {
+        val arr = JSONArray()
+        try {
+            for (id in InputDevice.getDeviceIds()) {
+                val dev = InputDevice.getDevice(id) ?: continue
+                val src = dev.sources
+                val isPad = ((src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) ||
+                    ((src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+                if (isPad && !dev.isVirtual) {
+                    arr.put(dev.name ?: "Bluetooth Gamepad")
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return arr
     }
 
     private fun isTvDevice(): Boolean {
@@ -213,10 +297,15 @@ class MainActivity : AppCompatActivity() {
                 put("model", Build.MODEL ?: "Android")
                 put("manufacturer", Build.MANUFACTURER ?: "Generic")
                 put("sdkInt", Build.VERSION.SDK_INT)
+                put("gamepads", getConnectedGamepadsList())
                 put("savedHost", prefs.getString("saved_host", "") ?: "")
-                put("quality", prefs.getString("stream_quality", "balanced") ?: "balanced")
-                put("lang", prefs.getString("ui_lang", "pt-BR") ?: "pt-BR")
+                put("settingsJson", prefs.getString("settings_json", "{}") ?: "{}")
             }.toString()
+        }
+
+        @JavascriptInterface
+        fun getGamepads(): String {
+            return getConnectedGamepadsList().toString()
         }
 
         @JavascriptInterface
@@ -230,13 +319,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun saveQuality(q: String) {
-            prefs.edit().putString("stream_quality", q).apply()
-        }
-
-        @JavascriptInterface
-        fun saveLanguage(lang: String) {
-            prefs.edit().putString("ui_lang", lang).apply()
+        fun saveSettings(json: String) {
+            prefs.edit().putString("settings_json", json).apply()
         }
 
         @JavascriptInterface

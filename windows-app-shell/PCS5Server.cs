@@ -69,7 +69,25 @@ public sealed class PCS5Server : IDisposable
         _trophies = new TrophyPollerService(_storage);
         _enhancements = new GameEnhancementsService(_pcsx2);
         _clipRecorder = new ClipRecorderService(captureRectProvider ?? (() => null));
-        _remotePlay = new RemotePlayService(() => _port, captureRectProvider ?? (() => null));
+        _remotePlay = new RemotePlayService(
+            () => _port,
+            captureRectProvider ?? (() => null),
+            (button, pressed) =>
+            {
+                lock (_engineGate)
+                {
+                    if (_pcsx2.IsRunning)
+                    {
+                        _pcsx2.ApplyRemotePad1Button(button, pressed);
+                        return;
+                    }
+                    if (_rpcs3.IsRunning)
+                    {
+                        _rpcs3.ApplyRemotePad1Button(button, pressed);
+                        return;
+                    }
+                }
+            });
         _chd = new ChdConverterService(repoRoot);
         _netplay = new NetplayService(
             captureRectProvider ?? (() => null),

@@ -18,6 +18,7 @@ public sealed class RemotePlayService : IDisposable
 
     private readonly Func<int> _localServerPortProvider;
     private readonly Func<Rectangle?> _captureRectProvider;
+    private readonly Action<string, bool>? _onRemoteInput;
     private readonly System.Net.Http.HttpClient _proxyClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly ImageCodecInfo? _jpegCodec;
 
@@ -37,10 +38,14 @@ public sealed class RemotePlayService : IDisposable
 
     public bool IsRunning => _running;
 
-    public RemotePlayService(Func<int> localServerPortProvider, Func<Rectangle?> captureRectProvider)
+    public RemotePlayService(
+        Func<int> localServerPortProvider,
+        Func<Rectangle?> captureRectProvider,
+        Action<string, bool>? onRemoteInput = null)
     {
         _localServerPortProvider = localServerPortProvider;
         _captureRectProvider = captureRectProvider;
+        _onRemoteInput = onRemoteInput;
         _jpegCodec = ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.FormatID == ImageFormat.Jpeg.Guid);
     }
 
@@ -239,8 +244,14 @@ public sealed class RemotePlayService : IDisposable
                     return;
                 }
 
-                if (path == "/api/games" || path == "/api/launch" || path == "/api/emu/status" ||
-                    path == "/api/emu/pause" || path == "/api/emu/resume" || path == "/api/emu/stop" ||
+                if (path == "/api/launch" && method == "POST")
+                {
+                    byte[] normalized = await NormalizeLaunchBodyAsync(bodyBytes, ct);
+                    await ProxyToLocalServerAsync(stream, "POST", "/api/launch", normalized, ct);
+                    return;
+                }
+
+                if (path == "/api/games" || path.StartsWith("/api/emu/", StringComparison.OrdinalIgnoreCase) ||
                     path == "/api/stop" || path.StartsWith("/covers/", StringComparison.OrdinalIgnoreCase) ||
                     path.StartsWith("/api/cover", StringComparison.OrdinalIgnoreCase))
                 {
@@ -373,6 +384,70 @@ public sealed class RemotePlayService : IDisposable
         }
     }
 
+    private async Task<byte[]> NormalizeLaunchBodyAsync(byte[] bodyBytes, CancellationToken ct)
+    {
+        if (bodyBytes.Length == 0) return bodyBytes;
+        try
+        {
+            using var doc = JsonDocument.Parse(bodyBytes);
+            var root = doc.RootElement;
+            string gamePath = root.TryGetProperty("gamePath", out var gp) ? (gp.GetString() ?? "") : "";
+            if (string.IsNullOrWhiteSpace(gamePath) && root.TryGetProperty("path", out var p))
+                gamePath = p.GetString() ?? "";
+            string id = root.TryGetProperty("id", out var idP) ? (idP.GetString() ?? "") : "";
+            string title = root.TryGetProperty("title", out var tP) ? (tP.GetString() ?? "") : "";
+            string serial = root.TryGetProperty("serial", out var sP) ? (sP.GetString() ?? "") : "";
+            string platform = root.TryGetProperty("platform", out var plP) ? (plP.GetString() ?? "") : "";
+
+            // Resolve missing gamePath/title/serial/platform from local /api/games catalog
+            if (string.IsNullOrWhiteSpace(gamePath) || string.IsNullOrWhiteSpace(title))
+            {
+                try
+                {
+                    int localPort = _localServerPortProvider();
+                    string gamesJson = await _proxyClient.GetStringAsync($"http://127.0.0.1:{localPort}/api/games", ct);
+                    using var gDoc = JsonDocument.Parse(gamesJson);
+                    JsonElement arr = gDoc.RootElement.ValueKind == JsonValueKind.Array
+                        ? gDoc.RootElement
+                        : (gDoc.RootElement.TryGetProperty("games", out var gArr) ? gArr : default);
+                    if (arr.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in arr.EnumerateArray())
+                        {
+                            string itemId = item.TryGetProperty("id", out var ip) ? (ip.GetString() ?? "") : "";
+                            string itemPath = item.TryGetProperty("path", out var pp) ? (pp.GetString() ?? "") :
+                                              (item.TryGetProperty("gamePath", out var gpp) ? (gpp.GetString() ?? "") : "");
+                            if ((!string.IsNullOrWhiteSpace(id) && string.Equals(itemId, id, StringComparison.OrdinalIgnoreCase)) ||
+                                (!string.IsNullOrWhiteSpace(gamePath) && string.Equals(itemPath, gamePath, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                if (string.IsNullOrWhiteSpace(gamePath)) gamePath = itemPath;
+                                if (string.IsNullOrWhiteSpace(title) && item.TryGetProperty("title", out var tp2)) title = tp2.GetString() ?? "";
+                                if (string.IsNullOrWhiteSpace(serial) && item.TryGetProperty("serial", out var sp2)) serial = sp2.GetString() ?? "";
+                                if (string.IsNullOrWhiteSpace(platform) && item.TryGetProperty("platform", out var pl2)) platform = pl2.GetString() ?? "";
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            string payload = JsonSerializer.Serialize(new
+            {
+                mode = string.Equals(platform, "ps3", StringComparison.OrdinalIgnoreCase) ? "ps3" : "default",
+                gamePath,
+                title,
+                serial,
+                platform = string.IsNullOrWhiteSpace(platform) ? "ps2" : platform.ToLowerInvariant()
+            });
+            return Encoding.UTF8.GetBytes(payload);
+        }
+        catch
+        {
+            return bodyBytes;
+        }
+    }
+
     private void HandleRemoteInput(byte[] bodyBytes)
     {
         if (bodyBytes.Length == 0) return;
@@ -382,6 +457,23 @@ public sealed class RemotePlayService : IDisposable
             var root = doc.RootElement;
             string button = root.TryGetProperty("button", out var bProp) ? (bProp.GetString() ?? "") : "";
             bool pressed = root.TryGetProperty("pressed", out var pProp) && pProp.GetBoolean();
+            if (string.IsNullOrWhiteSpace(button)) return;
+
+            string btn = button.ToUpperInvariant();
+            if (btn == "PS")
+            {
+                // Trigger PCS5 global RegisterHotKey(VK_F9) to toggle PS5 Quick Menu over PS2/PS3
+                byte f9Scan = (byte)MapVirtualKey(0x78, 0);
+                keybd_event(0x78, f9Scan, pressed ? 0u : KEYEVENTF_KEYUP, UIntPtr.Zero);
+                return;
+            }
+
+            if (_onRemoteInput != null)
+            {
+                _onRemoteInput(btn, pressed);
+                return;
+            }
+
             byte vk = MapButtonToVk(button.ToUpperInvariant());
             if (vk == 0) return;
 
