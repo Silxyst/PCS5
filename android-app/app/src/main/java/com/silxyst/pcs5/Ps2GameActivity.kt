@@ -11,7 +11,9 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.system.Os
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -23,23 +25,29 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
-import com.swordfish.libretrodroid.VirtualFile
 import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+import java.util.concurrent.Executors
 
 class Ps2GameActivity : AppCompatActivity() {
 
+    private lateinit var rootLayout: FrameLayout
     private var retroView: GLRetroView? = null
-    private var activePfd: ParcelFileDescriptor? = null
     private var touchOverlay: FrameLayout? = null
     private var pauseOverlay: LinearLayout? = null
+    private var loadingOverlay: LinearLayout? = null
+    private var loadingStatusText: TextView? = null
     private var gameTitle: String = "PlayStation 2"
     private var gameId: String = "default"
     private var isPausedMenuOpen = false
+    private val ioExecutor = Executors.newSingleThreadExecutor()
 
     companion object {
         const val EXTRA_GAME_URI = "pcs5_game_uri"
@@ -57,106 +65,266 @@ class Ps2GameActivity : AppCompatActivity() {
         val fileName = intent.getStringExtra(EXTRA_GAME_FILENAME) ?: "game.iso"
         gameId = intent.getStringExtra(EXTRA_GAME_ID) ?: "default"
 
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
+        rootLayout = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#05070E"))
         }
+
+        // Loading overlay shown while resolving/preparing the disc image
+        val loading = buildLoadingOverlay()
+        loadingOverlay = loading
+        rootLayout.addView(loading)
+        setContentView(rootLayout)
+        enableImmersiveFullscreen()
 
         val coreFile = File(applicationInfo.nativeLibraryDir, "libplay_libretro_android.so")
         if (!coreFile.exists()) {
-            Toast.makeText(
-                this,
-                "Núcleo PS2 embutido não encontrado neste dispositivo (${Build.SUPPORTED_ABIS.joinToString()}).",
-                Toast.LENGTH_LONG
-            ).show()
-            finish()
+            showFatalError("Núcleo PS2 embutido não encontrado (${Build.SUPPORTED_ABIS.joinToString()}).")
             return
         }
 
-        val savesDir = File(filesDir, "ps2_saves").apply { mkdirs() }
-        val systemDir = File(filesDir, "ps2_system").apply { mkdirs() }
-
-        val data = GLRetroViewData(this).apply {
-            coreFilePath = coreFile.absolutePath
-            systemDirectory = systemDir.absolutePath
-            savesDirectory = savesDir.absolutePath
-            preferLowLatencyAudio = true
-            rumbleEventsEnabled = true
-        }
-
+        // CRITICAL for Play! core: retro_init() reads getenv("EXTERNAL_STORAGE")
+        val ps2HomeDir = File(filesDir, "play_home").apply { mkdirs() }
         try {
-            val gameUri = Uri.parse(uriStr)
-            if (gameUri.scheme == "file" && !gameUri.path.isNullOrEmpty()) {
-                data.gameFilePath = gameUri.path
-            } else {
-                val pfd = contentResolver.openFileDescriptor(gameUri, "r")
-                if (pfd == null) {
-                    Toast.makeText(this, "Não foi possível abrir o arquivo do jogo.", Toast.LENGTH_LONG).show()
-                    finish()
-                    return
-                }
-                activePfd = pfd
-                data.gameVirtualFiles = listOf(VirtualFile(fileName, pfd))
-            }
-        } catch (ex: Exception) {
-            Toast.makeText(this, "Erro ao abrir ISO/CHD: ${ex.message}", Toast.LENGTH_LONG).show()
-            finish()
-            return
+            Os.setenv("EXTERNAL_STORAGE", ps2HomeDir.absolutePath, true)
+        } catch (_: Throwable) {
         }
 
-        val view = GLRetroView(this, data).apply {
+        // Resolve real POSIX path in background (instant if storage permission granted; fallback to cache copy)
+        ioExecutor.execute {
+            val resolvedPath = resolveReadablePosixPath(uriStr, fileName)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (resolvedPath.isNullOrBlank()) {
+                    showFatalError("Não foi possível acessar o arquivo $fileName.\nConceda permissão de armazenamento nas configurações do Android e tente novamente.")
+                    return@runOnUiThread
+                }
+                startEmbeddedPs2Core(coreFile, resolvedPath)
+            }
+        }
+    }
+
+    private fun startEmbeddedPs2Core(coreFile: File, gamePath: String) {
+        try {
+            val savesDir = File(filesDir, "ps2_saves").apply { mkdirs() }
+            val systemDir = File(filesDir, "ps2_system").apply { mkdirs() }
+
+            val data = GLRetroViewData(this).apply {
+                coreFilePath = coreFile.absolutePath
+                gameFilePath = gamePath
+                systemDirectory = systemDir.absolutePath
+                savesDirectory = savesDir.absolutePath
+                preferLowLatencyAudio = true
+                rumbleEventsEnabled = false
+            }
+
+            val view = GLRetroView(this, data).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+            retroView = view
+            lifecycle.addObserver(view)
+
+            rootLayout.removeAllViews()
+            rootLayout.addView(view)
+
+            // Built-in Virtual Touch Controller (shown on phones, hidden on TV Box)
+            val overlay = buildTouchOverlay()
+            touchOverlay = overlay
+            overlay.visibility = if (isTvDevice()) View.GONE else View.VISIBLE
+            rootLayout.addView(overlay)
+
+            // Top-center subtle PS5 Menu pill
+            val menuPill = TextView(this).apply {
+                text = "PS5 MENU"
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setPadding(dp(14), dp(6), dp(14), dp(6))
+                background = pillDrawable(Color.argb(155, 10, 18, 34), Color.argb(160, 75, 163, 255))
+                setOnClickListener { togglePauseMenu() }
+            }
+            rootLayout.addView(
+                menuPill,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                ).apply {
+                    topMargin = dp(10)
+                }
+            )
+
+            // PS5 Quick Pause Menu
+            val pause = buildPauseOverlay()
+            pauseOverlay = pause
+            pause.visibility = View.GONE
+            rootLayout.addView(pause)
+
+            enableImmersiveFullscreen()
+        } catch (ex: Throwable) {
+            showFatalError("Erro ao iniciar motor PS2: ${ex.message ?: ex.javaClass.simpleName}")
+        }
+    }
+
+    private fun resolveReadablePosixPath(uriStr: String, fileName: String): String? {
+        if (uriStr.isBlank()) return null
+        val uri = Uri.parse(uriStr)
+
+        // 1. Direct file:// path
+        if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+            val f = File(uri.path!!)
+            if (f.exists() && f.canRead()) return f.absolutePath
+        }
+
+        // 2. Try resolving SAF Document URI directly to /storage/emulated/0/... or /storage/<UUID>/...
+        val guessed = guessPosixPathFromSafUri(uri)
+        if (!guessed.isNullOrBlank()) {
+            val f = File(guessed)
+            if (f.exists() && f.canRead()) {
+                return f.absolutePath
+            }
+        }
+
+        // 3. Fallback: stream from SAF contentResolver into app cache with exact extension (Play! requires real file path + extension)
+        val ext = fileName.substringAfterLast('.', "iso").lowercase(Locale.ROOT)
+        val safeId = gameId.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+        val cacheTarget = File(cacheDir, "pcs5_disc_${safeId}.$ext")
+
+        // Reuse cached disc if already copied and non-empty
+        if (cacheTarget.exists() && cacheTarget.length() > 1024L * 1024L) {
+            return cacheTarget.absolutePath
+        }
+
+        runOnUiThread {
+            loadingStatusText?.text = "Preparando disco PlayStation 2...\n($fileName)"
+        }
+
+        return try {
+            // Keep cache clean before copying a new ISO
+            cacheDir.listFiles()?.forEach { old ->
+                if (old.name.startsWith("pcs5_disc_") && old.absolutePath != cacheTarget.absolutePath) {
+                    old.delete()
+                }
+            }
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(cacheTarget).use { output ->
+                    val buffer = ByteArray(1024 * 1024)
+                    var total = 0L
+                    var read: Int
+                    var lastMb = -1L
+                    while (input.read(buffer).also { read = it } != -1) {
+                        if (isFinishing || isDestroyed) return null
+                        output.write(buffer, 0, read)
+                        total += read
+                        val mb = total / (1024L * 1024L)
+                        if (mb - lastMb >= 32) {
+                            lastMb = mb
+                            runOnUiThread {
+                                loadingStatusText?.text = "Preparando disco PlayStation 2... ${mb} MB"
+                            }
+                        }
+                    }
+                    output.flush()
+                }
+            } ?: return null
+
+            if (cacheTarget.exists() && cacheTarget.length() > 0) cacheTarget.absolutePath else null
+        } catch (_: Throwable) {
+            cacheTarget.delete()
+            null
+        }
+    }
+
+    private fun guessPosixPathFromSafUri(uri: Uri): String? {
+        return try {
+            val docId = DocumentsContract.getDocumentId(uri) ?: return null
+            val parts = docId.split(":")
+            if (parts.size < 2) return null
+            val volume = parts[0]
+            val relPath = parts.drop(1).joinToString(":")
+            if (volume.equals("primary", ignoreCase = true)) {
+                "${Environment.getExternalStorageDirectory().absolutePath}/$relPath"
+            } else {
+                "/storage/$volume/$relPath"
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun buildLoadingOverlay(): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#05070E"))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            isFocusable = true
-            isFocusableInTouchMode = true
+            setPadding(dp(28), dp(28), dp(28), dp(28))
         }
-        retroView = view
-        lifecycle.addObserver(view)
-        root.addView(view)
 
-        // Built-in Virtual Touch Controller (shown on phones, hidden on TV Box)
-        val overlay = buildTouchOverlay()
-        touchOverlay = overlay
-        overlay.visibility = if (isTvDevice()) View.GONE else View.VISIBLE
-        root.addView(overlay)
-
-        // Top-center subtle PS5 Menu pill
-        val menuPill = TextView(this).apply {
-            text = "PS5 MENU"
+        val spinner = ProgressBar(this).apply {
+            isIndeterminate = true
+        }
+        val title = TextView(this).apply {
+            text = "PCS5 • $gameTitle"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            background = pillDrawable(Color.argb(145, 10, 18, 34), Color.argb(150, 75, 163, 255))
-            setOnClickListener { togglePauseMenu() }
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(8))
         }
-        root.addView(
-            menuPill,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            ).apply {
-                topMargin = dp(10)
-            }
-        )
+        val status = TextView(this).apply {
+            text = "Inicializando motor PlayStation 2..."
+            setTextColor(Color.parseColor("#9FB0CC"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            gravity = Gravity.CENTER
+        }
+        loadingStatusText = status
 
-        // PS5 Quick Pause Menu
-        val pause = buildPauseOverlay()
-        pauseOverlay = pause
-        pause.visibility = View.GONE
-        root.addView(pause)
+        box.addView(spinner)
+        box.addView(title)
+        box.addView(status)
+        return box
+    }
 
-        setContentView(root)
-        enableImmersiveFullscreen()
+    private fun showFatalError(message: String) {
+        rootLayout.removeAllViews()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#05070E"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setPadding(dp(28), dp(28), dp(28), dp(28))
+        }
+        val msg = TextView(this).apply {
+            text = message
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(18))
+        }
+        val btn = Button(this).apply {
+            text = "Voltar ao PCS5"
+            isAllCaps = false
+            setTextColor(Color.parseColor("#05070E"))
+            background = pillDrawable(Color.WHITE, Color.WHITE)
+            setPadding(dp(24), dp(10), dp(24), dp(10))
+            setOnClickListener { finish() }
+        }
+        box.addView(msg)
+        box.addView(btn)
+        rootLayout.addView(box)
     }
 
     override fun onDestroy() {
-        try {
-            activePfd?.close()
-        } catch (_: Exception) {
-        }
-        activePfd = null
+        ioExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -167,7 +335,11 @@ class Ps2GameActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MENU) {
-            togglePauseMenu()
+            if (retroView != null) {
+                togglePauseMenu()
+            } else {
+                finish()
+            }
             return true
         }
         if (!isPausedMenuOpen && retroView != null) {
@@ -288,7 +460,7 @@ class Ps2GameActivity : AppCompatActivity() {
                 setTextColor(if (primary) Color.parseColor("#05070E") else Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 background = pillDrawable(
-                    if (primary) Color.WHITE else Color.argb(120, 255, 255, 255).let { Color.argb(38, 255, 255, 255) },
+                    if (primary) Color.WHITE else Color.argb(38, 255, 255, 255),
                     Color.argb(90, 255, 255, 255),
                     dp(999).toFloat()
                 )

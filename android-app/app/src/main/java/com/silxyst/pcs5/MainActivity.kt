@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -108,8 +110,25 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(webView)
         enableImmersiveFullscreen()
+        ensureDirectStoragePermission()
         webView.loadUrl("file:///android_asset/ui/index.html")
         webView.requestFocus()
+    }
+
+    private fun ensureDirectStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager() && !prefs.getBoolean("asked_all_files", false)) {
+                prefs.edit().putBoolean("asked_all_files", true).apply()
+                try {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
