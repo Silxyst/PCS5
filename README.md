@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/Silxyst/PCS5/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v2.0.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v2.0.0" />
+    <img src="https://img.shields.io/badge/RELEASE-v2.1.0-0070D1?style=for-the-badge&logo=playstation&logoColor=white" alt="Release v2.1.0" />
   </a>
   <img src="https://img.shields.io/badge/WINDOWS-10%20%7C%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/BACKEND-VULKAN%201.3%20%E2%80%A2%20DX12-AC162C?style=for-the-badge&logo=vulkan&logoColor=white" alt="Vulkan 1.3 & DX12" />
@@ -29,6 +29,9 @@
   </a>
   <a href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-Setup.exe">
     <img src="https://img.shields.io/badge/%E2%AC%87%20BAIXAR%20PCS5--SETUP.EXE%20(WINDOWS)-00A8E8?style=for-the-badge" alt="Baixar PCS5-Setup.exe" />
+  </a>
+  <a href="https://github.com/Silxyst/PCS5/releases/latest/download/PCS5-RemotePlay.apk">
+    <img src="https://img.shields.io/badge/%F0%9F%93%B1%20PCS5%20REMOTE%20PLAY%20APK%20(ANDROID%20%26%20TV%20BOX)-2EE59D?style=for-the-badge&logo=android&logoColor=000000" alt="Baixar PCS5-RemotePlay.apk" />
   </a>
 </p>
 
@@ -51,7 +54,7 @@
 > O **PCS5** é um emulador focado em **experiência real de console na TV ou no monitor**, controlado 100% pelo controle **DualSense**, **Xbox** ou **Switch Pro**, com instalador moderno próprio (`PCS5-Setup.exe`) em arquivo único que já inclui o `.NET 10` e o motor gráfico **Vulkan 1.3 / DirectX 12**.
 
 > [!TIP]
-> **🆕 Novidades da v2.0.0 (MEGA UPDATE PS2 + PS3):** **Suporte completo e embutido a PlayStation 3** (núcleo Vulkan + AMD FSR + compilação multi-thread, suporte automático a `.ISO`, pastas JB e `.PKG`, firmware 1-clique, Navegador de Saves PS3 + Backup + Cloud Sync, Co-op 2–4P e Monitor de Hardware Cell/RSX ao vivo) • **Interface Modo Fácil (iniciantes) & Modo Avançado (Pro)** + **Início Rápido PS2 & PS3** + **Central de Ferramentas redesenhada** • **Sistema de Troféus Unificado Real com Platina** (RetroAchievements PS2 100% + Troféus oficiais PS3) • **Branding nativo PCS5 no Mixer de Volume do Windows** • **Multi-Perfil estilo Netflix & Estúdio Nitro**.
+> **🆕 Novidades da v2.1.0 (PCS5 REMOTE PLAY PRO — ANDROID & TV BOX):** Novo aplicativo oficial **`PCS5-RemotePlay.apk`** (`2.8 MB`, universal para Celular Android 7–15 e qualquer TV Box) + servidor **Remote Play embutido no `PCS5.exe`** com descoberta automática na rede Wi-Fi e suporte a **Radmin VPN** • Jogue toda sua biblioteca de **PS2 e PS3 do PC** ao vivo no celular ou TV Box (até 60 FPS) com **DualSense virtual completo (2 analógicos 360°, 3 layouts, opacidade e vibração)**, **Gamepad Bluetooth/USB** (DualSense, Xbox, Gamesir, Ipega), **Menu Rápido PS5 (F9)**, **5 Slots de Save State**, **Rewind 6s**, **Câmera Lenta**, **5 Temas PS5** e **Favoritos**! Tudo isso somado ao suporte nativo **PS2 + PS3 4K**, **Modo Fácil & Pro**, **Troféus Reais com Platina** e **Multi-Perfil estilo Netflix**.
 
 ---
 
